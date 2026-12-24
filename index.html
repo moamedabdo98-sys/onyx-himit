@@ -44,8 +44,8 @@ form.glass{margin-top:32px;padding:20px;text-align:start}label{font-weight:800;d
 .prepared{max-width:576px;margin:40px auto 0;text-align:center}.prepared .pb{font-family:Georgia,serif;font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--golddeep)}
 .prepared .team{font-family:Georgia,serif;font-size:30px;font-weight:900;letter-spacing:.05em;margin-top:4px}
 .divider{max-width:220px;margin:12px auto 0;display:flex;align-items:center;gap:8px}.divider i{height:1px;flex:1;background:var(--gold)}.divider b{width:8px;height:8px;background:var(--gold);transform:rotate(45deg)}
-.pyr{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:20px}.pyrrow{display:flex;gap:10px}.pyrrow span{flex:1;white-space:nowrap;border-radius:999px;padding:8px 4px;text-align:center;font-weight:900;font-size:13px}
-@media(min-width:640px){.pyrrow span{font-size:16px;padding:8px}} .apex{background:linear-gradient(135deg,#f2dc8a,#c9a227 60%,#9a7b1a);color:#2e2203;font-size:16px!important}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:20px}.pyrrow{display:flex;gap:10px}.pyrrow>span{flex:1;border-radius:999px;padding:8px 4px;text-align:center;font-weight:900;font-size:13px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 4px}
+@media(min-width:640px){.pyrrow>span{font-size:16px;padding:8px}}.adminbadge{display:inline-block;vertical-align:middle;margin-inline-start:6px;padding:2px 7px;border:1.5px solid var(--gold);border-radius:4px;background:rgba(201,162,39,.14);color:var(--golddeep);font-size:10px;font-weight:900;letter-spacing:.08em;line-height:1.5;white-space:nowrap;text-decoration:none}.adminbadge.primary{background:linear-gradient(135deg,#f2dc8a,#c9a227 60%,#9a7b1a);color:#2e2203;border-color:#9a7b1a;box-shadow:0 2px 8px rgba(201,162,39,.45)} .apex{background:linear-gradient(135deg,#f2dc8a,#c9a227 60%,#9a7b1a);color:#2e2203;font-size:16px!important}
 .eng{color:var(--golddeep)}.apex .eng{color:#6b5207}
 .grid{display:grid;grid-template-columns:1fr;gap:16px;margin-top:24px}@media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}@media(min-width:1024px){.grid{grid-template-columns:repeat(3,1fr)}}
 .tiltwrap{perspective:900px}.subj{width:100%;text-align:start;padding:20px;transform-style:preserve-3d;transition:transform .35s;position:relative;overflow:hidden}
@@ -127,7 +127,8 @@ if(tok){let r=await rpc('onyx_save_progress',{p_name:user,p_token:tok,p_data:sto
 sb('progress',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify({name:user,data:store(),updated_at:new Date().toISOString()})})},1500)}
 const ADMINS={'yassmen':'31e1eec536024bce2862c23aca6f13df83a23dec9f238a61bc5a38fe8aa772ae','elsamahy':'257d5f9345b0556949dae1d4f2e152f9388833162b88f44e0cabbada88b3d049','elhalawany':'4b8ccf33788612c6b6455c22e2be994e615dae5c39c4d1c826d931da5738d917'};
 const AN={yassmen:['yassmen','yassmen atiya','yasmen','ياسمين','ياسمين عطية','eng yassmen atiya'],elsamahy:['elsamahy','el-samahy','el samahy','السماحي','eng el-samahy'],elhalawany:['elhalawany','el-halawany','el halawany','الحلواني','eng el-halawany']};
-function adminId(n){n=String(n||'').trim().toLowerCase().replace(/\s+/g,' ');for(let k in AN)if(AN[k].includes(n))return k;return null}
+function adminId(n){n=String(n||'').trim().toLowerCase().replace(/\./g,'').replace(/\s+/g,' ');for(let k in AN)if(AN[k].includes(n))return k;return null}
+function adminBadge(n){let id=adminId(n);if(!id)return'';let pr=id==='elsamahy';return ` <span class="adminbadge${pr?' primary':''}" dir="ltr">${pr?'PRIMARY ADMIN':'ADMIN'}</span>`}
 isAdmin=!!(user&&adminId(user)&&adminId(user)===sessionStorage.getItem('onyx_admin'));if(!isAdmin)sessionStorage.removeItem('onyx_admin');
 function wa(n){open('https://wa.me/'+atob(n)+'?text='+encodeURIComponent('أهلًا، عندي استفسار عن موقع ONYX'))}
 const title=u=>u.title_ar||u.title||u.title_en||'محاضرة',summary=u=>u.summary_ar||u.summary||'',keypts=u=>u.key_points||u.key_ideas||[];
@@ -140,10 +141,10 @@ const allTrig=x=>[...(x.subject_triggers||[]),...x.units.flatMap(u=>(u.triggers|
 const trigSee=t=>t.see||t.if_you_see||'',trigRem=t=>t.remember||t.recall||t.recall_ar||'';
 function prepared(){let rows=[[56,['El-Samahy']],[80,['El-Halawany','Kiro']],[90,['Taher','Mazen']],[100,['Yousef','Mohammed','Reem']]];
 return `<section class="prepared anim-rise"><div class="pb" dir="ltr">Prepared by</div><div class="team grad" dir="ltr">Team: ONYX</div><div class="divider"><i></i><b></b><i></i></div>
-<div class="pyr">${rows.map(([w,r],ri)=>`<div class="pyrrow" style="width:${w}%">${r.map((n,i)=>`<span dir="ltr" class="anim-pop ${ri===0?'apex':'glass'}" style="animation-delay:${.08*(ri*2+i)}s"><span class="eng">Eng.</span> ${n}</span>`).join('')}</div>`).join('')}</div></section>`}
+<div class="pyr">${rows.map(([w,r],ri)=>`<div class="pyrrow" style="width:${w}%">${r.map((n,i)=>`<span dir="ltr" class="anim-pop ${ri===0?'apex':'glass'}" style="animation-delay:${.08*(ri*2+i)}s"><span class="eng">Eng.</span> ${n}${adminBadge(n)}</span>`).join('')}</div>`).join('')}</div></section>`}
 function feedback(){return `<section class="glass feedback anim-rise"><h2 style="margin:0;font-size:20px;font-weight:900">💬 قول رأيك أو استفسر</h2><p class="dim" style="font-size:14px">كلّم الفريق واتساب على طول، أو سيب رسالتك هنا.</p>
-<div class="fbgrid"><div class="tile"><b dir="ltr">Eng. Yassmen Atiya</b><br><br><button class="wa pressable" onclick="wa('MjAxNTAzNzMwODc0')">💬 تواصل واتساب</button></div>
-<div class="tile"><b dir="ltr">Eng. El-Halawany</b><br><br><button class="wa pressable" onclick="wa('MjAxMDYwOTU5MjMx')">💬 تواصل واتساب</button></div></div>
+<div class="fbgrid"><div class="tile"><b dir="ltr">Eng. Yassmen Atiya${adminBadge('Yassmen')}</b><br><br><button class="wa pressable" onclick="wa('MjAxNTAzNzMwODc0')">💬 تواصل واتساب</button></div>
+<div class="tile"><b dir="ltr">Eng. El-Halawany${adminBadge('El-Halawany')}</b><br><br><button class="wa pressable" onclick="wa('MjAxMDYwOTU5MjMx')">💬 تواصل واتساب</button></div></div>
 <textarea id="fbmsg" rows="3" placeholder="اكتب رأيك أو استفسارك..."></textarea><button class="submit pressable" style="width:auto;padding:12px 24px" onclick="sendFb()">ابعت الرسالة 📩</button></section>`}
 async function sendFb(){let m=$('#fbmsg').value.trim();if(!m)return alert('اكتب الرسالة الأول');
 let tok=isAdmin?localStorage.getItem('onyx_admin_token'):localStorage.getItem('onyx_token');
@@ -153,7 +154,7 @@ let r=await sb('messages',{method:'POST',body:JSON.stringify({user_name:user||'�
 if(r===null){let f=JSON.parse(localStorage.getItem('onyx_feedback')||'[]');f.push({user,msg:m,at:Date.now()});localStorage.setItem('onyx_feedback',JSON.stringify(f))}
 $('#fbmsg').value='';alert('وصلت رسالتك ✅')}
 function paintChrome(){searchBtn.style.display=user?'':'none';
-adminbar.innerHTML=isAdmin&&user&&!adminOpen?`<button class="goldbar pressable anim-pop" aria-label="فتح لوحة الإدارة" onclick="adminPanel()">🛠️ لوحة الإدارة — الرسائل وتصفير الحسابات وكود الاسترجاع</button>`:'';
+adminbar.innerHTML=isAdmin&&user?`<div class="anim-pop" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;padding:6px 0 8px;font-weight:900">👤 ${esc(user)}${adminBadge(user)}</div>${!adminOpen?`<button class="goldbar pressable anim-pop" aria-label="فتح لوحة الإدارة" onclick="adminPanel()">🛠️ لوحة الإدارة — الرسائل وتصفير الحسابات وكود الاسترجاع</button>`:''}`:'';
 adminlink.innerHTML=!isAdmin&&!adminOpen?`<br><button style="font-size:12px;font-weight:700;text-decoration:underline;color:var(--dim)" onclick="adminPanel()">🛠️ لوحة الإدارة</button>`:''}
 function goHome(){if(user)render()}
 async function login(){let n=$('#n').value.trim(),p=$('#p').value;if(!n||p.length<6)return alert('اكتب الاسم وكلمة سر 6 حروف أو أرقام على الأقل');
@@ -195,10 +196,10 @@ if(!user){app.innerHTML=`<section class="login anim-rise"><div class="anim-float
 <p class="dim" style="font-size:14px;margin:8px 0 0">علّم هنا واكتب اسمك وكلمة سر جديدة ودوس «يلا نبدأ»: الحساب القديم بالاسم ده هيتمسح بتقدمه، وهيتعمل حساب جديد من الصفر في نفس الخطوة.</p></div>
 <button class="submit pressable" id="submitBtn">يلا نبدأ 🚀</button>
 <div class="row" style="flex-wrap:wrap;margin-top:12px;font-size:14px"><button type="button" style="text-decoration:underline;color:var(--dim)" onclick="recover()">معاك كود استرجاع من الفريق؟</button>
-<button type="button" style="color:var(--good);font-weight:700;text-decoration:underline" onclick="wa('MjAxMDYwOTU5MjMx')">نسيت كلمة السر؟ كلّم Eng. El-Halawany واتساب 💬</button></div></form>
+<button type="button" style="color:var(--good);font-weight:700;text-decoration:underline" onclick="wa('MjAxMDYwOTU5MjMx')">نسيت كلمة السر؟ كلّم Eng. El-Halawany${adminBadge('El-Halawany')} واتساب 💬</button></div></form>
 <div class="chips">${DATA.map((x,i)=>`<span class="chip anim-pop" style="background:${x.soft};color:${x.hue};animation-delay:${.15+i*.06}s">${x.icon} ${x.ar}</span>`).join('')}</div></section>${prepared()}`;return}
 let s=store();
-app.innerHTML=`<section class="anim-rise" style="padding-top:24px"><h1 style="font-size:30px;font-weight:900;margin:0">أهلًا ${esc(user)} 👋 اختار المادة</h1>
+app.innerHTML=`<section class="anim-rise" style="padding-top:24px"><h1 style="font-size:30px;font-weight:900;margin:0">أهلًا ${esc(user)}${isAdmin?adminBadge(user):''} 👋 اختار المادة</h1>
 <p class="dim" style="margin-top:4px">7 مواد • 73 محاضرة ووحدة • 1101 بنك + 611 تدريب مختلف • 162 سؤال كود 💻 • 461 صف «لو شفت افتكر» • تقدمك محفوظ باسمك</p>
 <button class="searchbar pressable" onclick="showSearch()">🔍 ابحث في أي مكان في المنهج… فصل، سؤال، كلمة مفتاحية</button>
 <div class="grid">${DATA.map((x,i)=>{let done=x.units.filter((u,j)=>s.done[x.id+j]).length,qs=allQ(x),ans=qs.filter((_,j)=>s.ans[x.id+'q'+j]!==undefined),right=ans.filter((o,j)=>s.ans[x.id+'q'+qs.indexOf(o)]).length;
@@ -246,7 +247,7 @@ let back=`<button class="pill pressable" style="background:var(--surface);box-sh
 <h1 style="margin:16px 0 0;font-size:30px;font-weight:900">🛠️ لوحة الإدارة</h1>`;
 if(!adminGuard()){app.innerHTML=`<section class="anim-rise" style="max-width:672px;margin:auto;padding-top:24px">${back}
 <div class="glass" style="padding:20px;margin-top:20px"><div style="font-size:18px;font-weight:800">اللوحة دي للأدمن بس 🔐</div>
-<p class="dim" style="margin:8px 0 0">رسائل «قول رأيك» وأكواد استرجاع كلمة السر بتظهر هنا للأدمن فقط: ياسمين، السماحي، الحلواني. لو انت أدمن، سجّل خروج وادخل باسمك وكلمة سر الأدمن وهتظهرلك اللوحة.</p></div></section>`;return}
+<p class="dim" style="margin:8px 0 0">رسائل «قول رأيك» وأكواد استرجاع كلمة السر بتظهر هنا للأدمن فقط: ياسمين${adminBadge('ياسمين')}، السماحي${adminBadge('السماحي')}، الحلواني${adminBadge('الحلواني')}. لو انت أدمن، سجّل خروج وادخل باسمك وكلمة سر الأدمن وهتظهرلك اللوحة.</p></div></section>`;return}
 let usersObj=JSON.parse(localStorage.getItem('onyx_users')||'{}'),dates=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');
 adminUsers=Object.keys(usersObj).sort((a,b)=>(dates[b]||0)-(dates[a]||0));
 let fb=[...JSON.parse(localStorage.getItem('onyx_feedback')||'[]')].reverse();
@@ -267,7 +268,7 @@ app.innerHTML=`<section class="anim-rise" style="max-width:672px;margin:auto;pad
 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px"><h2 style="margin:0;font-size:20px;font-weight:900">📩 رسائل الطلاب</h2>
 <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-size:14px" onclick="adminPanel()">🔄 تحديث</button></div>
 <div class="list" style="margin-top:12px">${fb.map((f,i)=>`<div class="glass anim-pop" style="padding:16px;${f.pinned?'border:2px solid var(--gold);background:rgba(201,162,39,.08)':''}">
-<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-weight:900">👤 ${esc(f.user)}${f.pinned?' <span class="badge" style="background:var(--gold);color:#2e2203">📌 مثبتة</span>':''}</b>
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-weight:900">👤 ${esc(f.user)}${adminBadge(f.user)}${f.pinned?' <span class="badge" style="background:var(--gold);color:#2e2203">📌 مثبتة</span>':''}</b>
 <span class="dim" style="font-size:12px;font-weight:700">${fmtDate(f.at)}</span></div>
 <p class="rel" style="margin:8px 0 0;white-space:pre-wrap;line-height:1.8">${esc(f.msg)}</p>
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
@@ -288,16 +289,16 @@ ${confirmDelMsg===i?`<div class="anim-pop" style="margin-top:12px;border-radius:
 <datalist id="studentNames">${adminUsers.map(u=>`<option value="${esc(u)}">`).join('')}</datalist>
 <button class="pressable" style="background:var(--gold);color:#2e2203;border-radius:12px;padding:10px 20px;font-weight:900">إصدار الكود</button></form>
 <div id="resetErr" style="color:var(--bad);font-size:14px;font-weight:700;margin-top:8px"></div>
-${adminCode?`<div class="anim-pop" style="margin-top:12px;border-radius:16px;padding:12px 16px;font-weight:700;background:var(--goodbg);color:var(--good)">كود استرجاع «${esc(adminCodeName)}»: <span dir="ltr" style="font-size:24px;font-weight:900;letter-spacing:.3em">${esc(adminCode)}</span></div>`:''}
+${adminCode?`<div class="anim-pop" style="margin-top:12px;border-radius:16px;padding:12px 16px;font-weight:700;background:var(--goodbg);color:var(--good)">كود استرجاع «${esc(adminCodeName)}»${adminBadge(adminCodeName)}: <span dir="ltr" style="font-size:24px;font-weight:900;letter-spacing:.3em">${esc(adminCode)}</span></div>`:''}
 </div>
 <h2 style="margin:32px 0 0;font-size:20px;font-weight:900">👥 الطلاب المسجّلين</h2>
 <p class="dim" style="font-size:14px;margin:6px 0 0">«تصفير الحساب» بيمسح الحساب وكلمة سره وتقدمه كله، وصاحبه يقدر يسجّل من أول وجديد بنفس الاسم.</p>
 <div class="list" style="margin-top:12px">${adminUsers.map((u,i)=>`<div class="glass" style="padding:12px 16px">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
-<span><b style="font-weight:900">👤 ${esc(u)}</b>${dates[u]?` <span class="dim" style="font-size:12px;font-weight:700">من ${fmtDate(dates[u])}</span>`:''}</span>
+<span><b style="font-weight:900">👤 ${esc(u)}${adminBadge(u)}</b>${dates[u]?` <span class="dim" style="font-size:12px;font-weight:700">من ${fmtDate(dates[u])}</span>`:''}</span>
 <button class="pill pressable" style="background:var(--badbg);color:var(--bad);padding:8px 16px;font-size:14px" onclick="confirmReset=${i};adminPanel()">🗑️ تصفير الحساب</button></div>
 ${confirmReset===i?`<div class="anim-pop" style="margin-top:12px;border-radius:16px;padding:12px;background:var(--badbg)">
-<b style="color:var(--bad)">متأكد؟ حساب «${esc(u)}» هيتمسح بكلمة سره وتقدمه كله، ويقدر يسجّل من أول وجديد.</b>
+<b style="color:var(--bad)">متأكد؟ حساب «${esc(u)}»${adminBadge(u)} هيتمسح بكلمة سره وتقدمه كله، ويقدر يسجّل من أول وجديد.</b>
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
 <button class="pill pressable" style="background:var(--bad);color:#fff;padding:8px 16px" onclick="resetUser(${i})">أيوه، صفّره 🗑️</button>
 <button class="pill pressable" style="background:var(--surface);padding:8px 16px" onclick="confirmReset=-1;adminPanel()">لأ، خليه</button></div></div>`:''}
