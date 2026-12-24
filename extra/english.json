@@ -1,0 +1,1737 @@
+{
+  "training": [
+    {
+      "unit": 0,
+      "type": "scenario",
+      "q": "Mona writes: 'She gave ___ honest answer in the meeting.' Which article fits the blank?",
+      "choices": [
+        "a",
+        "an",
+        "the",
+        "no article"
+      ],
+      "answer": "an",
+      "explain": "honest تبدأ بصوت متحرك لأن h صامتة، فنستخدم an."
+    },
+    {
+      "unit": 0,
+      "type": "odd-one-out",
+      "q": "Which word does NOT belong to the parts of speech named in the lecture?",
+      "choices": [
+        "noun",
+        "pronoun",
+        "verb",
+        "paragraph"
+      ],
+      "answer": "paragraph",
+      "explain": "paragraph جزء من الكتابة وليس قسمًا من أقسام الكلام."
+    },
+    {
+      "unit": 0,
+      "type": "fill-blank",
+      "q": "In 'The students write carefully', the word 'carefully' is an ___.",
+      "choices": [
+        "adjective",
+        "adverb",
+        "article",
+        "pronoun"
+      ],
+      "answer": "adverb",
+      "explain": "carefully تصف كيفية الكتابة، فهي adverb مثل correctly."
+    },
+    {
+      "unit": 0,
+      "type": "true-false",
+      "q": "True or false: 'in detail' means briefly, without giving many facts.",
+      "choices": [],
+      "answer": "False — 'in detail' means بالتفصيل; briefly is 'in short'.",
+      "explain": "in detail = بالتفصيل، وعكسها in short = باختصار."
+    },
+    {
+      "unit": 0,
+      "type": "spot-error",
+      "q": "Choose the corrected sentence: 'He delivered an speech yesterday.'",
+      "choices": [
+        "He delivered a speech yesterday.",
+        "He delivered an speeches yesterday.",
+        "He delivered the speechs yesterday.",
+        "He delivered speech an yesterday."
+      ],
+      "answer": "He delivered a speech yesterday.",
+      "explain": "speech تبدأ بصوت ساكن فنستخدم a، وdeliver a speech = يلقي خطابًا."
+    },
+    {
+      "unit": 1,
+      "type": "scenario",
+      "q": "An essay has strong ideas but many spelling and punctuation mistakes. Which axis of writing correctly is weak?",
+      "choices": [
+        "Ideas (Content)",
+        "Mechanics",
+        "Introduction",
+        "Conclusion"
+      ],
+      "answer": "Mechanics",
+      "explain": "الإملاء وعلامات الترقيم من عناصر Mechanics."
+    },
+    {
+      "unit": 1,
+      "type": "odd-one-out",
+      "q": "Which item does NOT belong under Mechanics?",
+      "choices": [
+        "capitalization",
+        "spelling",
+        "punctuation marks",
+        "grammar"
+      ],
+      "answer": "grammar",
+      "explain": "grammar هو Structure، أما Mechanics فتشمل الحروف الكبيرة والإملاء والترقيم والفقرات."
+    },
+    {
+      "unit": 1,
+      "type": "fill-blank",
+      "q": "The Body of a piece of writing is also called the ___.",
+      "choices": [
+        "Development",
+        "Mechanics",
+        "Content",
+        "Conclusion"
+      ],
+      "answer": "Development",
+      "explain": "Body = Development، أي تطوير الموضوع وتوسيعه."
+    },
+    {
+      "unit": 1,
+      "type": "true-false",
+      "q": "True or false: In the lecture, Ideas means the same as Content.",
+      "choices": [],
+      "answer": "True — Ideas = Content (الأفكار / المحتوى).",
+      "explain": "Ideas هي المحتوى، وStructure هي القواعد."
+    },
+    {
+      "unit": 1,
+      "type": "application",
+      "q": "You finish one main idea and start a new one in your report. What should you do for good paragraphing?",
+      "choices": [
+        "Keep writing in the same block",
+        "Start a new paragraph",
+        "Remove all punctuation",
+        "Write the conclusion again"
+      ],
+      "answer": "Start a new paragraph",
+      "explain": "بدء فكرة جديدة يعني فقرة جديدة، وهذا هو paragraphing."
+    },
+    {
+      "unit": 2,
+      "type": "scenario",
+      "q": "The manager is very strict and never changes a rule. He is a ___ manager.",
+      "choices": [
+        "staff",
+        "stuff",
+        "stiff",
+        "formal"
+      ],
+      "answer": "stiff",
+      "explain": "stiff = قاسٍ / حازم."
+    },
+    {
+      "unit": 2,
+      "type": "fill-blank",
+      "q": "Put your ___ in the bag before we leave the lab.",
+      "choices": [
+        "staff",
+        "stuff",
+        "stiff",
+        "speech"
+      ],
+      "answer": "stuff",
+      "explain": "stuff = أشياء / حاجات."
+    },
+    {
+      "unit": 2,
+      "type": "spot-error",
+      "q": "Choose the corrected sentence: 'The hospital stuff helped the patients all night.'",
+      "choices": [
+        "The hospital staff helped the patients all night.",
+        "The hospital stiff helped the patients all night.",
+        "The hospital stuffs helped the patients all night.",
+        "The hospital terminology helped the patients all night."
+      ],
+      "answer": "The hospital staff helped the patients all night.",
+      "explain": "من يساعد المرضى هم فريق العمل staff، لا الأشياء stuff."
+    },
+    {
+      "unit": 2,
+      "type": "compare",
+      "q": "Which sentence uses both words correctly?",
+      "choices": [
+        "The staff put their stuff in the office.",
+        "The stuff put their staff in the office.",
+        "The stiff put their staff in the office.",
+        "The staff put their stiff in the office."
+      ],
+      "answer": "The staff put their stuff in the office.",
+      "explain": "staff = فريق العمل، وstuff = الأشياء."
+    },
+    {
+      "unit": 2,
+      "type": "reverse",
+      "q": "Which English word means «فريق عمل»?",
+      "choices": [
+        "stiff",
+        "stuff",
+        "staff",
+        "speech"
+      ],
+      "answer": "staff",
+      "explain": "staff = فريق عمل، وحرف واحد يغيّر المعنى عن stiff وstuff."
+    },
+    {
+      "unit": 3,
+      "type": "scenario",
+      "q": "Karim forgets new words quickly, so he reviews them in an app for a few minutes every day. His aim is to ___ his English.",
+      "choices": [
+        "improve",
+        "deliver",
+        "compose",
+        "punctuate"
+      ],
+      "answer": "improve",
+      "explain": "improve = يحسّن، والمراجعة اليومية تحسّن اللغة."
+    },
+    {
+      "unit": 3,
+      "type": "odd-one-out",
+      "q": "Which is NOT a language skill to practise in an English app?",
+      "choices": [
+        "listening",
+        "speaking",
+        "reading",
+        "sleeping"
+      ],
+      "answer": "sleeping",
+      "explain": "المهارات هي الاستماع والتحدث والقراءة والكتابة، لا النوم."
+    },
+    {
+      "unit": 3,
+      "type": "fill-blank",
+      "q": "'Improve' means to make something ___.",
+      "choices": [
+        "worse",
+        "better",
+        "formal",
+        "written"
+      ],
+      "answer": "better",
+      "explain": "improve = يجعل الشيء أفضل / يحسّنه."
+    },
+    {
+      "unit": 3,
+      "type": "true-false",
+      "q": "True or false: Installing an app alone, without any practice, guarantees better English.",
+      "choices": [],
+      "answer": "False — the app helps only when you practise with it regularly.",
+      "explain": "التطبيق أداة، والتحسّن يأتي من الممارسة المنتظمة."
+    },
+    {
+      "unit": 3,
+      "type": "application",
+      "q": "Which 15-minute app routine is most useful for improving English?",
+      "choices": [
+        "Only look at the app icon",
+        "Listen, repeat aloud, record yourself, then review the words",
+        "Skip every exercise",
+        "Change the app colour daily"
+      ],
+      "answer": "Listen, repeat aloud, record yourself, then review the words",
+      "explain": "الاستماع والتكرار والتسجيل والمراجعة ممارسة حقيقية للمهارات."
+    },
+    {
+      "unit": 4,
+      "type": "scenario",
+      "q": "A hospital uses AI for diagnosis, while students discuss ideas in an online community. The second example belongs mainly to:",
+      "choices": [
+        "cyberculture",
+        "robotics",
+        "cybersecurity",
+        "grammar"
+      ],
+      "answer": "cyberculture",
+      "explain": "المجتمع عبر الإنترنت من الثقافة السيبرانية Cyberculture."
+    },
+    {
+      "unit": 4,
+      "type": "odd-one-out",
+      "q": "Which topic belongs to Cyberculture rather than to Artificial Intelligence?",
+      "choices": [
+        "neural networks",
+        "machine learning",
+        "deep learning",
+        "gig economy"
+      ],
+      "answer": "gig economy",
+      "explain": "gig economy اقتصاد العمل الحر من آثار الثقافة السيبرانية."
+    },
+    {
+      "unit": 4,
+      "type": "fill-blank",
+      "q": "Cyberculture emerged in the ___ with personal computers and the rise of the internet.",
+      "choices": [
+        "1950s",
+        "1980s",
+        "2000s",
+        "2020s"
+      ],
+      "answer": "1980s",
+      "explain": "ظهرت الثقافة السيبرانية في الثمانينيات."
+    },
+    {
+      "unit": 4,
+      "type": "compare",
+      "q": "Which pairing of Unit One and Unit Two is correct?",
+      "choices": [
+        "AI = intelligent machines; Cyberculture = online behaviours and norms",
+        "AI = online norms; Cyberculture = intelligent machines",
+        "Both mean only social media",
+        "Both began with personal computers in the 1980s"
+      ],
+      "answer": "AI = intelligent machines; Cyberculture = online behaviours and norms",
+      "explain": "الذكاء الاصطناعي آلات ذكية، والثقافة السيبرانية سلوكيات ومعايير رقمية."
+    },
+    {
+      "unit": 4,
+      "type": "reverse",
+      "q": "Which English term means «الحمل المعلوماتي الزائد»?",
+      "choices": [
+        "information overload",
+        "fraud detection",
+        "neural network",
+        "deep learning"
+      ],
+      "answer": "information overload",
+      "explain": "information overload = فيض / حمل معلوماتي زائد، وهو تحدٍّ في الثقافة السيبرانية."
+    },
+    {
+      "unit": 5,
+      "type": "scenario",
+      "q": "Sara revises Units One to Three but ignores articles, tenses and punctuation. Why is her plan risky for the mid-term?",
+      "choices": [
+        "The exam is only about units",
+        "Grammar and Mechanics are also in the exam scope",
+        "The exam has no marks",
+        "Units are not in the exam"
+      ],
+      "answer": "Grammar and Mechanics are also in the exam scope",
+      "explain": "نطاق الامتحان يشمل القواعد وMechanics بجانب الوحدات."
+    },
+    {
+      "unit": 5,
+      "type": "odd-one-out",
+      "q": "Which topic was NOT named in the mid-term grammar scope?",
+      "choices": [
+        "articles",
+        "pronouns",
+        "tenses",
+        "robotics"
+      ],
+      "answer": "robotics",
+      "explain": "القواعد المعلنة: articles, nouns, pronouns, verbs, adverbs, tenses."
+    },
+    {
+      "unit": 5,
+      "type": "fill-blank",
+      "q": "The mid-term exam was announced as worth ___ marks.",
+      "choices": [
+        "10",
+        "20",
+        "30",
+        "60"
+      ],
+      "answer": "20",
+      "explain": "امتحان منتصف الفصل 20 درجة."
+    },
+    {
+      "unit": 5,
+      "type": "true-false",
+      "q": "True or false: The mid-term covered Units One, Two and Three, pages 2–24.",
+      "choices": [],
+      "answer": "True — Units One, Two and Three, pages 2–24, plus writing and grammar.",
+      "explain": "الوحدات 1–3 صفحات 2–24 مع الكتابة والقواعد."
+    },
+    {
+      "unit": 5,
+      "type": "application",
+      "q": "Which revision plan covers the whole announced scope?",
+      "choices": [
+        "Units only",
+        "Grammar only",
+        "Writing stages and Mechanics, grammar rules, and Units One to Three",
+        "Spelling only"
+      ],
+      "answer": "Writing stages and Mechanics, grammar rules, and Units One to Three",
+      "explain": "الخطة الكاملة تغطي الكتابة والقواعد والوحدات الثلاث."
+    },
+    {
+      "unit": 6,
+      "type": "scenario",
+      "q": "This program is so old that nobody uses it any more. It is completely ___.",
+      "choices": [
+        "outdated",
+        "formal",
+        "careful",
+        "natural"
+      ],
+      "answer": "outdated",
+      "explain": "outdated = قديم جدًا / عفا عليه الزمن."
+    },
+    {
+      "unit": 6,
+      "type": "odd-one-out",
+      "q": "Which word is NOT one of the basic word classes listed on the board?",
+      "choices": [
+        "noun",
+        "verb",
+        "adjective",
+        "synonym"
+      ],
+      "answer": "synonym",
+      "explain": "synonym مرادف، وليست قسمًا من أقسام الكلام المذكورة."
+    },
+    {
+      "unit": 6,
+      "type": "fill-blank",
+      "q": "A synonym of 'outdated' is 'old-___'.",
+      "choices": [
+        "fashioned",
+        "written",
+        "spoken",
+        "made"
+      ],
+      "answer": "fashioned",
+      "explain": "outdated = very old = old-fashioned."
+    },
+    {
+      "unit": 6,
+      "type": "spot-error",
+      "q": "Choose the corrected sentence: 'She sings beautiful.'",
+      "choices": [
+        "She sings beautifully.",
+        "She sings beauty.",
+        "She beautiful sings.",
+        "She sings more beautiful yesterday."
+      ],
+      "answer": "She sings beautifully.",
+      "explain": "نصف الفعل sings بظرف beautifully، لا بصفة."
+    },
+    {
+      "unit": 6,
+      "type": "reverse",
+      "q": "Which English word class means «حال يصف الفعل»?",
+      "choices": [
+        "noun",
+        "pronoun",
+        "adverb",
+        "adjective"
+      ],
+      "answer": "adverb",
+      "explain": "adverb = حال يصف الفعل، مثل correctly."
+    },
+    {
+      "unit": 7,
+      "type": "scenario",
+      "q": "A bank system flags a strange payment as possible fraud before money leaves the account. This is AI used in:",
+      "choices": [
+        "healthcare",
+        "finance",
+        "manufacturing",
+        "education"
+      ],
+      "answer": "finance",
+      "explain": "كشف الاحتيال fraud detection من تطبيقات الذكاء الاصطناعي في المال."
+    },
+    {
+      "unit": 7,
+      "type": "odd-one-out",
+      "q": "Which is NOT an AI application named in the unit?",
+      "choices": [
+        "accurate diagnosis in healthcare",
+        "automation and robots in manufacturing",
+        "fraud detection in finance",
+        "online harassment in chat rooms"
+      ],
+      "answer": "online harassment in chat rooms",
+      "explain": "المضايقة عبر الإنترنت تحدٍّ للثقافة السيبرانية، لا تطبيق للذكاء الاصطناعي."
+    },
+    {
+      "unit": 7,
+      "type": "fill-blank",
+      "q": "The roots of AI go back to the 1950s, with neural ___ and machine learning.",
+      "choices": [
+        "networks",
+        "cultures",
+        "records",
+        "incisions"
+      ],
+      "answer": "networks",
+      "explain": "البداية في الخمسينيات مع الشبكات العصبية neural networks."
+    },
+    {
+      "unit": 7,
+      "type": "true-false",
+      "q": "True or false: According to the unit, AI should replace humans completely.",
+      "choices": [],
+      "answer": "False — AI augments human abilities: it automates repetitive tasks and leaves creativity and critical thinking to people.",
+      "explain": "الذكاء الاصطناعي يعزّز الإنسان ولا يستبدله."
+    },
+    {
+      "unit": 7,
+      "type": "compare",
+      "q": "Which division of work matches the unit?",
+      "choices": [
+        "AI: repetitive tasks — Humans: creativity and problem-solving",
+        "AI: creativity only — Humans: repetitive tasks only",
+        "AI and humans do exactly the same work",
+        "Humans stop thinking when AI arrives"
+      ],
+      "answer": "AI: repetitive tasks — Humans: creativity and problem-solving",
+      "explain": "الآلة للمهام المتكررة، والإنسان للإبداع وحل المشكلات والتفكير النقدي."
+    },
+    {
+      "unit": 8,
+      "type": "scenario",
+      "q": "Students in three countries discuss a lesson together instantly in an online forum. This shows cyberculture's:",
+      "choices": [
+        "social connectivity",
+        "information overload",
+        "privacy risk",
+        "gig economy"
+      ],
+      "answer": "social connectivity",
+      "explain": "التواصل الاجتماعي تجاوز الحدود الجغرافية وجعل التواصل لحظيًا."
+    },
+    {
+      "unit": 8,
+      "type": "odd-one-out",
+      "q": "Which is a challenge of cyberculture, NOT one of its three characteristics?",
+      "choices": [
+        "social connectivity",
+        "dissemination of information",
+        "cultural expression",
+        "information overload"
+      ],
+      "answer": "information overload",
+      "explain": "الحمل المعلوماتي الزائد تحدٍّ، أما الخصائص فهي التواصل ونشر المعلومات والتعبير الثقافي."
+    },
+    {
+      "unit": 8,
+      "type": "fill-blank",
+      "q": "Freelance work arranged through platforms is part of the ___ economy.",
+      "choices": [
+        "gig",
+        "neural",
+        "formal",
+        "surgical"
+      ],
+      "answer": "gig",
+      "explain": "gig economy = اقتصاد العمل الحر."
+    },
+    {
+      "unit": 8,
+      "type": "spot-error",
+      "q": "Choose the corrected statement: 'Cyberculture began in the 1950s with neural networks.'",
+      "choices": [
+        "Cyberculture emerged in the 1980s with personal computers and the internet.",
+        "Cyberculture began in 1985 with Puma 560.",
+        "Cyberculture has no link with technology.",
+        "Cyberculture means intelligent machines only."
+      ],
+      "answer": "Cyberculture emerged in the 1980s with personal computers and the internet.",
+      "explain": "الثقافة السيبرانية ظهرت في الثمانينيات مع الحواسيب الشخصية والإنترنت."
+    },
+    {
+      "unit": 8,
+      "type": "application",
+      "q": "An artist posts her paintings on a blog and people worldwide comment on them. This is mainly:",
+      "choices": [
+        "cultural expression",
+        "risk assessment",
+        "data integrity",
+        "telepresence surgery"
+      ],
+      "answer": "cultural expression",
+      "explain": "نشر الفن لجمهور عالمي تعبير ثقافي يعزز التنوع والتبادل."
+    },
+    {
+      "unit": 9,
+      "type": "scenario",
+      "q": "A company lets a chatbot answer routine questions so staff handle only difficult cases. This is ChatGPT in:",
+      "choices": [
+        "customer support",
+        "surgery",
+        "manufacturing",
+        "cybersecurity"
+      ],
+      "answer": "customer support",
+      "explain": "أتمتة الرد على الأسئلة الروتينية هي دعم العملاء customer support."
+    },
+    {
+      "unit": 9,
+      "type": "odd-one-out",
+      "q": "Which is NOT one of the four applications of ChatGPT in the unit?",
+      "choices": [
+        "information retrieval",
+        "virtual assistant",
+        "language learning",
+        "robotic surgery"
+      ],
+      "answer": "robotic surgery",
+      "explain": "التطبيقات: بحث المعلومات، دعم العملاء، مساعد افتراضي، تعلّم لغات."
+    },
+    {
+      "unit": 9,
+      "type": "fill-blank",
+      "q": "GPT stands for Generative Pre-trained ___.",
+      "choices": [
+        "Transformer",
+        "Translator",
+        "Terminology",
+        "Treatment"
+      ],
+      "answer": "Transformer",
+      "explain": "GPT = Generative Pre-trained Transformer."
+    },
+    {
+      "unit": 9,
+      "type": "true-false",
+      "q": "True or false: Because ChatGPT trained on huge texts, its answers are always correct.",
+      "choices": [],
+      "answer": "False — it lacks common sense and can generate false, biased or misleading information.",
+      "explain": "لا حسّ عام لديه، فقد يولّد معلومات خاطئة أو مضللة."
+    },
+    {
+      "unit": 9,
+      "type": "reverse",
+      "q": "Which English phrase means «تضخيم التحيّز»?",
+      "choices": [
+        "amplifying bias",
+        "retrieving information",
+        "scheduling reminders",
+        "contextual response"
+      ],
+      "answer": "amplifying bias",
+      "explain": "amplifying bias = تضخيم التحيّز الموجود في بيانات التدريب."
+    },
+    {
+      "unit": 10,
+      "type": "scenario",
+      "q": "A hospital encrypts patient files and limits who can open them. This mainly protects:",
+      "choices": [
+        "confidentiality",
+        "availability",
+        "cultural expression",
+        "paragraphing"
+      ],
+      "answer": "confidentiality",
+      "explain": "التشفير وضوابط الوصول يحميان السرية confidentiality."
+    },
+    {
+      "unit": 10,
+      "type": "odd-one-out",
+      "q": "Which action does NOT belong to a robust cybersecurity framework?",
+      "choices": [
+        "risk assessment",
+        "multi-factor authentication",
+        "regular software patching",
+        "sharing passwords with the whole team"
+      ],
+      "answer": "sharing passwords with the whole team",
+      "explain": "مشاركة كلمات المرور ضد المصادقة القوية وضوابط الوصول."
+    },
+    {
+      "unit": 10,
+      "type": "fill-blank",
+      "q": "A DDoS attack threatens the ___ of a service by disrupting it.",
+      "choices": [
+        "availability",
+        "confidentiality",
+        "terminology",
+        "creativity"
+      ],
+      "answer": "availability",
+      "explain": "هجمات DDoS تعطل الخدمات فتهدد التوافر availability."
+    },
+    {
+      "unit": 10,
+      "type": "spot-error",
+      "q": "Choose the corrected statement: 'Only very large companies need cybersecurity.'",
+      "choices": [
+        "Individuals, organizations and nations all need protection from cyber threats.",
+        "Cybersecurity is only about spelling.",
+        "Small organizations face no threats at all.",
+        "Privacy needs no protection online."
+      ],
+      "answer": "Individuals, organizations and nations all need protection from cyber threats.",
+      "explain": "الحماية لازمة للأفراد والمنظمات والدول."
+    },
+    {
+      "unit": 10,
+      "type": "application",
+      "q": "You receive an email pretending to be your bank and asking for your password. What is the safest action?",
+      "choices": [
+        "Send the password quickly",
+        "Do not reply; check with the bank through its official channel",
+        "Forward it to all your contacts",
+        "Open every attachment in it"
+      ],
+      "answer": "Do not reply; check with the bank through its official channel",
+      "explain": "هذا تصيّد phishing، والتحقق يكون من القناة الرسمية."
+    },
+    {
+      "unit": 11,
+      "type": "scenario",
+      "q": "A city uses connected sensors to manage traffic and energy. A specialist in ___ would work on this.",
+      "choices": [
+        "IoT and embedded systems",
+        "report writing",
+        "telepresence surgery",
+        "cyberculture history"
+      ],
+      "answer": "IoT and embedded systems",
+      "explain": "المدن الذكية والأجهزة المتصلة من إنترنت الأشياء IoT."
+    },
+    {
+      "unit": 11,
+      "type": "odd-one-out",
+      "q": "Which role does NOT belong to the five future domains in the unit?",
+      "choices": [
+        "ethical hacker",
+        "data architect",
+        "IoT platform developer",
+        "telepresence surgeon"
+      ],
+      "answer": "telepresence surgeon",
+      "explain": "الأدوار المذكورة في الأمن والبيانات وإنترنت الأشياء، لا الجراحة عن بُعد."
+    },
+    {
+      "unit": 11,
+      "type": "fill-blank",
+      "q": "To stay relevant, computer science specialists need lifelong ___.",
+      "choices": [
+        "learning",
+        "paragraphing",
+        "quotation",
+        "congestion"
+      ],
+      "answer": "learning",
+      "explain": "شرط النجاح: التكيف المستمر والتعلّم مدى الحياة."
+    },
+    {
+      "unit": 11,
+      "type": "true-false",
+      "q": "True or false: Demand for software engineers and developers is falling because of digitization.",
+      "choices": [],
+      "answer": "False — digitization is increasing demand for software engineers and developers.",
+      "explain": "الرقمنة ترفع الطلب على مهندسي ومطوري البرمجيات."
+    },
+    {
+      "unit": 11,
+      "type": "compare",
+      "q": "Which pairing of role and work is correct?",
+      "choices": [
+        "Data analyst: extracts actionable insights — Cybersecurity analyst: finds vulnerabilities",
+        "Data analyst: patches networks — Cybersecurity analyst: writes essays",
+        "Both roles only build websites",
+        "Both roles only repair hardware"
+      ],
+      "answer": "Data analyst: extracts actionable insights — Cybersecurity analyst: finds vulnerabilities",
+      "explain": "محلل البيانات يستخرج رؤى، ومحلل الأمن يكشف الثغرات ويخفف التهديدات."
+    },
+    {
+      "unit": 12,
+      "type": "scenario",
+      "q": "A factory robot lifts heavy parts all day without getting tired, so workers focus on planning. This shows robots in:",
+      "choices": [
+        "industry",
+        "education",
+        "customer support",
+        "report writing"
+      ],
+      "answer": "industry",
+      "explain": "في الصناعة تؤتمت الروبوتات المهام المتكررة والخطرة بلا كلل."
+    },
+    {
+      "unit": 12,
+      "type": "odd-one-out",
+      "q": "Which is NOT a healthcare use of robots in the unit?",
+      "choices": [
+        "assisting in surgery",
+        "rehabilitation",
+        "elderly care",
+        "fraud detection"
+      ],
+      "answer": "fraud detection",
+      "explain": "كشف الاحتيال تطبيق مالي، أما الصحة فجراحات وتأهيل ورعاية مسنين."
+    },
+    {
+      "unit": 12,
+      "type": "fill-blank",
+      "q": "'Reskilling' means learning new ___ when work changes.",
+      "choices": [
+        "skills",
+        "articles",
+        "incisions",
+        "records"
+      ],
+      "answer": "skills",
+      "explain": "reskilling = تعلّم مهارات جديدة مع تغيّر العمل."
+    },
+    {
+      "unit": 12,
+      "type": "spot-error",
+      "q": "Choose the corrected statement: 'In education, robots completely replace teachers and students learn at one speed.'",
+      "choices": [
+        "Robots act as assistants that personalize learning so each student learns at his own pace.",
+        "Robots stop students from thinking critically.",
+        "Education has no use for robots at all.",
+        "Robots only work in factories."
+      ],
+      "answer": "Robots act as assistants that personalize learning so each student learns at his own pace.",
+      "explain": "الروبوتات مساعدون يخصصون التعلم لسرعة كل طالب."
+    },
+    {
+      "unit": 12,
+      "type": "application",
+      "q": "Automation changes some factory jobs. What proactive step does the unit recommend for governments and industries?",
+      "choices": [
+        "Ban all robots",
+        "Invest in retraining and upskilling workers",
+        "Stop teaching new skills",
+        "Ignore the workers"
+      ],
+      "answer": "Invest in retraining and upskilling workers",
+      "explain": "الحل الاستباقي: إعادة التدريب وتطوير مهارات العمال."
+    },
+    {
+      "unit": 13,
+      "type": "scenario",
+      "q": "Laila manages a company's website and keeps its pages updated. Her job title could be:",
+      "choices": [
+        "webmaster",
+        "ethical hacker",
+        "data architect",
+        "surgeon"
+      ],
+      "answer": "webmaster",
+      "explain": "مدير موقع الويب يسمى Webmaster."
+    },
+    {
+      "unit": 13,
+      "type": "odd-one-out",
+      "q": "Which subject does NOT belong to a computer science degree in the unit?",
+      "choices": [
+        "advanced mathematics",
+        "algorithms",
+        "machine learning",
+        "anatomy"
+      ],
+      "answer": "anatomy",
+      "explain": "المقررات: رياضيات وخوارزميات وحوسبات متقدمة وتعلّم آلة."
+    },
+    {
+      "unit": 13,
+      "type": "fill-blank",
+      "q": "Computer science focuses on computation, data synthesis, programming and ___.",
+      "choices": [
+        "analysis",
+        "paragraphing",
+        "congestion",
+        "quotation"
+      ],
+      "answer": "analysis",
+      "explain": "التعريف: حوسبة وتوليف بيانات وبرمجة وتحليل."
+    },
+    {
+      "unit": 13,
+      "type": "true-false",
+      "q": "True or false: Studying computer science online can give a more flexible schedule.",
+      "choices": [],
+      "answer": "True — online degrees make distance study a flexible option.",
+      "explain": "الدراسة عبر الإنترنت تتيح جدولًا أكثر مرونة."
+    },
+    {
+      "unit": 13,
+      "type": "reverse",
+      "q": "Which English job title means «محلل قواعد بيانات»?",
+      "choices": [
+        "database analyst",
+        "software developer",
+        "webmaster",
+        "teacher"
+      ],
+      "answer": "database analyst",
+      "explain": "database analyst = محلل قواعد بيانات."
+    },
+    {
+      "unit": 14,
+      "type": "scenario",
+      "q": "A surgeon in another city operates through a robotic system on a patient far away. This is:",
+      "choices": [
+        "telepresence surgery",
+        "minimally invasive surgery only",
+        "information retrieval",
+        "risk assessment"
+      ],
+      "answer": "telepresence surgery",
+      "explain": "الجراحة عن بُعد Telepresence: عملية من مكان بعيد بنظام روبوتي."
+    },
+    {
+      "unit": 14,
+      "type": "odd-one-out",
+      "q": "Which is NOT an advantage of robotic surgery?",
+      "choices": [
+        "smaller incisions",
+        "less bleeding",
+        "faster recovery",
+        "larger incisions"
+      ],
+      "answer": "larger incisions",
+      "explain": "المزايا: شقوق أصغر ونزيف وألم أقل وشفاء أسرع."
+    },
+    {
+      "unit": 14,
+      "type": "fill-blank",
+      "q": "Computers entered surgery in ___ with Puma 560, used in neurosurgical biopsies.",
+      "choices": [
+        "1985",
+        "1950",
+        "1980",
+        "2005"
+      ],
+      "answer": "1985",
+      "explain": "عام 1985 مع Puma 560 لخزعات جراحة الأعصاب."
+    },
+    {
+      "unit": 14,
+      "type": "compare",
+      "q": "Which pairing of PROBOT and ROBODOC with their operations is correct?",
+      "choices": [
+        "PROBOT: prostate surgery — ROBODOC: hip replacement",
+        "PROBOT: hip replacement — ROBODOC: prostate surgery",
+        "Both were used for brain biopsies in 1985",
+        "Both are documentation styles"
+      ],
+      "answer": "PROBOT: prostate surgery — ROBODOC: hip replacement",
+      "explain": "PROBOT للبروستاتا وROBODOC لاستبدال مفصل الورك."
+    },
+    {
+      "unit": 14,
+      "type": "application",
+      "q": "Before an operation, the team studies a 3D map of the patient's body. What benefit does the unit give?",
+      "choices": [
+        "It prepares the surgeon, raises accuracy and shortens time on the table",
+        "It removes the need for a surgeon",
+        "It makes incisions larger",
+        "It stops all monitoring"
+      ],
+      "answer": "It prepares the surgeon, raises accuracy and shortens time on the table",
+      "explain": "الخرائط ثلاثية الأبعاد ترفع الدقة وتقلل زمن العملية ومضاعفاتها."
+    },
+    {
+      "unit": 15,
+      "type": "scenario",
+      "q": "A pharmacist reads '20u' on a paper prescription as '200' units. This error mainly came from:",
+      "choices": [
+        "unclear handwriting and communication",
+        "a DDoS attack",
+        "information overload",
+        "paragraphing"
+      ],
+      "answer": "unclear handwriting and communication",
+      "explain": "أكبر أسباب أخطاء الوصفات خطأ التواصل وخط اليد غير المقروء."
+    },
+    {
+      "unit": 15,
+      "type": "odd-one-out",
+      "q": "Which is NOT a medical computing innovation in the unit?",
+      "choices": [
+        "electronic health records",
+        "electronic prescriptions",
+        "medical imaging",
+        "DDoS attacks"
+      ],
+      "answer": "DDoS attacks",
+      "explain": "الابتكارات: سجلات ووصفات إلكترونية وتصوير طبي وجينوم."
+    },
+    {
+      "unit": 15,
+      "type": "fill-blank",
+      "q": "Genomics helps scientists understand the complex biology of the human ___.",
+      "choices": [
+        "body",
+        "network",
+        "report",
+        "economy"
+      ],
+      "answer": "body",
+      "explain": "علم الجينوم يفتح فهم بيولوجيا جسم الإنسان المعقدة."
+    },
+    {
+      "unit": 15,
+      "type": "true-false",
+      "q": "True or false: A badly designed computer system in a hospital can seriously harm a patient.",
+      "choices": [],
+      "answer": "True — the computer works only as well as its designer, so a system error can harm the patient.",
+      "explain": "خطأ في النظام قد يضر المريض ضررًا كبيرًا."
+    },
+    {
+      "unit": 15,
+      "type": "spot-error",
+      "q": "Choose the corrected statement: 'Once records are electronic, patient data can never be hacked.'",
+      "choices": [
+        "Patient data can be compromised by a hacker or weak security protocols.",
+        "Electronic records need no protection.",
+        "Privacy is not an issue in medicine.",
+        "Hackers only attack paper files."
+      ],
+      "answer": "Patient data can be compromised by a hacker or weak security protocols.",
+      "explain": "معلومات المريض قد تُخترق بواسطة هاكر أو غياب بروتوكولات الأمن."
+    },
+    {
+      "unit": 16,
+      "type": "scenario",
+      "q": "An unknown sender emails you a funny greeting-card attachment you did not expect. What should you do?",
+      "choices": [
+        "Open it at once",
+        "Do not open it; only open attachments from known or expected senders",
+        "Forward it to your address list",
+        "Turn off your antivirus first"
+      ],
+      "answer": "Do not open it; only open attachments from known or expected senders",
+      "explain": "لا تفتح مرفقًا إلا إذا عرفت المرسل أو كنت تتوقعه."
+    },
+    {
+      "unit": 16,
+      "type": "odd-one-out",
+      "q": "Which is NOT a symptom of a possible virus infection?",
+      "choices": [
+        "computer runs slower than usual",
+        "strange new icons appear",
+        "antivirus is disabled",
+        "programs open normally and quickly"
+      ],
+      "answer": "programs open normally and quickly",
+      "explain": "الأعراض: بطء وتجمد وأيقونات غريبة وتعطل مضاد الفيروسات."
+    },
+    {
+      "unit": 16,
+      "type": "fill-blank",
+      "q": "Viruses spread most easily through email ___ and instant messages.",
+      "choices": [
+        "attachments",
+        "paragraphs",
+        "articles",
+        "incisions"
+      ],
+      "answer": "attachments",
+      "explain": "الانتشار عبر مرفقات البريد والرسائل الفورية والتنزيلات."
+    },
+    {
+      "unit": 16,
+      "type": "true-false",
+      "q": "True or false: A slow, freezing computer proves it definitely has a virus.",
+      "choices": [],
+      "answer": "False — hardware or software problems can cause the same signs; only updated antivirus and malware-removal tools can confirm.",
+      "explain": "الأعراض قد تكون هاردوير أو سوفتوير، فلا يقين دون فحص."
+    },
+    {
+      "unit": 16,
+      "type": "application",
+      "q": "Which order matches the removal steps in the unit?",
+      "choices": [
+        "Install updates, update antivirus and run a full scan, then run the Malicious Software Removal Tool",
+        "Delete the antivirus, open attachments, ignore updates",
+        "Reformat first and never scan",
+        "Send the virus to friends to test it"
+      ],
+      "answer": "Install updates, update antivirus and run a full scan, then run the Malicious Software Removal Tool",
+      "explain": "تحديثات ثم تحديث المضاد وفحص شامل ثم أداة إزالة البرامج الضارة."
+    },
+    {
+      "unit": 17,
+      "type": "scenario",
+      "q": "Omar stands at his door and says: 'I can't get in. I ___ my keys.' Which form fits?",
+      "choices": [
+        "have lost",
+        "lose yesterday",
+        "am lose",
+        "loses"
+      ],
+      "answer": "have lost",
+      "explain": "حدث ماضٍ مهم الآن: I've lost my keys، مضارع تام."
+    },
+    {
+      "unit": 17,
+      "type": "odd-one-out",
+      "q": "Which time word does NOT go with the present perfect?",
+      "choices": [
+        "ever",
+        "just",
+        "yet",
+        "yesterday"
+      ],
+      "answer": "yesterday",
+      "explain": "المضارع التام لا يجتمع مع ظرف ماضٍ منتهٍ مثل yesterday."
+    },
+    {
+      "unit": 17,
+      "type": "fill-blank",
+      "q": "She ___ in Liverpool all her life, and she still lives there.",
+      "choices": [
+        "has lived",
+        "live",
+        "lives yesterday",
+        "is live"
+      ],
+      "answer": "has lived",
+      "explain": "بدأ في الماضي ويستمر: has lived، مضارع تام."
+    },
+    {
+      "unit": 17,
+      "type": "spot-error",
+      "q": "Choose the corrected question: 'Does he works in London?'",
+      "choices": [
+        "Does he work in London?",
+        "Does he working in London?",
+        "Do he works in London?",
+        "Does he worked in London?"
+      ],
+      "answer": "Does he work in London?",
+      "explain": "بعد does يعود الفعل لصورته الأساسية بلا -s."
+    },
+    {
+      "unit": 17,
+      "type": "compare",
+      "q": "'The children were doing their homework when I got home' means:",
+      "choices": [
+        "the homework was already in progress before I arrived",
+        "the homework started after I arrived",
+        "the homework never happened",
+        "the children will do homework tomorrow"
+      ],
+      "answer": "the homework was already in progress before I arrived",
+      "explain": "الماضي المستمر: حدث كان مستمرًا قبل وصولي وبعده."
+    },
+    {
+      "unit": 18,
+      "type": "scenario",
+      "q": "A student wants to write a short report on 'the history of World War II'. What is the better move?",
+      "choices": [
+        "Keep the huge topic",
+        "Narrow it, for example to why Midway was a turning point",
+        "Write without a topic",
+        "Copy an encyclopedia"
+      ],
+      "answer": "Narrow it, for example to why Midway was a turning point",
+      "explain": "الموضوع الضيق واقعي، مثل معركة Midway كنقطة تحول."
+    },
+    {
+      "unit": 18,
+      "type": "odd-one-out",
+      "q": "Which is NOT a criterion for evaluating a website in the unit?",
+      "choices": [
+        "author's credentials",
+        "currency of information",
+        "ease of navigation",
+        "how colourful the advertisements are"
+      ],
+      "answer": "how colourful the advertisements are",
+      "explain": "المعايير: مؤهلات المؤلف والحداثة وسهولة التصفح، و.edu/.gov أفضل غالبًا."
+    },
+    {
+      "unit": 18,
+      "type": "fill-blank",
+      "q": "A direct quotation must be put inside quotation ___.",
+      "choices": [
+        "marks",
+        "paragraphs",
+        "articles",
+        "networks"
+      ],
+      "answer": "marks",
+      "explain": "الاقتباس المباشر إلزامي فيه علامات التنصيص."
+    },
+    {
+      "unit": 18,
+      "type": "true-false",
+      "q": "True or false: Note cards should copy whole paragraphs from a book.",
+      "choices": [],
+      "answer": "False — cards remind you where information is; they are not copies of whole paragraphs.",
+      "explain": "بطاقات الملاحظات تذكير بمكان المعلومة لا نسخ فقرات."
+    },
+    {
+      "unit": 18,
+      "type": "application",
+      "q": "You need a source for your report. Which choice is stronger?",
+      "choices": [
+        "A recent .edu page by a qualified author",
+        "An old anonymous page with no author",
+        "A page that is hard to navigate and off-topic",
+        "The first result, without checking it"
+      ],
+      "answer": "A recent .edu page by a qualified author",
+      "explain": "مؤلف مؤهل ومعلومات حديثة ونطاق .edu مصدر أقوى."
+    }
+  ],
+  "bank": [
+    {
+      "unit": 0,
+      "type": "exam-mcq",
+      "q": "Which phrase means «يلقي خطابًا»?",
+      "choices": [
+        "to deliver a speech",
+        "to deliver a parcel only",
+        "to compose a paragraph",
+        "to write in detail"
+      ],
+      "answer": "to deliver a speech",
+      "explain": "to give/deliver a speech = يلقي خطابًا."
+    },
+    {
+      "unit": 0,
+      "type": "definition",
+      "q": "Define the job of an article in a sentence, and give the three English articles.",
+      "choices": [],
+      "answer": "An article comes before a noun and shows whether it is definite (the) or indefinite (a / an).",
+      "explain": "الأداة تسبق الاسم وتوضح هل هو معرفة the أم نكرة a/an."
+    },
+    {
+      "unit": 0,
+      "type": "difference",
+      "q": "What is the difference between formal and informal language? Give a clue for each.",
+      "choices": [],
+      "answer": "Formal language is official and careful, as in a report; informal language is relaxed, as in talk between friends.",
+      "explain": "formal رسمي للتقارير والمواقف الرسمية، وinformal غير رسمي بين الأصدقاء."
+    },
+    {
+      "unit": 1,
+      "type": "exam-mcq",
+      "q": "Punctuation marks are part of which axis?",
+      "choices": [
+        "Ideas",
+        "Structure",
+        "Mechanics",
+        "Development"
+      ],
+      "answer": "Mechanics",
+      "explain": "علامات الترقيم عنصر من Mechanics."
+    },
+    {
+      "unit": 1,
+      "type": "why",
+      "q": "Why does paragraphing help the reader of a report?",
+      "choices": [],
+      "answer": "It separates one idea from the next, so the reader can follow the development of the topic easily.",
+      "explain": "الفقرات تفصل الأفكار فيسهل على القارئ متابعة الموضوع."
+    },
+    {
+      "unit": 1,
+      "type": "short-answer",
+      "q": "A report has an introduction and a conclusion, but the topic itself is never developed. Which part is missing, and what is its other name?",
+      "choices": [],
+      "answer": "The Body is missing; it is also called the Development.",
+      "explain": "الجزء الناقص هو Body ويسمى أيضًا Development."
+    },
+    {
+      "unit": 2,
+      "type": "exam-mcq",
+      "q": "A 'stiff' person is best described as:",
+      "choices": [
+        "strict and firm",
+        "a group of workers",
+        "a collection of things",
+        "relaxed and informal"
+      ],
+      "answer": "strict and firm",
+      "explain": "stiff = حازم / قاسٍ."
+    },
+    {
+      "unit": 2,
+      "type": "definition",
+      "q": "What does the word 'terminology' refer to?",
+      "choices": [],
+      "answer": "Terminology means the special words or terms used in a subject (مصطلحات).",
+      "explain": "terminology = المصطلحات الخاصة بموضوع معين."
+    },
+    {
+      "unit": 2,
+      "type": "give-example",
+      "q": "Write one correct sentence of your own using the word 'stuff'.",
+      "choices": [],
+      "answer": "Example: I left my stuff on the desk in the computer lab.",
+      "explain": "stuff تعني أشياء، مثل: تركت حاجاتي على المكتب."
+    },
+    {
+      "unit": 3,
+      "type": "exam-mcq",
+      "q": "The word 'app' is short for:",
+      "choices": [
+        "application",
+        "appointment",
+        "appendix",
+        "approach"
+      ],
+      "answer": "application",
+      "explain": "app اختصار application = تطبيق."
+    },
+    {
+      "unit": 3,
+      "type": "why",
+      "q": "Why can short daily practice in an app work better than one long session once a month?",
+      "choices": [],
+      "answer": "Daily practice keeps words and skills fresh in memory, so they are not forgotten between sessions.",
+      "explain": "الممارسة القصيرة اليومية تثبّت الكلمات في الذاكرة."
+    },
+    {
+      "unit": 3,
+      "type": "give-example",
+      "q": "Give one natural English sentence you could practise aloud in an app, about studying.",
+      "choices": [],
+      "answer": "Example: I practise English for fifteen minutes every day.",
+      "explain": "مثال طبيعي: أتدرّب على الإنجليزية ربع ساعة كل يوم."
+    },
+    {
+      "unit": 4,
+      "type": "exam-mcq",
+      "q": "In the book, Cyberculture on page 9 is:",
+      "choices": [
+        "Unit One",
+        "Unit Two",
+        "Unit Three",
+        "the grammar unit"
+      ],
+      "answer": "Unit Two",
+      "explain": "Cyberculture صفحة 9 هي Unit Two."
+    },
+    {
+      "unit": 4,
+      "type": "difference",
+      "q": "In one or two lines, how is the main focus of Unit One different from that of Unit Two?",
+      "choices": [],
+      "answer": "Unit One focuses on artificial intelligence — machines doing tasks that need human intelligence; Unit Two focuses on cyberculture — behaviours and norms in digital spaces.",
+      "explain": "الوحدة الأولى عن الآلات الذكية، والثانية عن السلوك والمعايير في الفضاء الرقمي."
+    },
+    {
+      "unit": 4,
+      "type": "definition",
+      "q": "In one line, what does cyberculture study?",
+      "choices": [],
+      "answer": "It studies the behaviours, norms and collective practices that grow inside digital spaces.",
+      "explain": "الثقافة السيبرانية تدرس السلوكيات والمعايير داخل الفضاءات الرقمية."
+    },
+    {
+      "unit": 5,
+      "type": "exam-mcq",
+      "q": "In the mid-term scope, Mechanics meant:",
+      "choices": [
+        "spelling, capitalization and punctuation marks",
+        "only paragraphing",
+        "only tenses",
+        "only articles"
+      ],
+      "answer": "spelling, capitalization and punctuation marks",
+      "explain": "Mechanics في الامتحان: spelling وcapitalization وpunctuation marks."
+    },
+    {
+      "unit": 5,
+      "type": "why",
+      "q": "Why should a student revise tenses together with the units, not the units alone?",
+      "choices": [],
+      "answer": "Because the exam scope includes grammar rules such as tenses as well as Units One to Three.",
+      "explain": "لأن الامتحان يشمل القواعد والأزمنة بجانب الوحدات."
+    },
+    {
+      "unit": 5,
+      "type": "short-answer",
+      "q": "Write the six grammar headings named for the mid-term.",
+      "choices": [],
+      "answer": "Articles, nouns, pronouns, verbs, adverbs and tenses.",
+      "explain": "العناوين الستة: articles, nouns, pronouns, verbs, adverbs, tenses."
+    },
+    {
+      "unit": 6,
+      "type": "exam-mcq",
+      "q": "In 'The careful student writes neatly', which word is an adjective?",
+      "choices": [
+        "careful",
+        "writes",
+        "neatly",
+        "student"
+      ],
+      "answer": "careful",
+      "explain": "careful تصف الاسم student فهي adjective، وneatly ظرف."
+    },
+    {
+      "unit": 6,
+      "type": "definition",
+      "q": "What does a pronoun do in a sentence? Give one example.",
+      "choices": [],
+      "answer": "A pronoun stands in place of a noun, for example 'she' in 'She writes neatly'.",
+      "explain": "الضمير يحل محل الاسم، مثل she بدل اسم الطالبة."
+    },
+    {
+      "unit": 6,
+      "type": "give-example",
+      "q": "Write a sentence with an adverb that shows how an action is done.",
+      "choices": [],
+      "answer": "Example: He answered the question correctly.",
+      "explain": "مثال: أجاب عن السؤال بشكل صحيح، وcorrectly ظرف يبين الكيفية."
+    },
+    {
+      "unit": 7,
+      "type": "exam-mcq",
+      "q": "Which three things together pushed the current AI revolution forward?",
+      "choices": [
+        "Better algorithms, more computing power and more data",
+        "Smaller hospitals, fewer banks and less data",
+        "Personal computers, chat rooms and blogs",
+        "Quotation marks, ellipses and footnotes"
+      ],
+      "answer": "Better algorithms, more computing power and more data",
+      "explain": "تطوّر الخوارزميات وقوة الحوسبة وتوفّر البيانات."
+    },
+    {
+      "unit": 7,
+      "type": "why",
+      "q": "Why does the unit call for transparency in AI decision-making?",
+      "choices": [],
+      "answer": "So people can understand and trust decisions, and bias against groups can be seen and corrected.",
+      "explain": "الشفافية تجعل القرار مفهومًا وتكشف التحيّز لتصحيحه."
+    },
+    {
+      "unit": 7,
+      "type": "difference",
+      "q": "What is the difference between AI 'augmenting' people and 'replacing' them?",
+      "choices": [],
+      "answer": "Augmenting means AI strengthens human abilities by automating repetitive work; replacing would mean removing the human role altogether, which the unit rejects.",
+      "explain": "التعزيز يقوّي قدرات الإنسان، أما الاستبدال فيلغي دوره."
+    },
+    {
+      "unit": 8,
+      "type": "exam-mcq",
+      "q": "'Democratized access to information' means:",
+      "choices": [
+        "knowledge became open to many people, supporting self-learning",
+        "only governments can read information",
+        "information became more expensive",
+        "books disappeared completely"
+      ],
+      "answer": "knowledge became open to many people, supporting self-learning",
+      "explain": "الإنترنت جعل الوصول للمعرفة متاحًا للجميع والتعلّم الذاتي أسهل."
+    },
+    {
+      "unit": 8,
+      "type": "short-answer",
+      "q": "In a short answer: what makes the line between real and virtual identity blur in cyberculture?",
+      "choices": [],
+      "answer": "Because people present themselves online in virtual communities, which raises questions of authenticity and over-dependence on digital life.",
+      "explain": "الهوية الافتراضية قد تختلف عن الحقيقية فتظهر أسئلة الأصالة والاعتماد الرقمي."
+    },
+    {
+      "unit": 8,
+      "type": "give-example",
+      "q": "Give one example of e-commerce or the gig economy from daily life.",
+      "choices": [],
+      "answer": "Example: ordering a product from an online store, or a freelancer taking a design job through a platform.",
+      "explain": "مثال: الشراء من متجر إلكتروني أو عمل حر عبر منصة."
+    },
+    {
+      "unit": 9,
+      "type": "exam-mcq",
+      "q": "ChatGPT is described as a breakthrough in:",
+      "choices": [
+        "Natural Language Processing (NLP)",
+        "orthopedic surgery",
+        "network security",
+        "report documentation"
+      ],
+      "answer": "Natural Language Processing (NLP)",
+      "explain": "هو اختراق في معالجة اللغة الطبيعية NLP."
+    },
+    {
+      "unit": 9,
+      "type": "definition",
+      "q": "What is a 'contextually relevant' response?",
+      "choices": [],
+      "answer": "A reply that fits the context of the conversation and the user's question, like a human-like answer.",
+      "explain": "رد مناسب لسياق المحادثة وسؤال المستخدم."
+    },
+    {
+      "unit": 9,
+      "type": "difference",
+      "q": "How is using ChatGPT for information retrieval different from using it as a virtual assistant?",
+      "choices": [],
+      "answer": "Retrieval means searching for and giving information interactively; a virtual assistant helps with tasks such as scheduling, reminders and recommendations.",
+      "explain": "البحث يجلب المعلومات، والمساعد الافتراضي يدير مهام كالجدولة والتذكير."
+    },
+    {
+      "unit": 10,
+      "type": "exam-mcq",
+      "q": "Data integrity means the data:",
+      "choices": [
+        "stays unchanged and trustworthy",
+        "is available to everyone",
+        "is written in detail",
+        "moves to another country"
+      ],
+      "answer": "stays unchanged and trustworthy",
+      "explain": "سلامة البيانات: تبقى دون تغيير وجديرة بالثقة."
+    },
+    {
+      "unit": 10,
+      "type": "why",
+      "q": "Why must software be updated and patched regularly?",
+      "choices": [],
+      "answer": "Because cybercriminals exploit known vulnerabilities in old software; patching closes those holes.",
+      "explain": "المجرمون يستغلون الثغرات، والتحديث يسدّها."
+    },
+    {
+      "unit": 10,
+      "type": "difference",
+      "q": "What is the difference between confidentiality and privacy in this unit?",
+      "choices": [],
+      "answer": "Confidentiality stops unauthorized access to information, using encryption and access controls; privacy protects people from identity theft and surveillance.",
+      "explain": "السرية تمنع الوصول غير المصرح، والخصوصية تحمي من سرقة الهوية والمراقبة."
+    },
+    {
+      "unit": 11,
+      "type": "exam-mcq",
+      "q": "Smart cities and smart devices are opportunities mainly in:",
+      "choices": [
+        "IoT and embedded systems",
+        "report documentation",
+        "grammar and tenses",
+        "computer viruses"
+      ],
+      "answer": "IoT and embedded systems",
+      "explain": "إنترنت الأشياء: منصات وأجهزة ذكية ومدن ذكية."
+    },
+    {
+      "unit": 11,
+      "type": "why",
+      "q": "Why is lifelong learning essential for computer science specialists?",
+      "choices": [],
+      "answer": "Because the field changes fast, so specialists must keep adapting and developing their skills to stay in demand.",
+      "explain": "المجال يتغير بسرعة، فيلزم تطوير المهارات باستمرار."
+    },
+    {
+      "unit": 11,
+      "type": "give-example",
+      "q": "Name one big-data role and one task that person does.",
+      "choices": [],
+      "answer": "Example: a data engineer prepares huge amounts of data so the company can make data-driven decisions.",
+      "explain": "مثال: مهندس البيانات يجهّز البيانات لقرارات مبنية عليها."
+    },
+    {
+      "unit": 12,
+      "type": "exam-mcq",
+      "q": "In education, collaborative robots mainly help by:",
+      "choices": [
+        "personalizing learning to each student",
+        "replacing every teacher",
+        "removing critical thinking",
+        "writing reports for students"
+      ],
+      "answer": "personalizing learning to each student",
+      "explain": "تعلّم شخصي بسرعة الطالب يعزز الإبداع والتفكير النقدي."
+    },
+    {
+      "unit": 12,
+      "type": "short-answer",
+      "q": "In a short answer: what does history show about earlier predictions of total job loss?",
+      "choices": [],
+      "answer": "Because technological progress also creates new jobs, not only displaces old ones.",
+      "explain": "التقدم التكنولوجي يخلق وظائف جديدة أيضًا."
+    },
+    {
+      "unit": 12,
+      "type": "difference",
+      "q": "How does a robot's role in industry differ from its role in healthcare?",
+      "choices": [],
+      "answer": "In industry it automates repetitive, boring and dangerous tasks to raise efficiency; in healthcare it assists surgery, rehabilitation, monitoring and elderly care.",
+      "explain": "في الصناعة أتمتة وكفاءة، وفي الصحة مساعدة في الجراحة والرعاية."
+    },
+    {
+      "unit": 13,
+      "type": "exam-mcq",
+      "q": "Specializing in one area or getting certified in programming languages mainly:",
+      "choices": [
+        "increases job opportunities",
+        "removes the need to study",
+        "makes degrees shorter",
+        "stops technological change"
+      ],
+      "answer": "increases job opportunities",
+      "explain": "التخصص والشهادات يزيدان فرص العمل."
+    },
+    {
+      "unit": 13,
+      "type": "definition",
+      "q": "What does a webmaster do?",
+      "choices": [],
+      "answer": "A webmaster manages and maintains a website.",
+      "explain": "مدير الويب يدير الموقع ويحافظ عليه."
+    },
+    {
+      "unit": 13,
+      "type": "give-example",
+      "q": "Name one computer science graduate job and give an example of its daily work.",
+      "choices": [],
+      "answer": "Example: a software developer builds applications, such as a mobile app for a shop.",
+      "explain": "مثال: مطوّر البرمجيات يبني تطبيقات مثل تطبيق هاتف لمتجر."
+    },
+    {
+      "unit": 14,
+      "type": "exam-mcq",
+      "q": "The Orthodoc system is used in:",
+      "choices": [
+        "orthopedic surgery for precise tasks",
+        "customer support",
+        "language learning",
+        "website evaluation"
+      ],
+      "answer": "orthopedic surgery for precise tasks",
+      "explain": "جراحة العظام تستخدم الحواسيب لمهام دقيقة مثل Orthodoc."
+    },
+    {
+      "unit": 14,
+      "type": "why",
+      "q": "Why do smaller incisions matter for the patient?",
+      "choices": [],
+      "answer": "They usually mean less bleeding and pain and a faster recovery.",
+      "explain": "الشقوق الأصغر تعني نزيفًا وألمًا أقل وشفاء أسرع."
+    },
+    {
+      "unit": 14,
+      "type": "difference",
+      "q": "What is the difference between minimally invasive surgery and telepresence surgery?",
+      "choices": [],
+      "answer": "Minimally invasive surgery uses smaller incisions; telepresence surgery means the surgeon operates from a distant place through a robotic system.",
+      "explain": "الأولى شقوق أصغر، والثانية عملية من مكان بعيد."
+    },
+    {
+      "unit": 15,
+      "type": "exam-mcq",
+      "q": "An electronic prescription system checks:",
+      "choices": [
+        "the drug dosage against the patient's history",
+        "the colour of the paper",
+        "the doctor's handwriting style",
+        "the hospital's website design"
+      ],
+      "answer": "the drug dosage against the patient's history",
+      "explain": "تتحقق من جرعة الدواء وأنه لن يسبب حدثًا ضارًا بناءً على تاريخ المريض."
+    },
+    {
+      "unit": 15,
+      "type": "why",
+      "q": "Why is patient safety called the most important issue when computers enter medicine?",
+      "choices": [],
+      "answer": "Because errors in systems or data can directly harm patients, so safety, quality of care and protection of health information must come first.",
+      "explain": "لأن خطأ النظام أو البيانات قد يؤذي المريض مباشرة."
+    },
+    {
+      "unit": 15,
+      "type": "difference",
+      "q": "How is an electronic health record different from an electronic prescription?",
+      "choices": [],
+      "answer": "The record manages all the patient's information electronically; the e-prescription is the medicine order checked for dosage and safety.",
+      "explain": "السجل يدير كل معلومات المريض، والوصفة الإلكترونية طلب الدواء المدقق."
+    },
+    {
+      "unit": 16,
+      "type": "exam-mcq",
+      "q": "In email, worms and Trojan horses can:",
+      "choices": [
+        "copy the infected file and send it to addresses in your mailing list",
+        "improve your spelling",
+        "make incisions smaller",
+        "personalize your learning"
+      ],
+      "answer": "copy the infected file and send it to addresses in your mailing list",
+      "explain": "قد تنسخ الملف المصاب وترسله لكل عناوين قائمة البريد."
+    },
+    {
+      "unit": 16,
+      "type": "definition",
+      "q": "What is the Microsoft Malicious Software Removal Tool used for?",
+      "choices": [],
+      "answer": "It is downloaded and run to find and remove malicious software such as viruses from the computer.",
+      "explain": "أداة لتنزيلها وتشغيلها لإزالة البرامج الضارة."
+    },
+    {
+      "unit": 16,
+      "type": "why",
+      "q": "Why should you not open an unexpected email attachment, even if it looks like a funny picture?",
+      "choices": [],
+      "answer": "Because viruses hide in attachments disguised as funny pictures, greeting cards and audio or video files.",
+      "explain": "الفيروسات تتنكر في صور مضحكة وبطاقات وملفات صوت وفيديو."
+    },
+    {
+      "unit": 17,
+      "type": "exam-mcq",
+      "q": "Which question is correct when 'who' is the subject?",
+      "choices": [
+        "Who wrote Don Quixote?",
+        "Who did write Don Quixote yesterday?",
+        "Who does wrote Don Quixote?",
+        "Who writes Don Quixote last year?"
+      ],
+      "answer": "Who wrote Don Quixote?",
+      "explain": "سؤال who كفاعل بلا did: Who wrote...?"
+    },
+    {
+      "unit": 17,
+      "type": "difference",
+      "q": "What is the difference in reference point between present perfect and past perfect? Use 'lost my keys' in your answer.",
+      "choices": [],
+      "answer": "Present perfect looks back from now: 'I have lost my keys' (I cannot get in now). Past perfect looks back from a past moment: 'I had lost my keys' (then I could not get in).",
+      "explain": "المضارع التام مرجعه الآن، والماضي التام مرجعه نقطة في الماضي."
+    },
+    {
+      "unit": 17,
+      "type": "give-example",
+      "q": "Write a complex sentence with an adverbial clause of reason using 'because'.",
+      "choices": [],
+      "answer": "Example: She speaks fluent English because her mother was American.",
+      "explain": "مثال: تتحدث إنجليزية بطلاقة لأن أمها أمريكية، وbecause للسبب."
+    },
+    {
+      "unit": 18,
+      "type": "exam-mcq",
+      "q": "MLA and APA are:",
+      "choices": [
+        "documentation style guides",
+        "types of computer virus",
+        "robotic surgery systems",
+        "parts of speech"
+      ],
+      "answer": "documentation style guides",
+      "explain": "MLA وAPA أشهر دليلي أسلوب للتوثيق."
+    },
+    {
+      "unit": 18,
+      "type": "why",
+      "q": "Why does documentation act as a form of proof in a report?",
+      "choices": [],
+      "answer": "It shows independent information supports the writing and lets the reader go back to the sources and check them.",
+      "explain": "التوثيق يبين وجود معلومات مستقلة تدعم المكتوب ويسمح بالرجوع للمصادر."
+    },
+    {
+      "unit": 18,
+      "type": "short-answer",
+      "q": "What should the conclusion of a report be like?",
+      "choices": [],
+      "answer": "General, logical and not surprising, following naturally from what came before it.",
+      "explain": "الخاتمة عامة ومنطقية وغير مفاجئة وتتبع ما قبلها."
+    }
+  ]
+}

@@ -1,0 +1,1686 @@
+{
+ "training": [
+  {
+   "unit": 0,
+   "type": "scenario",
+   "q": "An atom has 14 electrons arranged as 2, 8, 4. A student must classify its material behaviour from the outer shell alone. What is the best conclusion?",
+   "choices": [
+    "It has no valence electrons",
+    "It is a metal with 1 valence electron",
+    "It is a perfect insulator with a full outer shell",
+    "It behaves like a semiconductor with 4 valence electrons"
+   ],
+   "answer": "It behaves like a semiconductor with 4 valence electrons",
+   "explain": "الغلاف الخارجي فيه 4 إلكترونات تكافؤ، مثل السيليكون، وهي سمة أشباه الموصلات."
+  },
+  {
+   "unit": 0,
+   "type": "scenario",
+   "q": "A neutral atom with 11 protons loses one electron after absorbing energy. What remains?",
+   "choices": [
+    "A positive ion with 12 electrons",
+    "A positive ion with 10 electrons",
+    "A negative ion with 12 electrons",
+    "A neutral atom with 11 electrons"
+   ],
+   "answer": "A positive ion with 10 electrons",
+   "explain": "فقد إلكترونًا فيبقى 10 إلكترونات مقابل 11 بروتونًا، فالشحنة الكلية موجبة (تأين)."
+  },
+  {
+   "unit": 0,
+   "type": "odd-one-out",
+   "q": "Which impurity is the odd one out when the others are added to silicon?",
+   "choices": [
+    "Antimony",
+    "Boron",
+    "Phosphorus",
+    "Arsenic"
+   ],
+   "answer": "Boron",
+   "explain": "الفوسفور والزرنيخ والأنتيمون خماسية التكافؤ (مانحة، نوع N)، أما البورون ثلاثي التكافؤ (مستقبِل، نوع P)."
+  },
+  {
+   "unit": 0,
+   "type": "fill-blank",
+   "q": "In Coulomb's law, if the distance between two charges is doubled while the charges stay fixed, the force becomes ______ its original value.",
+   "choices": [
+    "four times",
+    "twice",
+    "one quarter of",
+    "one half of"
+   ],
+   "answer": "one quarter of",
+   "explain": "القوة تتناسب عكسيًا مع مربع المسافة: 1/2² = 1/4."
+  },
+  {
+   "unit": 0,
+   "type": "fill-blank",
+   "q": "A hole is best described as ______ left in the valence band when an electron moves to the conduction band.",
+   "choices": [
+    "a free electron",
+    "a missing electron (a vacancy)",
+    "an extra proton",
+    "a neutron"
+   ],
+   "answer": "a missing electron (a vacancy)",
+   "explain": "الفجوة مكان إلكترون مفقود في حزمة التكافؤ وتتصرف كشحنة موجبة متحركة."
+  },
+  {
+   "unit": 0,
+   "type": "true-false",
+   "q": "Which ONE of these statements about intrinsic (pure) silicon is TRUE?",
+   "choices": [
+    "Its conductivity falls when heated",
+    "Holes are always more numerous than free electrons",
+    "Doping is required before any electron can move",
+    "Free electrons and holes are created in equal numbers"
+   ],
+   "answer": "Free electrons and holes are created in equal numbers",
+   "explain": "في السيليكون النقي كل إلكترون حر يقابله فجوة: زوج إلكترون-فجوة بأعداد متساوية."
+  },
+  {
+   "unit": 0,
+   "type": "true-false",
+   "q": "Which ONE of these statements is FALSE?",
+   "choices": [
+    "An insulator has a very small energy gap",
+    "A larger energy gap makes conduction harder",
+    "Valence electrons sit in the outermost shell",
+    "Copper has one valence electron"
+   ],
+   "answer": "An insulator has a very small energy gap",
+   "explain": "العازل فجوته كبيرة وإلكتروناته مرتبطة بقوة، وليست صغيرة."
+  },
+  {
+   "unit": 0,
+   "type": "spot-error",
+   "q": "A student writes: 'P-type material conducts mainly by electrons, because holes are just empty spaces.' Where is the error?",
+   "choices": [
+    "Holes exist only in metals",
+    "P-type majority carriers are holes, not electrons",
+    "P-type is made with pentavalent impurities",
+    "P-type has no carriers at all"
+   ],
+   "answer": "P-type majority carriers are holes, not electrons",
+   "explain": "في النوع P الفجوات هي حاملات الأغلبية، والنوع P ينتج من شوائب ثلاثية التكافؤ."
+  },
+  {
+   "unit": 0,
+   "type": "reverse",
+   "q": "A battery runs a 2.5 A load for exactly 8 hours before it is empty. What was its ampere-hour rating?",
+   "choices": [
+    "20 Ah",
+    "3.2 Ah",
+    "0.31 Ah",
+    "10.5 Ah"
+   ],
+   "answer": "20 Ah",
+   "explain": "عكسيًا: Ah = التيار × الزمن = 2.5 × 8 = 20 Ah."
+  },
+  {
+   "unit": 0,
+   "type": "compare",
+   "q": "How do a conductor and a semiconductor differ in valence electrons and energy gap?",
+   "choices": [
+    "Both have 4 valence electrons and the same gap",
+    "Conductor: 8 valence electrons; semiconductor: 2",
+    "Conductor: 1 valence electron, tiny gap; semiconductor: 4 valence electrons, medium gap",
+    "Conductor: 4 valence electrons, large gap; semiconductor: 1, tiny gap"
+   ],
+   "answer": "Conductor: 1 valence electron, tiny gap; semiconductor: 4 valence electrons, medium gap",
+   "explain": "الموصل إلكترون تكافؤ واحد ضعيف الارتباط وفجوة شبه معدومة، وشبه الموصل 4 إلكترونات وفجوة متوسطة قابلة للتحكم."
+  },
+  {
+   "unit": 0,
+   "type": "numeric-application",
+   "q": "Two charges of 2 µC and 3 µC are 0.3 m apart (k ≈ 9×10⁹). What is the force between them?",
+   "choices": [
+    "0.6 N",
+    "6 N",
+    "0.06 N",
+    "1.8 N"
+   ],
+   "answer": "0.6 N",
+   "explain": "F = kQ1Q2/r² = 9×10⁹ × 2×10⁻⁶ × 3×10⁻⁶ / 0.09 = 0.054/0.09 = 0.6 N."
+  },
+  {
+   "unit": 0,
+   "type": "numeric-application",
+   "q": "A current of 0.45 A flows for 20 s through a 12 V supply. How much charge passes, and how much energy is delivered?",
+   "choices": [
+    "Q = 0.0225 C, W = 0.27 J",
+    "Q = 9 C, W = 0.75 J",
+    "Q = 45 C, W = 540 J",
+    "Q = 9 C, W = 108 J"
+   ],
+   "answer": "Q = 9 C, W = 108 J",
+   "explain": "Q = It = 0.45×20 = 9 C، وW = QV = 9×12 = 108 J."
+  },
+  {
+   "unit": 1,
+   "type": "scenario",
+   "q": "A copper wire is replaced by one twice as long but with twice the cross-sectional area, same material. What happens to its resistance?",
+   "choices": [
+    "It halves",
+    "It stays the same",
+    "It doubles",
+    "It becomes four times larger"
+   ],
+   "answer": "It stays the same",
+   "explain": "R = ρL/A: مضاعفة الطول والمساحة معًا تلغي إحداهما الأخرى."
+  },
+  {
+   "unit": 1,
+   "type": "scenario",
+   "q": "Three capacitors of 2 µF, 3 µF and 5 µF are wired between the same two points in a filter. What total capacitance do they present?",
+   "choices": [
+    "1 µF",
+    "0.97 µF",
+    "10 µF",
+    "30 µF"
+   ],
+   "answer": "10 µF",
+   "explain": "نفس النقطتين يعني توازيًا، والمكثفات على التوازي تُجمع: 2+3+5 = 10 µF."
+  },
+  {
+   "unit": 1,
+   "type": "odd-one-out",
+   "q": "Which component is the odd one out in terms of what it does with electrical energy?",
+   "choices": [
+    "Resistor",
+    "Inductor",
+    "Rechargeable cell",
+    "Capacitor"
+   ],
+   "answer": "Resistor",
+   "explain": "المكثف يخزن في مجال كهربائي والملف في مجال مغناطيسي والبطارية كيميائيًا، أما المقاومة فتبدد الطاقة حرارة ولا تخزنها."
+  },
+  {
+   "unit": 1,
+   "type": "fill-blank",
+   "q": "Conductance is the reciprocal of resistance, G = 1/R, and its unit is the ______.",
+   "choices": [
+    "henry",
+    "ohm",
+    "farad",
+    "siemens"
+   ],
+   "answer": "siemens",
+   "explain": "الموصلية G=1/R ووحدتها السيمنز S."
+  },
+  {
+   "unit": 1,
+   "type": "fill-blank",
+   "q": "In a 4-band resistor colour code, the third band gives the ______.",
+   "choices": [
+    "multiplier (power of ten)",
+    "first digit",
+    "tolerance",
+    "second digit"
+   ],
+   "answer": "multiplier (power of ten)",
+   "explain": "أول لونين رقمان، والثالث مضاعف ×10ⁿ، والرابع السماحية."
+  },
+  {
+   "unit": 1,
+   "type": "true-false",
+   "q": "Which ONE statement about series/parallel combinations of resistors, capacitors and inductors is TRUE?",
+   "choices": [
+    "Resistors in parallel add directly",
+    "Inductors in series add directly, like resistors",
+    "Inductors in parallel add directly",
+    "Capacitors in series add directly"
+   ],
+   "answer": "Inductors in series add directly, like resistors",
+   "explain": "الملفات مثل المقاومات: توالي مجموع وتوازي مقلوبات، والمكثفات عكسها."
+  },
+  {
+   "unit": 1,
+   "type": "true-false",
+   "q": "Which ONE statement about power and current sharing in series and parallel resistors is FALSE?",
+   "choices": [
+    "In series, the largest resistor drops the most voltage",
+    "In parallel, the largest resistor dissipates the most power",
+    "In series, the same current flows through every resistor",
+    "In parallel, the largest resistor takes the smallest current"
+   ],
+   "answer": "In parallel, the largest resistor dissipates the most power",
+   "explain": "في التوازي الجهد واحد وP=V²/R، فأكبر مقاومة تبدد أقل قدرة لا أكبرها."
+  },
+  {
+   "unit": 1,
+   "type": "spot-error",
+   "q": "A student finds the total of 10 Ω and 15 Ω in parallel as 10 + 15 = 25 Ω. What is the correct total?",
+   "choices": [
+    "25 Ω",
+    "12.5 Ω",
+    "6 Ω",
+    "150 Ω"
+   ],
+   "answer": "6 Ω",
+   "explain": "التوازي لا يُجمع مباشرة: RT = 10×15/(10+15) = 150/25 = 6 Ω."
+  },
+  {
+   "unit": 1,
+   "type": "reverse",
+   "q": "A resistor connected across 20 V dissipates 8 W. Working backwards, what is its resistance?",
+   "choices": [
+    "2.5 Ω",
+    "160 Ω",
+    "40 Ω",
+    "50 Ω"
+   ],
+   "answer": "50 Ω",
+   "explain": "P = V²/R إذن R = V²/P = 400/8 = 50 Ω."
+  },
+  {
+   "unit": 1,
+   "type": "compare",
+   "q": "Compare series and parallel resistor connections in one statement.",
+   "choices": [
+    "Both keep current and voltage the same everywhere",
+    "Series: current divides; parallel: voltage divides",
+    "Series: same current, voltage divides; parallel: same voltage, current divides",
+    "Series: same voltage; parallel: same current"
+   ],
+   "answer": "Series: same current, voltage divides; parallel: same voltage, current divides",
+   "explain": "التوالي: تيار واحد وجهد يتجزأ. التوازي: جهد واحد وتيار يتجزأ."
+  },
+  {
+   "unit": 1,
+   "type": "numeric-application",
+   "q": "A resistor has bands yellow, violet, brown, gold. What is its value and tolerance range?",
+   "choices": [
+    "74 Ω ±5% (70.3–77.7 Ω)",
+    "470 Ω ±5% (446.5–493.5 Ω)",
+    "4700 Ω ±10% (4230–5170 Ω)",
+    "47 Ω ±5% (44.65–49.35 Ω)"
+   ],
+   "answer": "470 Ω ±5% (446.5–493.5 Ω)",
+   "explain": "أصفر4 بنفسجي7 والمضاعف بني ×10 فيعطي 470 Ω، والذهبي 5% أي ±23.5 والمدى 446.5–493.5 Ω."
+  },
+  {
+   "unit": 1,
+   "type": "numeric-application",
+   "q": "A 27 Ω resistor is connected across a 9 V supply. What power does it dissipate?",
+   "choices": [
+    "27 W",
+    "243 W",
+    "0.33 W",
+    "3 W"
+   ],
+   "answer": "3 W",
+   "explain": "P = V²/R = 81/27 = 3 W."
+  },
+  {
+   "unit": 2,
+   "type": "scenario",
+   "q": "A bridge network of resistors can be reduced neither as series nor as parallel. Which technique should the student reach for first?",
+   "choices": [
+    "Δ–Y (delta–wye) conversion",
+    "Source conversion only",
+    "Voltage divider",
+    "Current divider"
+   ],
+   "answer": "Δ–Y (delta–wye) conversion",
+   "explain": "عندما لا تكون الشبكة توالي ولا توازي (جسر) نستخدم تحويل النجمة والمثلث."
+  },
+  {
+   "unit": 2,
+   "type": "scenario",
+   "q": "A source with Thevenin resistance 8 Ω must deliver maximum power to a load. Which load should be chosen, and why?",
+   "choices": [
+    "4 Ω, half of RTh",
+    "As large as possible",
+    "16 Ω, double RTh",
+    "8 Ω, equal to RTh"
+   ],
+   "answer": "8 Ω, equal to RTh",
+   "explain": "أقصى نقل قدرة عندما RL = RTh."
+  },
+  {
+   "unit": 2,
+   "type": "odd-one-out",
+   "q": "Which item is the odd one out as a way of simplifying a network to one equivalent source?",
+   "choices": [
+    "Norton equivalent",
+    "Source conversion",
+    "KCL at a node",
+    "Thevenin equivalent"
+   ],
+   "answer": "KCL at a node",
+   "explain": "ثيفينين ونورتون وتحويل المصدر تبسّط الشبكة لمصدر مكافئ، أما KCL فقانون عقدة لا تبسيط لمصدر."
+  },
+  {
+   "unit": 2,
+   "type": "fill-blank",
+   "q": "In the current-divider rule for two parallel branches, the current in one branch uses the resistance of the ______ branch in the numerator.",
+   "choices": [
+    "same",
+    "other (opposite)",
+    "larger only",
+    "smaller only"
+   ],
+   "answer": "other (opposite)",
+   "explain": "I1 = IT·R2/(R1+R2): نستخدم مقاومة الفرع الآخر في البسط."
+  },
+  {
+   "unit": 2,
+   "type": "fill-blank",
+   "q": "To find RTh, independent sources are turned off: a voltage source becomes a ______ and a current source becomes an ______.",
+   "choices": [
+    "short circuit; short circuit",
+    "open circuit; short circuit",
+    "resistor; resistor",
+    "short circuit; open circuit"
+   ],
+   "answer": "short circuit; open circuit",
+   "explain": "إطفاء المصادر: الجهد قصر والتيار دائرة مفتوحة، ثم نحسب مقاومة النظر."
+  },
+  {
+   "unit": 2,
+   "type": "true-false",
+   "q": "Which ONE statement about source conversion is TRUE?",
+   "choices": [
+    "Only voltage sources can be converted",
+    "The resistance changes value during conversion",
+    "The converted source has no resistance",
+    "A voltage source E with series R equals a current source E/R with the same R in parallel"
+   ],
+   "answer": "A voltage source E with series R equals a current source E/R with the same R in parallel",
+   "explain": "I = E/R والمقاومة نفسها تنتقل من التوالي إلى التوازي دون تغيير قيمتها."
+  },
+  {
+   "unit": 2,
+   "type": "true-false",
+   "q": "Which ONE statement about connecting voltage and current sources is FALSE?",
+   "choices": [
+    "Voltage sources in series add algebraically",
+    "Opposing series voltage sources subtract",
+    "Unequal voltage sources may be connected directly in parallel",
+    "Different current sources must not be put in series"
+   ],
+   "answer": "Unequal voltage sources may be connected directly in parallel",
+   "explain": "مصادر الجهد على التوازي لا توصل إلا إذا تساوى جهدها."
+  },
+  {
+   "unit": 2,
+   "type": "spot-error",
+   "q": "Series resistors 10 Ω and 30 Ω sit across 20 V. A student says the 10 Ω resistor drops 15 V. What is the correct drop, and what went wrong?",
+   "choices": [
+    "5 V — the student used the other resistor's share",
+    "15 V — the student is right",
+    "10 V — voltage always splits equally",
+    "20 V — series resistors each take the full voltage"
+   ],
+   "answer": "5 V — the student used the other resistor's share",
+   "explain": "مجزئ الجهد: Vx = 20×10/40 = 5 V، والطالب أخذ نصيب المقاومة الأخرى 30 Ω."
+  },
+  {
+   "unit": 2,
+   "type": "reverse",
+   "q": "A Thevenin source delivers a maximum power of 25 W to a matched load, and RTh = 4 Ω. Working backwards, what is ETh?",
+   "choices": [
+    "10 V",
+    "100 V",
+    "20 V",
+    "5 V"
+   ],
+   "answer": "20 V",
+   "explain": "Pmax = ETh²/(4RTh) إذن ETh² = 25×16 = 400 وETh = 20 V."
+  },
+  {
+   "unit": 2,
+   "type": "compare",
+   "q": "Compare Kirchhoff's two laws.",
+   "choices": [
+    "Both apply only to series circuits",
+    "KVL balances currents; KCL sums voltages",
+    "KVL sums voltages around a closed loop to zero; KCL balances currents entering and leaving a node",
+    "KVL is for nodes; KCL is for loops"
+   ],
+   "answer": "KVL sums voltages around a closed loop to zero; KCL balances currents entering and leaving a node",
+   "explain": "KVL للمسار المغلق ومجموع الجهود صفر، وKCL للعقدة والداخل يساوي الخارج."
+  },
+  {
+   "unit": 2,
+   "type": "numeric-application",
+   "q": "Parallel branches of 4 Ω and 12 Ω share a total current of 8 A. How much current flows in the 4 Ω branch?",
+   "choices": [
+    "2 A",
+    "8 A",
+    "4 A",
+    "6 A"
+   ],
+   "answer": "6 A",
+   "explain": "مجزئ التيار: I = 8×12/(4+12) = 96/16 = 6 A في الفرع الأصغر مقاومة."
+  },
+  {
+   "unit": 2,
+   "type": "numeric-application",
+   "q": "A Thevenin source ETh = 36 V, RTh = 4 Ω feeds RL = 8 Ω. What are the load current and load power?",
+   "choices": [
+    "IL = 3 A, PL = 72 W",
+    "IL = 4.5 A, PL = 162 W",
+    "IL = 3 A, PL = 36 W",
+    "IL = 9 A, PL = 648 W"
+   ],
+   "answer": "IL = 3 A, PL = 72 W",
+   "explain": "IL = 36/(4+8) = 3 A، وPL = IL²RL = 9×8 = 72 W."
+  },
+  {
+   "unit": 3,
+   "type": "scenario",
+   "q": "A lamp in series with a diode stays dark when the battery is connected one way, and lights when the battery is reversed. What does this show?",
+   "choices": [
+    "The diode conducts only under forward bias and blocks under reverse bias",
+    "The diode conducts in both directions",
+    "The battery voltage is too low",
+    "The lamp is faulty"
+   ],
+   "answer": "The diode conducts only under forward bias and blocks under reverse bias",
+   "explain": "الدايود يمرر في الانحياز الأمامي ويمنع في العكسي، فعكس البطارية بدّل الانحياز."
+  },
+  {
+   "unit": 3,
+   "type": "scenario",
+   "q": "Two DC supplies give the same average output, but supply A's output waveform is much flatter than supply B's. Which has the larger filter capacitor?",
+   "choices": [
+    "They must be equal",
+    "Capacitor size does not affect ripple",
+    "Supply B",
+    "Supply A"
+   ],
+   "answer": "Supply A",
+   "explain": "الموجة الأفلطح تموجها أقل، وكلما كبر مكثف المرشح قلّ التموج."
+  },
+  {
+   "unit": 3,
+   "type": "odd-one-out",
+   "q": "Which block is the odd one out in a basic DC power supply?",
+   "choices": [
+    "Transformer",
+    "Regulator",
+    "Amplifier",
+    "Rectifier"
+   ],
+   "answer": "Amplifier",
+   "explain": "مراحل مصدر القدرة: محول ثم مقوم ثم مرشح ثم منظم، والمكبر ليس مرحلة فيه."
+  },
+  {
+   "unit": 3,
+   "type": "fill-blank",
+   "q": "A half-wave rectifier passes current during ______ of each input cycle.",
+   "choices": [
+    "neither half",
+    "only one half",
+    "three quarters",
+    "both halves"
+   ],
+   "answer": "only one half",
+   "explain": "المقوم نصف الموجة يمرر نصف دورة واحدًا فقط ويحجب الآخر."
+  },
+  {
+   "unit": 3,
+   "type": "fill-blank",
+   "q": "In reverse breakdown, a Zener diode holds an almost ______ voltage while the reverse current rises sharply.",
+   "choices": [
+    "doubling",
+    "negative",
+    "zero",
+    "constant"
+   ],
+   "answer": "constant",
+   "explain": "في الانهيار العكسي يمر تيار كبير بجهد شبه ثابت، وهو أساس عمل الزينر كمنظم."
+  },
+  {
+   "unit": 3,
+   "type": "true-false",
+   "q": "Which ONE statement about diode models and biasing is TRUE?",
+   "choices": [
+    "A practical silicon diode drops about 0.7 V when conducting",
+    "A germanium diode drops about 2 V",
+    "An ideal diode drops 0.7 V when conducting",
+    "Diodes conduct best under reverse bias"
+   ],
+   "answer": "A practical silicon diode drops about 0.7 V when conducting",
+   "explain": "النموذج العملي للسيليكون 0.7 V، والمثالي صفر، والجرمانيوم نحو 0.3 V."
+  },
+  {
+   "unit": 3,
+   "type": "true-false",
+   "q": "Which ONE statement about diode circuits and waveforms is FALSE?",
+   "choices": [
+    "Reverse breakdown always destroys every diode immediately",
+    "Reverse bias leaves only a small leakage current before breakdown",
+    "A clamper shifts the DC level of a waveform",
+    "A limiter clips a waveform at a set level"
+   ],
+   "answer": "Reverse breakdown always destroys every diode immediately",
+   "explain": "الزينر مصمم للعمل في الانهيار العكسي بجهد شبه ثابت دون أن يتلف."
+  },
+  {
+   "unit": 3,
+   "type": "spot-error",
+   "q": "With VBIAS = 8.7 V, a silicon diode and a 400 Ω limiting resistor, a student computes IF = 8.7/400 = 21.75 mA. What is the correct current?",
+   "choices": [
+    "2 mA",
+    "21.75 mA",
+    "0 mA",
+    "20 mA"
+   ],
+   "answer": "20 mA",
+   "explain": "نطرح جهد الحاجز أولًا: IF = (8.7−0.7)/400 = 8/400 = 20 mA."
+  },
+  {
+   "unit": 3,
+   "type": "reverse",
+   "q": "A silicon diode carries IF = 15 mA through a 200 Ω limiting resistor. Working backwards, what bias voltage is applied?",
+   "choices": [
+    "3.0 V",
+    "3.7 V",
+    "2.3 V",
+    "30.7 V"
+   ],
+   "answer": "3.7 V",
+   "explain": "جهد المقاومة = 0.015×200 = 3 V، ونضيف 0.7 V للدايود فيكون VBIAS = 3.7 V."
+  },
+  {
+   "unit": 3,
+   "type": "compare",
+   "q": "Compare half-wave and full-wave rectification of the same peak voltage Vp.",
+   "choices": [
+    "Half-wave has the larger average",
+    "Both give the same average",
+    "Full-wave uses one half only",
+    "Full-wave uses both halves and its average (2Vp/π) is double the half-wave average (Vp/π)"
+   ],
+   "answer": "Full-wave uses both halves and its average (2Vp/π) is double the half-wave average (Vp/π)",
+   "explain": "الموجة الكاملة تستغل النصفين فمتوسطها ضعف متوسط نصف الموجة."
+  },
+  {
+   "unit": 3,
+   "type": "numeric-application",
+   "q": "A germanium diode (VF ≈ 0.3 V) is biased at 5.3 V with a 250 Ω limiting resistor. What is IF?",
+   "choices": [
+    "20 mA",
+    "18.4 mA",
+    "21.2 mA",
+    "2 mA"
+   ],
+   "answer": "20 mA",
+   "explain": "IF = (5.3−0.3)/250 = 5/250 = 20 mA."
+  },
+  {
+   "unit": 3,
+   "type": "numeric-application",
+   "q": "An ideal full-wave rectifier has a peak output Vp = 15 V. What is its average output voltage?",
+   "choices": [
+    "10.6 V",
+    "4.77 V",
+    "9.55 V",
+    "15 V"
+   ],
+   "answer": "9.55 V",
+   "explain": "Vavg = 2Vp/π = 30/3.1416 ≈ 9.55 V."
+  },
+  {
+   "unit": 4,
+   "type": "scenario",
+   "q": "In a transistor switch driving an LED, the base current is made zero and the LED goes out, with IC ≈ 0. Which mode is the transistor in?",
+   "choices": [
+    "Cutoff",
+    "Breakdown",
+    "Active",
+    "Saturation"
+   ],
+   "answer": "Cutoff",
+   "explain": "القطع: الوصلتان عكسيتان وIC≈0، فيعمل كمفتاح مفتوح وتنطفئ اللمبة."
+  },
+  {
+   "unit": 4,
+   "type": "scenario",
+   "q": "Measurements on a transistor give VBE ≈ −0.7 V and VCE negative in normal operation. What type is it, most likely?",
+   "choices": [
+    "NPN",
+    "A unijunction transistor",
+    "A diode",
+    "PNP"
+   ],
+   "answer": "PNP",
+   "explain": "في PNP تنعكس قطبيات الجهود عن NPN فتكون VBE وVCE سالبتين تقريبًا."
+  },
+  {
+   "unit": 4,
+   "type": "odd-one-out",
+   "q": "Which name is the odd one out among transistor terminals?",
+   "choices": [
+    "Anode",
+    "Emitter",
+    "Base",
+    "Collector"
+   ],
+   "answer": "Anode",
+   "explain": "أطراف الترانزستور: باعث وقاعدة ومجمع، أما الأنود فطرف دايود."
+  },
+  {
+   "unit": 4,
+   "type": "fill-blank",
+   "q": "Of the three BJT currents, the ______ current is always the largest because it is the sum of the other two.",
+   "choices": [
+    "leakage",
+    "collector",
+    "base",
+    "emitter"
+   ],
+   "answer": "emitter",
+   "explain": "IE = IC + IB، فتيار الباعث أكبر التيارات الثلاثة."
+  },
+  {
+   "unit": 4,
+   "type": "fill-blank",
+   "q": "The minimum base current needed to just saturate a transistor is IB(min) = ______.",
+   "choices": [
+    "IC(sat) × β",
+    "β / IC(sat)",
+    "VCC / RB",
+    "IC(sat) / β"
+   ],
+   "answer": "IC(sat) / β",
+   "explain": "أقل تيار قاعدة للتشبع يساوي تيار المجمع عند التشبع مقسومًا على β."
+  },
+  {
+   "unit": 4,
+   "type": "true-false",
+   "q": "Which ONE statement about BJT currents and operating modes is TRUE?",
+   "choices": [
+    "βDC = IB/IC",
+    "Cutoff is the amplifier mode",
+    "IE = IC + IB",
+    "αDC is always greater than 1"
+   ],
+   "answer": "IE = IC + IB",
+   "explain": "العلاقة الأساسية IE = IC + IB، وβ = IC/IB وα أقل من 1 بقليل."
+  },
+  {
+   "unit": 4,
+   "type": "true-false",
+   "q": "Which ONE statement about BJT cutoff, saturation and active mode is FALSE?",
+   "choices": [
+    "In active mode the BC junction is reverse-biased",
+    "Saturation is a switch (closed) mode",
+    "In cutoff both junctions are forward-biased",
+    "βDC is written hFE on data sheets"
+   ],
+   "answer": "In cutoff both junctions are forward-biased",
+   "explain": "في القطع الوصلتان عكسيتان، أما الوصلتان الأماميتان فهي حالة التشبع."
+  },
+  {
+   "unit": 4,
+   "type": "spot-error",
+   "q": "With VCC = 15 V, IC = 1 mA and RC = 5 kΩ, a student writes VCE = 15 + (1 mA × 5 kΩ) = 20 V. What is the correct VCE?",
+   "choices": [
+    "10 V",
+    "20 V",
+    "15 V",
+    "5 V"
+   ],
+   "answer": "10 V",
+   "explain": "VCE = VCC − IC·RC = 15 − 5 = 10 V، والخطأ في إشارة الجمع."
+  },
+  {
+   "unit": 4,
+   "type": "reverse",
+   "q": "A transistor has βDC = 80 and carries IC = 4.8 mA in active mode. Working backwards, what is IB?",
+   "choices": [
+    "16.7 µA",
+    "60 µA",
+    "384 µA",
+    "6 mA"
+   ],
+   "answer": "60 µA",
+   "explain": "IB = IC/β = 4.8 mA/80 = 60 µA."
+  },
+  {
+   "unit": 4,
+   "type": "compare",
+   "q": "Compare NPN and PNP transistors in normal active operation.",
+   "choices": [
+    "PNP has no base terminal",
+    "Their junction biasing is the same idea but supply polarities and voltage signs are reversed (VBE ≈ +0.7 V for NPN, ≈ −0.7 V for PNP)",
+    "Both need identical supply polarities",
+    "NPN works only as a switch"
+   ],
+   "answer": "Their junction biasing is the same idea but supply polarities and voltage signs are reversed (VBE ≈ +0.7 V for NPN, ≈ −0.7 V for PNP)",
+   "explain": "الفكرة واحدة لكن القطبية وإشارات الجهود تنعكس بين NPN وPNP."
+  },
+  {
+   "unit": 4,
+   "type": "numeric-application",
+   "q": "Base bias: VBB = 4.7 V, RB = 20 kΩ, VBE = 0.7 V, βDC = 50. What is IC?",
+   "choices": [
+    "10 mA",
+    "0.2 mA",
+    "11.75 mA",
+    "100 mA"
+   ],
+   "answer": "10 mA",
+   "explain": "IB = (4.7−0.7)/20k = 200 µA، وIC = β·IB = 50×200 µA = 10 mA."
+  },
+  {
+   "unit": 4,
+   "type": "numeric-application",
+   "q": "A switch has VCC = 9 V, RC = 900 Ω, VCE(sat) ≈ 0 and βDC = 100. What is IB(min) for saturation?",
+   "choices": [
+    "90 µA",
+    "1 mA",
+    "100 µA",
+    "10 µA"
+   ],
+   "answer": "100 µA",
+   "explain": "IC(sat) = 9/900 = 10 mA، وIB(min) = 10 mA/100 = 100 µA."
+  },
+  {
+   "unit": 5,
+   "type": "scenario",
+   "q": "A delicate sensor must drive a heavy load without being loaded down. Which op-amp connection is chosen as a buffer?",
+   "choices": [
+    "Differentiator",
+    "Summing amplifier",
+    "Inverting amplifier with high gain",
+    "Voltage follower (unity gain, high input resistance)"
+   ],
+   "answer": "Voltage follower (unity gain, high input resistance)",
+   "explain": "تابع الجهد كسبه واحد ومقاومة دخله عالية فيعزل المصدر عن الحمل."
+  },
+  {
+   "unit": 5,
+   "type": "scenario",
+   "q": "Three audio signals must be mixed into one output with the sign reversed. Which circuit fits?",
+   "choices": [
+    "Voltage follower",
+    "Differential amplifier",
+    "Comparator with no feedback",
+    "Inverting summing amplifier"
+   ],
+   "answer": "Inverting summing amplifier",
+   "explain": "المجمع العاكس يجمع المداخل ويعكس الإشارة: Vout = −Rf·(V1/R1+V2/R2+…)."
+  },
+  {
+   "unit": 5,
+   "type": "odd-one-out",
+   "q": "Which circuit is the odd one out because its gain is fixed at exactly 1?",
+   "choices": [
+    "Inverting amplifier",
+    "Voltage follower",
+    "Non-inverting amplifier",
+    "Summing amplifier"
+   ],
+   "answer": "Voltage follower",
+   "explain": "تابع الجهد كسبه واحد دائمًا، وباقي الدوائر كسبها تحدده المقاومات."
+  },
+  {
+   "unit": 5,
+   "type": "fill-blank",
+   "q": "CMRR measures how well an op-amp rejects a signal that appears ______ on both inputs.",
+   "choices": [
+    "with opposite signs",
+    "at the output",
+    "in common (the same) on both inputs",
+    "only on the inverting input"
+   ],
+   "answer": "in common (the same) on both inputs",
+   "explain": "نسبة رفض النمط المشترك تقيس رفض الإشارة المشتركة على المدخلين."
+  },
+  {
+   "unit": 5,
+   "type": "fill-blank",
+   "q": "A differential amplifier's output is proportional to the ______ between its two input voltages.",
+   "choices": [
+    "sum",
+    "average only",
+    "product",
+    "difference"
+   ],
+   "answer": "difference",
+   "explain": "الطارح يخرج متناسبًا مع الفرق V2 − V1."
+  },
+  {
+   "unit": 5,
+   "type": "true-false",
+   "q": "Which ONE statement about op-amp amplifier connections is TRUE?",
+   "choices": [
+    "An inverting amplifier keeps the input phase",
+    "Negative feedback increases open-loop gain",
+    "An ideal op-amp has zero input resistance",
+    "A non-inverting amplifier's gain is always at least 1"
+   ],
+   "answer": "A non-inverting amplifier's gain is always at least 1",
+   "explain": "كسب غير العاكس = 1 + Rf/R2 فلا يقل عن واحد."
+  },
+  {
+   "unit": 5,
+   "type": "true-false",
+   "q": "Which ONE statement about op-amp gain signs and feedback is FALSE?",
+   "choices": [
+    "The inverting gain is −Rf/Rin",
+    "Negative feedback stabilizes the gain",
+    "A follower inverts its input",
+    "The summing output carries a negative sign"
+   ],
+   "answer": "A follower inverts its input",
+   "explain": "التابع يخرج نفس جهد الدخل دون عكس وكسبه واحد."
+  },
+  {
+   "unit": 5,
+   "type": "spot-error",
+   "q": "A non-inverting amp has Rf = 30 kΩ, R2 = 10 kΩ and Vin = 2 V. A student gets Vout = 6 V using gain = Rf/R2. What is the correct Vout?",
+   "choices": [
+    "4 V",
+    "2 V",
+    "6 V",
+    "8 V"
+   ],
+   "answer": "8 V",
+   "explain": "الكسب = 1 + Rf/R2 = 1+3 = 4، والطالب نسي الواحد، فالخرج = 4×2 = 8 V."
+  },
+  {
+   "unit": 5,
+   "type": "reverse",
+   "q": "An inverting amp with Rin = 10 kΩ gives Vout = −6 V for Vin = 0.5 V. Working backwards, what is Rf?",
+   "choices": [
+    "60 kΩ",
+    "120 kΩ",
+    "1.2 kΩ",
+    "12 kΩ"
+   ],
+   "answer": "120 kΩ",
+   "explain": "الكسب = −6/0.5 = −12 = −Rf/Rin، إذن Rf = 12×10k = 120 kΩ."
+  },
+  {
+   "unit": 5,
+   "type": "compare",
+   "q": "Compare inverting and non-inverting amplifiers.",
+   "choices": [
+    "Inverting gain is 1+Rf/Rin",
+    "Inverting: gain −Rf/Rin, output 180° out of phase; non-inverting: gain 1+Rf/R2, output in phase",
+    "Both invert the signal",
+    "Non-inverting gain can be below 1"
+   ],
+   "answer": "Inverting: gain −Rf/Rin, output 180° out of phase; non-inverting: gain 1+Rf/R2, output in phase",
+   "explain": "العاكس يعكس الطور وكسبه −Rf/Rin، وغير العاكس في نفس الطور وكسبه 1+Rf/R2."
+  },
+  {
+   "unit": 5,
+   "type": "numeric-application",
+   "q": "A summing amp has Rf = 20 kΩ, with V1 = 2 V through 10 kΩ and V2 = 1 V through 20 kΩ. What is Vout?",
+   "choices": [
+    "−5 V",
+    "+5 V",
+    "−3 V",
+    "−6 V"
+   ],
+   "answer": "−5 V",
+   "explain": "Vout = −20k×(2/10k + 1/20k) = −(4+1) = −5 V."
+  },
+  {
+   "unit": 5,
+   "type": "numeric-application",
+   "q": "A differential amp has Rf/R1 = 4, with V2 = 2.5 V and V1 = 1.0 V. What is Vout?",
+   "choices": [
+    "1.5 V",
+    "−6 V",
+    "6 V",
+    "14 V"
+   ],
+   "answer": "6 V",
+   "explain": "Vout = (Rf/R1)(V2−V1) = 4×(2.5−1.0) = 4×1.5 = 6 V."
+  },
+  {
+   "unit": 6,
+   "type": "scenario",
+   "q": "An alarm must sound only when BOTH of two safety sensors output 1. Which gate implements this?",
+   "choices": [
+    "AND",
+    "NOT",
+    "NOR",
+    "OR"
+   ],
+   "answer": "AND",
+   "explain": "AND خرجها 1 فقط عند إغلاق/تحقق الشرطين معًا، كمفتاحين على التوالي."
+  },
+  {
+   "unit": 6,
+   "type": "scenario",
+   "q": "A microphone's analog signal must be stored as numbers in a computer. Which conversion chain is used, in order?",
+   "choices": [
+    "Encoding → sampling → quantization",
+    "DAC conversion only",
+    "Quantization → sampling → encoding",
+    "Sampling → quantization → encoding"
+   ],
+   "answer": "Sampling → quantization → encoding",
+   "explain": "في ADC: أخذ عينات ثم تكميم ثم ترميز."
+  },
+  {
+   "unit": 6,
+   "type": "odd-one-out",
+   "q": "Which device is the odd one out because it has no memory of a previous state?",
+   "choices": [
+    "JK flip-flop",
+    "SR flip-flop",
+    "AND gate",
+    "D flip-flop"
+   ],
+   "answer": "AND gate",
+   "explain": "القلابات عناصر ذاكرة تخزن بتًا وتعتمد على الحالة السابقة، أما AND فمنطق توافقي يعتمد على المداخل الحالية فقط."
+  },
+  {
+   "unit": 6,
+   "type": "fill-blank",
+   "q": "A small circle (bubble) drawn at a gate's output means a ______ function is added after that gate.",
+   "choices": [
+    "XOR",
+    "AND",
+    "OR",
+    "NOT"
+   ],
+   "answer": "NOT",
+   "explain": "الفقاعة تعني NOT بعد البوابة: NAND = AND+NOT وNOR = OR+NOT."
+  },
+  {
+   "unit": 6,
+   "type": "fill-blank",
+   "q": "An n-bit counter stores n bits and counts from 0 up to ______.",
+   "choices": [
+    "10ⁿ − 1",
+    "2ⁿ − 1",
+    "n²",
+    "2ⁿ"
+   ],
+   "answer": "2ⁿ − 1",
+   "explain": "عداد n بت يعد من صفر حتى 2ⁿ−1، وعدد حالاته 2ⁿ."
+  },
+  {
+   "unit": 6,
+   "type": "true-false",
+   "q": "Which ONE statement about combinational logic and flip-flops is TRUE?",
+   "choices": [
+    "TTL logic 1 is about 0 V",
+    "A flip-flop stores 8 bits",
+    "An OR gate output is 0 when any input is 1",
+    "Combinational output depends only on the present inputs"
+   ],
+   "answer": "Combinational output depends only on the present inputs",
+   "explain": "المنطق التوافقي خرجه يعتمد على المداخل الحالية فقط، وTTL تقريبًا 0V و5V."
+  },
+  {
+   "unit": 6,
+   "type": "true-false",
+   "q": "Which ONE statement about logic-gate truth tables is FALSE?",
+   "choices": [
+    "A 2-input truth table has 6 rows",
+    "NOR output is 1 only when both inputs are 0",
+    "NAND output is 0 only when both inputs are 1",
+    "A clocked flip-flop changes state with the clock pulse"
+   ],
+   "answer": "A 2-input truth table has 6 rows",
+   "explain": "عدد الصفوف 2ⁿ، فلمدخلين 4 صفوف لا 6."
+  },
+  {
+   "unit": 6,
+   "type": "spot-error",
+   "q": "A student writes the NAND output for inputs A = 1, B = 1 as 1. What is the correct output?",
+   "choices": [
+    "It cannot be known",
+    "It equals A",
+    "0",
+    "1"
+   ],
+   "answer": "0",
+   "explain": "NAND عكس AND: عند 11 خرج AND واحد فيكون NAND صفرًا، وهو الصفر الوحيد في جدوله."
+  },
+  {
+   "unit": 6,
+   "type": "reverse",
+   "q": "A counter counts from 0 to 15 and then repeats. Working backwards, how many bits does it have?",
+   "choices": [
+    "4 bits",
+    "5 bits",
+    "3 bits",
+    "15 bits"
+   ],
+   "answer": "4 bits",
+   "explain": "أقصى عد 15 = 2⁴−1، إذن العداد 4 بت وعدد حالاته 16."
+  },
+  {
+   "unit": 6,
+   "type": "compare",
+   "q": "Compare combinational and sequential (flip-flop based) logic.",
+   "choices": [
+    "Combinational logic remembers past inputs",
+    "Sequential logic has no clock ever",
+    "Both store one bit",
+    "Combinational output depends only on present inputs; sequential output also depends on the stored previous state"
+   ],
+   "answer": "Combinational output depends only on present inputs; sequential output also depends on the stored previous state",
+   "explain": "التوافقي يعتمد على الحاضر فقط، والتتابعي يعتمد أيضًا على الحالة المخزنة السابقة."
+  },
+  {
+   "unit": 6,
+   "type": "numeric-application",
+   "q": "How many rows does the truth table of a 5-input gate have?",
+   "choices": [
+    "10",
+    "25",
+    "32",
+    "64"
+   ],
+   "answer": "32",
+   "explain": "عدد الصفوف = 2ⁿ = 2⁵ = 32."
+  },
+  {
+   "unit": 6,
+   "type": "numeric-application",
+   "q": "A 4-bit counter starts at 0. What is the largest value it reaches, and how many states does it have?",
+   "choices": [
+    "Largest 16, 16 states",
+    "Largest 15, 16 states",
+    "Largest 9, 10 states",
+    "Largest 15, 15 states"
+   ],
+   "answer": "Largest 15, 16 states",
+   "explain": "أقصى قيمة 2⁴−1 = 15، وعدد الحالات 2⁴ = 16."
+  }
+ ],
+ "bank": [
+  {
+   "unit": 0,
+   "type": "exam-mcq",
+   "q": "Which of the following is a semiconductor material with four valence electrons?",
+   "choices": [
+    "Silver",
+    "Copper",
+    "Plastic",
+    "Silicon"
+   ],
+   "answer": "Silicon",
+   "explain": "السيليكون (والجرمانيوم والكربون) له 4 إلكترونات تكافؤ."
+  },
+  {
+   "unit": 0,
+   "type": "exam-mcq",
+   "q": "To measure the current through a lamp and the voltage across it at the same time, the meters are connected as:",
+   "choices": [
+    "Both in series",
+    "Both in parallel",
+    "Ammeter in series, voltmeter in parallel",
+    "Ammeter in parallel, voltmeter in series"
+   ],
+   "answer": "Ammeter in series, voltmeter in parallel",
+   "explain": "الأميتر على التوالي ليمر فيه تيار الحمل، والفولتميتر على التوازي لقياس فرق الجهد."
+  },
+  {
+   "unit": 0,
+   "type": "definition",
+   "q": "Define doping of a semiconductor.",
+   "choices": [],
+   "answer": "Adding a controlled amount of impurity atoms to pure silicon to increase its conductivity and set it as N-type or P-type.",
+   "explain": "التطعيم: إضافة متحكَّم فيها لشوائب إلى السيليكون النقي لزيادة الموصلية وتحديد النوع N أو P."
+  },
+  {
+   "unit": 0,
+   "type": "why",
+   "q": "Why is copper an excellent conductor while plastic is not?",
+   "choices": [],
+   "answer": "Copper has one loosely bound valence electron and an almost zero energy gap, so electrons become free easily; plastic has a large energy gap and tightly bound electrons.",
+   "explain": "النحاس له إلكترون تكافؤ واحد ضعيف الارتباط وفجوة شبه معدومة، أما البلاستيك ففجوته كبيرة وإلكتروناته مرتبطة بقوة."
+  },
+  {
+   "unit": 0,
+   "type": "difference",
+   "q": "State the difference between intrinsic and extrinsic (doped) silicon.",
+   "choices": [],
+   "answer": "Intrinsic silicon is pure, with equal numbers of free electrons and holes; extrinsic silicon is doped, so one carrier type (electrons in N-type, holes in P-type) is the majority.",
+   "explain": "النقي: إلكترونات وفجوات متساوية. المطعَّم: نوع واحد أغلبية، إلكترونات في N وفجوات في P."
+  },
+  {
+   "unit": 0,
+   "type": "give-example",
+   "q": "Give one example of a pentavalent (donor) impurity and state the type it produces.",
+   "choices": [],
+   "answer": "Phosphorus (or arsenic/antimony/bismuth) — it produces N-type material with electrons as majority carriers.",
+   "explain": "مثال: الفوسفور أو الزرنيخ، خماسي التكافؤ، يعطي نوع N أغلبيته إلكترونات."
+  },
+  {
+   "unit": 0,
+   "type": "numeric",
+   "q": "A 45 Ah battery supplies a steady 1.5 A load. For how long will it run?",
+   "choices": [
+    "30 h",
+    "67.5 h",
+    "15 h",
+    "46.5 h"
+   ],
+   "answer": "30 h",
+   "explain": "الزمن = Ah ÷ التيار = 45 ÷ 1.5 = 30 ساعة."
+  },
+  {
+   "unit": 0,
+   "type": "numeric",
+   "q": "An amplifier output amplitude is 1000 times its input amplitude. What is the gain in decibels?",
+   "choices": [
+    "1000 dB",
+    "40 dB",
+    "60 dB",
+    "30 dB"
+   ],
+   "answer": "60 dB",
+   "explain": "dB = 20·log10(1000) = 20×3 = 60 dB."
+  },
+  {
+   "unit": 1,
+   "type": "exam-mcq",
+   "q": "An ohmmeter is the right instrument to check which of the following?",
+   "choices": [
+    "The frequency of a signal",
+    "The current in a branch",
+    "Continuity of a network's connections",
+    "The voltage of a battery under load"
+   ],
+   "answer": "Continuity of a network's connections",
+   "explain": "الأومميتر يقيس المقاومة ويكشف القصر والدائرة المفتوحة ويتحقق من استمرارية التوصيلات."
+  },
+  {
+   "unit": 1,
+   "type": "exam-mcq",
+   "q": "An inductor stores its energy in:",
+   "choices": [
+    "A magnetic field",
+    "Chemical bonds",
+    "Heat",
+    "An electric field"
+   ],
+   "answer": "A magnetic field",
+   "explain": "طاقة الملف في المجال المغناطيسي، وطاقة المكثف في المجال الكهربائي."
+  },
+  {
+   "unit": 1,
+   "type": "definition",
+   "q": "Define the resistivity ρ of a material in R = ρL/A.",
+   "choices": [],
+   "answer": "It is the material property that sets how strongly the material opposes current for a given length and cross-sectional area; a larger ρ means a larger resistance for the same dimensions.",
+   "explain": "المقاومة النوعية خاصية المادة التي تحدد معارضتها للتيار عند طول ومساحة معينين؛ كلما كبرت كبرت المقاومة لنفس الأبعاد."
+  },
+  {
+   "unit": 1,
+   "type": "why",
+   "q": "Why is the total resistance of a parallel combination always smaller than the smallest branch?",
+   "choices": [],
+   "answer": "Each extra branch adds another path for current, so the combined opposition to current is less than any single path alone (reciprocals add).",
+   "explain": "كل فرع إضافي يفتح مسارًا جديدًا للتيار، فتقل المعارضة الكلية عن أي فرع منفرد، وتُجمع المقلوبات."
+  },
+  {
+   "unit": 1,
+   "type": "difference",
+   "q": "State the difference between a fixed resistor and a potentiometer.",
+   "choices": [],
+   "answer": "A fixed resistor has one set value and two terminals; a potentiometer is a variable resistor (usually three terminals) whose value is changed by turning a knob or dial.",
+   "explain": "الثابتة قيمة واحدة وطرفان، والبوتنشيوميتر متغيرة عادة بثلاثة أطراف وتتغير بتدوير مقبض."
+  },
+  {
+   "unit": 1,
+   "type": "give-example",
+   "q": "Give one everyday example where a variable resistor is used.",
+   "choices": [],
+   "answer": "A volume control or a light dimmer, where turning a knob changes the resistance and so the current.",
+   "explain": "مثال: مفتاح مستوى الصوت أو مخفّت الإضاءة، تدوير المقبض يغيّر المقاومة والتيار."
+  },
+  {
+   "unit": 1,
+   "type": "numeric",
+   "q": "A wire of 40 Ω is stretched so its length triples while its cross-sectional area doubles (same material). What is the new resistance?",
+   "choices": [
+    "26.7 Ω",
+    "60 Ω",
+    "240 Ω",
+    "120 Ω"
+   ],
+   "answer": "60 Ω",
+   "explain": "R تتناسب مع L/A: العامل الجديد 3/2، إذن 40×1.5 = 60 Ω."
+  },
+  {
+   "unit": 1,
+   "type": "numeric",
+   "q": "Inductors of 20 H and 5 H are connected in parallel. What is the total inductance?",
+   "choices": [
+    "4 H",
+    "100 H",
+    "12.5 H",
+    "25 H"
+   ],
+   "answer": "4 H",
+   "explain": "الملفات على التوازي بالمقلوبات مثل المقاومات: LT = 20×5/(20+5) = 4 H."
+  },
+  {
+   "unit": 2,
+   "type": "exam-mcq",
+   "q": "In superposition, when one independent source is considered alone, the others are replaced by:",
+   "choices": [
+    "Voltage source: short circuit; current source: open circuit",
+    "Both removed with their resistors",
+    "Both left unchanged",
+    "Voltage source: open circuit; current source: short circuit"
+   ],
+   "answer": "Voltage source: short circuit; current source: open circuit",
+   "explain": "في التراكب كل مصدر وحده: مصدر الجهد قصر ومصدر التيار دائرة مفتوحة ثم نجمع جبريًا."
+  },
+  {
+   "unit": 2,
+   "type": "exam-mcq",
+   "q": "A Norton equivalent circuit consists of:",
+   "choices": [
+    "A resistance alone",
+    "A current source in parallel with a resistance",
+    "A voltage source in series with a resistance",
+    "Two voltage sources in parallel"
+   ],
+   "answer": "A current source in parallel with a resistance",
+   "explain": "نورتون مكافئ بمصدر تيار على التوازي مع مقاومة، عكس ثيفينين."
+  },
+  {
+   "unit": 2,
+   "type": "definition",
+   "q": "Define the Thevenin equivalent of a network as seen by a load.",
+   "choices": [],
+   "answer": "A single voltage source ETh (the open-circuit voltage at the load terminals) in series with RTh (the resistance looking back with independent sources turned off).",
+   "explain": "مصدر جهد واحد ETh وهو جهد الدائرة المفتوحة، على التوالي مع RTh وهي مقاومة النظر بعد إطفاء المصادر."
+  },
+  {
+   "unit": 2,
+   "type": "why",
+   "q": "Why does maximum power transfer occur when RL = RTh?",
+   "choices": [],
+   "answer": "A smaller load draws more current but drops less voltage, and a larger load drops more voltage but draws less current; the product PL = IL²RL peaks when RL equals RTh.",
+   "explain": "حمل أصغر تيار أكبر وجهد أقل، وحمل أكبر العكس، وحاصل القدرة يبلغ أقصاه عند RL = RTh."
+  },
+  {
+   "unit": 2,
+   "type": "difference",
+   "q": "State when the voltage-divider rule applies and when the current-divider rule applies.",
+   "choices": [],
+   "answer": "Voltage divider: resistors in series sharing one current, Vx = E·Rx/RT. Current divider: branches in parallel sharing one voltage, with the other branch's resistance in the numerator.",
+   "explain": "مجزئ الجهد للتوالي بتيار واحد، ومجزئ التيار للتوازي بجهد واحد وبمقاومة الفرع الآخر في البسط."
+  },
+  {
+   "unit": 2,
+   "type": "give-example",
+   "q": "Give an example of a network where Δ–Y conversion is needed.",
+   "choices": [],
+   "answer": "A bridge network of resistors that is neither series nor parallel between the two terminals.",
+   "explain": "مثال: شبكة جسر مقاومات ليست توالي ولا توازي بين الطرفين."
+  },
+  {
+   "unit": 2,
+   "type": "numeric",
+   "q": "A Y network has three equal 15 Ω resistors. What is each resistor of the equivalent Δ?",
+   "choices": [
+    "15 Ω",
+    "30 Ω",
+    "5 Ω",
+    "45 Ω"
+   ],
+   "answer": "45 Ω",
+   "explain": "للقيم المتساوية RΔ = 3RY = 3×15 = 45 Ω."
+  },
+  {
+   "unit": 2,
+   "type": "numeric",
+   "q": "Convert a 24 V source with 8 Ω in series to its current-source equivalent.",
+   "choices": [
+    "3 A in series with 8 Ω",
+    "0.33 A in parallel with 8 Ω",
+    "3 A in parallel with 8 Ω",
+    "192 A in parallel with 8 Ω"
+   ],
+   "answer": "3 A in parallel with 8 Ω",
+   "explain": "I = E/R = 24/8 = 3 A والمقاومة نفسها 8 Ω على التوازي."
+  },
+  {
+   "unit": 3,
+   "type": "exam-mcq",
+   "q": "A bridge rectifier is preferred over a half-wave rectifier mainly because it:",
+   "choices": [
+    "Produces AC output",
+    "Needs no transformer",
+    "Has no ripple at all",
+    "Uses both halves of the input cycle"
+   ],
+   "answer": "Uses both halves of the input cycle",
+   "explain": "الجسر مقوم موجة كاملة يستغل نصفي الدورة فيعطي متوسطًا أكبر وتموجًا أقل."
+  },
+  {
+   "unit": 3,
+   "type": "exam-mcq",
+   "q": "A Zener diode is normally operated in:",
+   "choices": [
+    "Reverse breakdown region",
+    "Forward bias above 0.7 V",
+    "Cutoff with no current",
+    "Saturation"
+   ],
+   "answer": "Reverse breakdown region",
+   "explain": "الزينر يعمل في منطقة الانهيار العكسي بجهد شبه ثابت."
+  },
+  {
+   "unit": 3,
+   "type": "definition",
+   "q": "Define a rectifier.",
+   "choices": [],
+   "answer": "A circuit (using diodes) that converts alternating current/voltage into pulsating direct current/voltage by passing current in one direction only.",
+   "explain": "دائرة بالدايودات تحول التيار/الجهد المتردد إلى مستمر نابض بتمرير التيار في اتجاه واحد."
+  },
+  {
+   "unit": 3,
+   "type": "why",
+   "q": "Why is a limiting resistor placed in series with a forward-biased diode?",
+   "choices": [],
+   "answer": "Once conducting, the diode has very low resistance and its current rises sharply with voltage, so the resistor sets and limits IF = (VBIAS − VF)/RLIMIT to a safe value.",
+   "explain": "الدايود بعد التوصيل مقاومته صغيرة جدًا وتياره يرتفع بشدة، فالمقاومة تحدد التيار وتحميه."
+  },
+  {
+   "unit": 3,
+   "type": "difference",
+   "q": "State the difference between the ideal and practical diode models.",
+   "choices": [],
+   "answer": "Ideal model: 0 V drop when conducting and no current in reverse. Practical model: a fixed barrier drop (≈0.7 V silicon, ≈0.3 V germanium) plus a small dynamic resistance.",
+   "explain": "المثالي: هبوط صفر عند التوصيل. العملي: هبوط ثابت نحو 0.7 V للسيليكون و0.3 V للجرمانيوم مع مقاومة ديناميكية صغيرة."
+  },
+  {
+   "unit": 3,
+   "type": "give-example",
+   "q": "Give one practical application of a diode circuit.",
+   "choices": [],
+   "answer": "Rectification in a DC power supply (or limiting/clamping a waveform, or reverse-polarity protection).",
+   "explain": "مثال: التقويم في مصدر قدرة مستمر، أو التحديد والتثبيت للموجات."
+  },
+  {
+   "unit": 3,
+   "type": "numeric",
+   "q": "An ideal half-wave rectifier has Vp = 31.4 V. What is its average output voltage?",
+   "choices": [
+    "≈10 V",
+    "≈20 V",
+    "≈31.4 V",
+    "≈22.2 V"
+   ],
+   "answer": "≈10 V",
+   "explain": "Vavg = Vp/π = 31.4/3.1416 ≈ 10 V."
+  },
+  {
+   "unit": 3,
+   "type": "numeric",
+   "q": "A silicon diode is biased at 12.7 V through an 800 Ω limiting resistor (practical model). What is IF?",
+   "choices": [
+    "12 mA",
+    "15.9 mA",
+    "1.5 mA",
+    "15 mA"
+   ],
+   "answer": "15 mA",
+   "explain": "IF = (12.7−0.7)/800 = 12/800 = 15 mA."
+  },
+  {
+   "unit": 4,
+   "type": "exam-mcq",
+   "q": "In the active mode, the collector-base junction of a BJT is:",
+   "choices": [
+    "Forward-biased",
+    "Reverse-biased",
+    "Short-circuited",
+    "Removed"
+   ],
+   "answer": "Reverse-biased",
+   "explain": "النمط النشط: BE أمامي وBC عكسي، وهو نمط التكبير."
+  },
+  {
+   "unit": 4,
+   "type": "exam-mcq",
+   "q": "Which BJT current is approximately equal to βDC times the base current?",
+   "choices": [
+    "Collector current",
+    "Emitter current exactly",
+    "Leakage current",
+    "Base current itself"
+   ],
+   "answer": "Collector current",
+   "explain": "IC = βDC·IB، وIE أكبر منه قليلًا لأنه IC + IB."
+  },
+  {
+   "unit": 4,
+   "type": "definition",
+   "q": "Define βDC of a bipolar junction transistor.",
+   "choices": [],
+   "answer": "The DC current gain: the ratio of collector current to base current, βDC = IC/IB (written hFE on data sheets).",
+   "explain": "كسب التيار المستمر: نسبة تيار المجمع إلى تيار القاعدة βDC = IC/IB ويُكتب hFE في الداتاشيت."
+  },
+  {
+   "unit": 4,
+   "type": "why",
+   "q": "Why is the emitter current always slightly larger than the collector current?",
+   "choices": [],
+   "answer": "Because IE = IC + IB: the emitter supplies both the collector current and the small base current.",
+   "explain": "لأن IE = IC + IB، فالباعث يغذي تيار المجمع وتيار القاعدة الصغير معًا."
+  },
+  {
+   "unit": 4,
+   "type": "difference",
+   "q": "State the difference between cutoff and saturation.",
+   "choices": [],
+   "answer": "Cutoff: both junctions reverse-biased, IC ≈ 0, acting as an open switch. Saturation: both junctions forward-biased, IC at its maximum IC(sat), acting as a closed switch.",
+   "explain": "القطع: وصلتان عكسيتان وIC≈0 كمفتاح مفتوح. التشبع: وصلتان أماميتان وIC أقصى كمفتاح مغلق."
+  },
+  {
+   "unit": 4,
+   "type": "give-example",
+   "q": "Give one application of a BJT and the mode it uses.",
+   "choices": [],
+   "answer": "An amplifier stage in active mode (or an LED/relay driver switch using cutoff and saturation).",
+   "explain": "مثال: مرحلة تكبير في النمط النشط، أو مفتاح لتشغيل لمبة بين القطع والتشبع."
+  },
+  {
+   "unit": 4,
+   "type": "numeric",
+   "q": "VCC = 18 V, IC = 2 mA and RC = 3 kΩ. What is VCE?",
+   "choices": [
+    "12 V",
+    "18 V",
+    "6 V",
+    "24 V"
+   ],
+   "answer": "12 V",
+   "explain": "VCE = VCC − IC·RC = 18 − (0.002×3000) = 18 − 6 = 12 V."
+  },
+  {
+   "unit": 4,
+   "type": "numeric",
+   "q": "IB = 25 µA and IC = 5 mA. What is βDC?",
+   "choices": [
+    "20",
+    "0.005",
+    "200",
+    "125"
+   ],
+   "answer": "200",
+   "explain": "βDC = IC/IB = 5 mA / 25 µA = 200."
+  },
+  {
+   "unit": 5,
+   "type": "exam-mcq",
+   "q": "A high CMRR is desirable because the op-amp then:",
+   "choices": [
+    "Has infinite output resistance",
+    "Amplifies noise on both inputs",
+    "Needs no power supply",
+    "Rejects common-mode signals while amplifying the difference"
+   ],
+   "answer": "Rejects common-mode signals while amplifying the difference",
+   "explain": "CMRR عالٍ يعني رفض الإشارة المشتركة وتكبير الفرق فقط."
+  },
+  {
+   "unit": 5,
+   "type": "exam-mcq",
+   "q": "A differentiator fed with a triangle-wave input produces approximately:",
+   "choices": [
+    "Another triangle of the same slope",
+    "A square wave",
+    "A sine wave",
+    "A DC level"
+   ],
+   "answer": "A square wave",
+   "explain": "المفاضل عكس المكامل: تفاضل المثلث (ميل ثابت) يعطي موجة مربعة."
+  },
+  {
+   "unit": 5,
+   "type": "definition",
+   "q": "Define a voltage follower (buffer).",
+   "choices": [],
+   "answer": "An op-amp connection with unity gain (Vout = Vin) and very high input resistance, used to isolate a source from its load.",
+   "explain": "توصيلة كسبها واحد وخرجها يساوي دخلها ومقاومة دخلها عالية، للعزل ومطابقة المعاوقة."
+  },
+  {
+   "unit": 5,
+   "type": "why",
+   "q": "Why is negative feedback used even though it reduces the gain?",
+   "choices": [],
+   "answer": "It makes the closed-loop gain set accurately by the resistor ratio and keeps it controlled and stable instead of depending on the huge, variable open-loop gain.",
+   "explain": "يجعل الكسب محددًا بدقة بنسبة المقاومات ومتحكمًا فيه ومستقرًا بدل الاعتماد على الكسب المفتوح الضخم المتغير."
+  },
+  {
+   "unit": 5,
+   "type": "difference",
+   "q": "State the difference between an integrator and a differentiator.",
+   "choices": [],
+   "answer": "An integrator's output is proportional to the integral (accumulated area) of the input, Vout = −(1/RC)∫Vin dt; a differentiator's output is proportional to the rate of change of the input.",
+   "explain": "المكامل خرجه يتناسب مع تكامل الدخل، والمفاضل خرجه يتناسب مع معدل تغير الدخل."
+  },
+  {
+   "unit": 5,
+   "type": "give-example",
+   "q": "Give one practical use of a summing amplifier.",
+   "choices": [],
+   "answer": "Mixing several audio signals into one output (an audio mixer), each input weighted by its resistor.",
+   "explain": "مثال: خلط إشارات صوتية عدة في خرج واحد، ووزن كل مدخل بمقاومته."
+  },
+  {
+   "unit": 5,
+   "type": "numeric",
+   "q": "An inverting amp has Rf = 60 kΩ, Rin = 15 kΩ and Vin = −0.25 V. What is Vout?",
+   "choices": [
+    "+1 V",
+    "−1 V",
+    "−4 V",
+    "+0.25 V"
+   ],
+   "answer": "+1 V",
+   "explain": "الكسب = −60/15 = −4، وVout = −4×(−0.25) = +1 V."
+  },
+  {
+   "unit": 5,
+   "type": "numeric",
+   "q": "A non-inverting amp has Rf = 40 kΩ, R2 = 10 kΩ and Vin = 0.6 V. What is Vout?",
+   "choices": [
+    "2.4 V",
+    "0.6 V",
+    "3.0 V",
+    "6.0 V"
+   ],
+   "answer": "3.0 V",
+   "explain": "الكسب = 1 + 40/10 = 5، وVout = 5×0.6 = 3.0 V."
+  },
+  {
+   "unit": 6,
+   "type": "exam-mcq",
+   "q": "In TTL logic, the two binary levels are approximately:",
+   "choices": [
+    "5 V and 10 V",
+    "−5 V and +5 V",
+    "0 V and 5 V",
+    "0 V and 1 V"
+   ],
+   "answer": "0 V and 5 V",
+   "explain": "المنطق الثنائي حالتان: TTL تقريبًا 0V للصفر و5V للواحد."
+  },
+  {
+   "unit": 6,
+   "type": "exam-mcq",
+   "q": "A clocked flip-flop changes its stored state:",
+   "choices": [
+    "Only when power is removed",
+    "In step with the clock pulse",
+    "Continuously with any input wiggle",
+    "Never, once set"
+   ],
+   "answer": "In step with the clock pulse",
+   "explain": "القلابات الموقوتة تتغير مع نبضة الساعة Clock."
+  },
+  {
+   "unit": 6,
+   "type": "definition",
+   "q": "Define combinational logic.",
+   "choices": [],
+   "answer": "Logic whose output at any moment depends only on the present combination of inputs, with no memory of previous states.",
+   "explain": "منطق يعتمد خرجه في أي لحظة على تركيبة المداخل الحالية فقط دون ذاكرة لحالات سابقة."
+  },
+  {
+   "unit": 6,
+   "type": "why",
+   "q": "Why must an analog signal be sampled before it is quantized in an ADC?",
+   "choices": [],
+   "answer": "Sampling first takes the signal's value at regular instants, giving discrete values that quantization can then round to the nearest representable level before encoding.",
+   "explain": "أخذ العينات يلتقط قيم الإشارة في لحظات منتظمة أولًا، ثم يقرّب التكميم كل قيمة لأقرب مستوى قابل للتمثيل قبل الترميز."
+  },
+  {
+   "unit": 6,
+   "type": "difference",
+   "q": "State the difference between a NAND gate and a NOR gate.",
+   "choices": [],
+   "answer": "NAND = AND followed by NOT, output 0 only when both inputs are 1. NOR = OR followed by NOT, output 1 only when both inputs are 0.",
+   "explain": "NAND هي AND ثم NOT وخرجها صفر فقط عند 11، وNOR هي OR ثم NOT وخرجها واحد فقط عند 00."
+  },
+  {
+   "unit": 6,
+   "type": "give-example",
+   "q": "Give one example of a sequential digital device built from flip-flops.",
+   "choices": [],
+   "answer": "A counter (or a register / state machine), built from flip-flops each storing one bit.",
+   "explain": "مثال: عداد أو مسجل مبني من قلابات، كل قلاب يخزن بتًا واحدًا."
+  },
+  {
+   "unit": 6,
+   "type": "numeric",
+   "q": "A signal passes through a NOT gate and then into an AND gate whose other input is B = 1. If the original input is A = 0, what is the final output?",
+   "choices": [
+    "It equals B only when A = 1",
+    "Undefined",
+    "0",
+    "1"
+   ],
+   "answer": "1",
+   "explain": "NOT للصفر يعطي 1، ثم AND مع B=1 يعطي 1×1 = 1."
+  },
+  {
+   "unit": 6,
+   "type": "numeric",
+   "q": "Audio is sampled at 44.1 kHz. What is the time between successive samples, approximately?",
+   "choices": [
+    "22.7 µs",
+    "0.44 ms",
+    "2.27 ms",
+    "44.1 µs"
+   ],
+   "answer": "22.7 µs",
+   "explain": "زمن العينة = 1/f = 1/44100 ≈ 22.7 µs."
+  }
+ ]
+}

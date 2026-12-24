@@ -83,7 +83,7 @@ bdi{unicode-bidi:isolate}.confetti{position:absolute;top:-4px;inset-inline-start
 </div><div id="adminbar" style="max-width:1024px;margin:auto;padding:0 16px"></div></header>
 <main id="app"></main>
 <footer>كل مواد الكلية في مكان واحد 🎓<div id="adminlink"></div></footer>
-<script src="data.js?v=1798130179"></script><script src="code-data.js?v=1798130179"></script>
+<script src="data.js?v=1798130651"></script><script src="code-data.js?v=1798130651"></script><script src="extra-data.js?v=1798130651"></script>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 seal.innerHTML=`<svg class="seal anim-seal" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="35%" cy="30%"><stop offset="0" stop-color="#f2dc8a"/><stop offset=".55" stop-color="#c9a227"/><stop offset="1" stop-color="#8a6d14"/></radialGradient><path id="tp" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs><circle cx="50" cy="50" r="48" fill="url(#g)" stroke="#fff8e1" stroke-width="2"/><circle cx="50" cy="50" r="44.5" fill="none" stroke="rgba(90,68,8,.65)" stroke-dasharray="2.5"/><circle cx="50" cy="50" r="29" fill="rgba(138,109,20,.35)" stroke="rgba(255,248,225,.85)" stroke-width="1.4"/><text font-family="Georgia" font-size="10.5" font-weight="800" letter-spacing="2.2" fill="#4a3806"><textPath href="#tp">ABDELRAHMAN ELSAMAHY ★ AE ★</textPath></text><text x="50" y="60" text-anchor="middle" font-family="Georgia" font-size="27" font-weight="900" fill="#fff8e1">AE</text></svg>`;
@@ -109,7 +109,7 @@ math:{ar:'مبادئ رياضيات',en:'Principles of Mathematics',icon:'∑',h
 is:{ar:'مقدمة نظم معلومات',en:'Introduction to Information Systems',icon:'🗂️',hue:'#EA580C',soft:'#FFEDD5',exam:'الامتحان الخميس 31 ديسمبر'}};
 const ORDER=['cs','programming','physics','calculus','english','math','is'];
 DATA.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));DATA.forEach(x=>Object.assign(x,META[x.id]));
-let user=localStorage.getItem('onyx_user'),isAdmin=false,adminUsers=[],adminCode='',adminCodeName='',adminOpen=false,confirmReset=-1,curTab='lectures',sumMode='start',trainMode='challenge',bankFilter='all',bankShow=20,trigFilter='all',hideTrig=false,openUnit=0;
+let user=localStorage.getItem('onyx_user'),isAdmin=false,adminUsers=[],adminCode='',adminCodeName='',adminOpen=false,confirmReset=-1,curTab='lectures',sumMode='start',trainMode='all',trainShow=20,bankFilter='all',bankShow=20,trigFilter='all',hideTrig=false,openUnit=0;
 const store=()=>JSON.parse(localStorage.getItem('onyx_'+user)||'{"done":{},"ans":{}}'),save=s=>localStorage.setItem('onyx_'+user,JSON.stringify(s));
 async function hash(t){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
 const ADMINS={'yassmen':'31e1eec536024bce2862c23aca6f13df83a23dec9f238a61bc5a38fe8aa772ae','elsamahy':'257d5f9345b0556949dae1d4f2e152f9388833162b88f44e0cabbada88b3d049','elhalawany':'4b8ccf33788612c6b6455c22e2be994e615dae5c39c4d1c826d931da5738d917'};
@@ -118,7 +118,11 @@ function adminId(n){n=String(n||'').trim().toLowerCase().replace(/\s+/g,' ');for
 isAdmin=!!(user&&adminId(user)&&adminId(user)===sessionStorage.getItem('onyx_admin'));if(!isAdmin)sessionStorage.removeItem('onyx_admin');
 function wa(n){open('https://wa.me/'+atob(n)+'?text='+encodeURIComponent('أهلًا، عندي استفسار عن موقع ONYX'))}
 const title=u=>u.title_ar||u.title||u.title_en||'محاضرة',summary=u=>u.summary_ar||u.summary||'',keypts=u=>u.key_points||u.key_ideas||[];
-const allQ=x=>x.units.flatMap((u,i)=>(u.core_questions||[]).map(q=>({q,unit:title(u),ui:i})));
+const TYPE_AR={'scenario':'🎬 سيناريو','application':'🛠️ تطبيق','numeric-application':'🧮 تطبيق عددي','application-calc':'🧮 تطبيق حسابي','odd-one-out':'🚫 الغريب','fill-blank':'✏️ أكمل','true-false':'✅ صح ولا غلط','spot-error':'🕵️ اكتشف الخطأ','reverse':'🔄 سؤال عكسي','compare':'⚖️ قارن','exam-mcq':'🎓 اختيار امتحان','definition':'📖 تعريف','why':'🤔 ليه؟','difference':'🔀 الفرق','give-example':'💡 مثال','short-answer':'✍️ إجابة قصيرة','numeric':'🔢 عددي','compute':'🧮 احسب'};
+const extraQ=(x,kind)=>(EXTRA[x.id]?.[kind]||[]).map(e=>{let ch=e.choices||[],ans=String(e.answer);if(e.type==='true-false'&&!ch.length){ch=['صح','غلط'];ans=/^(true|صح|yes)$/i.test(ans.trim())?'صح':/^(false|غلط|no)$/i.test(ans.trim())?'غلط':ans}return{q:{q:e.q,choices:ch,answer:ans,explain_ar:e.explain,type:e.type},unit:title(x.units[e.unit]||{}),ui:e.unit}});
+const allQ=x=>[...x.units.flatMap((u,i)=>(u.core_questions||[]).map(q=>({q,unit:title(u),ui:i}))),...extraQ(x,'bank')];
+const trainQ=x=>extraQ(x,'training');
+const bankUnitCount=(x,i)=>allQ(x).filter(o=>o.ui===i).length;
 const allTrig=x=>[...(x.subject_triggers||[]),...x.units.flatMap(u=>(u.triggers||[]).map(t=>({...t,unit:title(u)})))];
 const trigSee=t=>t.see||t.if_you_see||'',trigRem=t=>t.remember||t.recall||t.recall_ar||'';
 function prepared(){let rows=[[56,['El-Samahy']],[80,['El-Halawany','Kiro']],[90,['Taher','Mazen']],[100,['Yousef','Mohammed','Reem']]];
@@ -147,7 +151,7 @@ localStorage.setItem('onyx_user',user);render()}
 function logout(){localStorage.removeItem('onyx_user');sessionStorage.removeItem('onyx_admin');user=null;isAdmin=false;render()}
 function render(){adminOpen=false;paintChrome();scrollTo(0,0);
 if(!user){app.innerHTML=`<section class="login anim-rise"><div class="anim-floaty" style="font-size:60px">🎓</div><h1 class="grad">أهلًا بيك 👋</h1>
-<p class="dim rel" style="margin-top:8px">كل مواد الكلية في مكان واحد: 73 محاضرة ووحدة بتلخيصاتها، 704 سؤال تفاعلي، 162 سؤال كود 💻، و461 صف «لو شفت افتكر».</p>
+<p class="dim rel" style="margin-top:8px">كل مواد الكلية في مكان واحد: 73 محاضرة ووحدة بتلخيصاتها، 1101 سؤال بنك + 611 سؤال تدريب مختلف، 162 سؤال كود 💻، و461 صف «لو شفت افتكر».</p>
 <form class="glass anim-pop" style="animation-delay:.1s" onsubmit="event.preventDefault();login()"><label>اسمك</label>
 <p class="dim" style="font-size:14px;margin:4px 0 0">أول مرة؟ اكتب اسمك واختار كلمة سر لحسابك الخاص. بعد كده ادخل بنفس الاسم وكلمة السر، وتقدمك هيتحفظ ومحدش يدخل حسابك غيرك.</p>
 <input id="n" placeholder="اكتب اسمك هنا…" oninput="ownerBox.style.display=adminId(this.value)?'block':'none'"><label style="margin-top:16px">كلمة السر 🔐</label>
@@ -162,7 +166,7 @@ if(!user){app.innerHTML=`<section class="login anim-rise"><div class="anim-float
 <div class="chips">${DATA.map((x,i)=>`<span class="chip anim-pop" style="background:${x.soft};color:${x.hue};animation-delay:${.15+i*.06}s">${x.icon} ${x.ar}</span>`).join('')}</div></section>${prepared()}`;return}
 let s=store();
 app.innerHTML=`<section class="anim-rise" style="padding-top:24px"><h1 style="font-size:30px;font-weight:900;margin:0">أهلًا ${esc(user)} 👋 اختار المادة</h1>
-<p class="dim" style="margin-top:4px">7 مواد • 73 محاضرة ووحدة • 704 سؤال تفاعلي • 162 سؤال كود 💻 • 461 صف «لو شفت افتكر» • تقدمك محفوظ باسمك</p>
+<p class="dim" style="margin-top:4px">7 مواد • 73 محاضرة ووحدة • 1101 بنك + 611 تدريب مختلف • 162 سؤال كود 💻 • 461 صف «لو شفت افتكر» • تقدمك محفوظ باسمك</p>
 <button class="searchbar pressable" onclick="showSearch()">🔍 ابحث في أي مكان في المنهج… فصل، سؤال، كلمة مفتاحية</button>
 <div class="grid">${DATA.map((x,i)=>{let done=x.units.filter((u,j)=>s.done[x.id+j]).length,qs=allQ(x),ans=qs.filter((_,j)=>s.ans[x.id+'q'+j]!==undefined),right=ans.filter((o,j)=>s.ans[x.id+'q'+qs.indexOf(o)]).length;
 let doneQ=Object.keys(s.ans).filter(k=>k.startsWith(x.id+'q')).length,rightQ=Object.keys(s.ans).filter(k=>k.startsWith(x.id+'q')&&s.ans[k]).length,pct=qs.length?Math.round(doneQ/qs.length*100):0;
@@ -263,7 +267,7 @@ function codeBlock(code,label){return `<div dir="ltr" style="background:#0d1526;
 function qNorm(q){if(Array.isArray(q.answer))return{opts:q.answer,ans:String(q.explain_ar||''),ex:String(q.options||'')};return{opts:Array.isArray(q.choices)?q.choices:Array.isArray(q.options)?q.options:[],ans:String(q.answer_text||q.answer||''),ex:String(q.explain_ar||'')}}
 function questionCard(x,o,j){let q=o.q,{opts,ans,ex}=qNorm(q);
 return `<article class="glass anim-rise" style="padding:20px;position:relative"><div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
-<span class="badge" style="background:${x.soft};color:${x.hue}">${esc(o.unit)}</span><span class="badge" style="background:var(--surface2)">${opts.length?'🔘 اختيار من متعدد':'✍️ سؤال مفتوح'}</span></div>
+<span class="badge" style="background:${x.soft};color:${x.hue}">${esc(o.unit)}</span><span class="badge" style="background:var(--surface2)">${TYPE_AR[q.type]||(opts.length?'🔘 اختيار من متعدد':'✍️ سؤال مفتوح')}</span></div>
 <p style="margin-top:12px;font-size:18px;font-weight:800" class="rel">${j+1}. ${esc(q.q||q.question)}</p>
 ${opts.length?opts.map(op=>`<button class="opt pressable" onclick="pick(this,'${esc(ans).replace(/'/g,"\\'")}','${x.id}q${j}')"><bdi>${esc(op)}</bdi></button>`).join('')
 :`<button class="pill pressable" style="background:${x.hue};color:#fff" onclick="this.nextElementSibling.style.display='block'">اكشف الإجابة</button>
@@ -287,7 +291,7 @@ if(curTab==='lectures'){body=`<p class="dim" style="font-weight:700">${x.units.l
 <span style="flex:1"><b style="line-height:1.5">${esc(title(u))}</b><br><span class="dim" dir="ltr" style="font-size:14px">${esc(u.title_en||'')}</span>
 <span style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px"><span class="badge" style="background:${x.soft};color:${x.hue};font-size:11px">📝 ملخص</span>
 <span class="badge" style="background:${x.soft};color:${x.hue};font-size:11px">🎯 ${keypts(u).length} نقطة جوهرية</span>
-<span class="badge" style="background:${x.soft};color:${x.hue};font-size:11px">❓ ${(u.core_questions||[]).length} سؤال</span>
+<span class="badge" style="background:${x.soft};color:${x.hue};font-size:11px">❓ ${bankUnitCount(x,i)} سؤال بنك</span>
 ${(u.triggers||[]).length?`<span class="badge" style="background:${x.soft};color:${x.hue};font-size:11px">👀 ${u.triggers.length} افتكار</span>`:''}
 ${s.done[id+i]?'<span class="badge" style="background:var(--goodbg);color:var(--good);font-size:11px">✅ خلصتها</span>':''}</span></span>
 <span style="color:${x.hue};font-weight:900;transform:rotate(${open?180:0}deg);transition:.3s">⌄</span></button>
@@ -296,7 +300,7 @@ ${s.done[id+i]?'<span class="badge" style="background:var(--goodbg);color:var(--
 ${keypts(u)[0]?`<p><b style="color:${x.hue}">⭐ أهم نقطة:</b> ${esc(keypts(u)[0])}</p>`:''}</div>
 <button class="pressable" style="border-radius:16px;padding:12px 16px;font-weight:900;background:${s.done[id+i]?'var(--goodbg)':' '+x.soft};color:${s.done[id+i]?'var(--good)':x.hue}" onclick="toggleDone('${id}',${i})">${s.done[id+i]?'✅ خلصتها — دوس لو لسه':'علّم عليها إنك خلصتها ✓ عشان تظهر في خريطة المسار'}</button>
 <div class="actions"><button class="action pressable" onclick="curTab='summaries';sumMode='full';subject('${id}')"><b>📝 الملخص الكامل</b><br><span class="dim" style="font-size:14px">نقاط وأمثلة المحاضرة</span></button>
-<button class="action pressable" onclick="curTab='bank';bankFilter='${i}';bankShow=20;subject('${id}')"><b>❓ أسئلة المحاضرة</b><br><span class="dim" style="font-size:14px">${(u.core_questions||[]).length} سؤال من صلبها</span></button>
+<button class="action pressable" onclick="curTab='bank';bankFilter='${i}';bankShow=20;subject('${id}')"><b>❓ أسئلة المحاضرة</b><br><span class="dim" style="font-size:14px">${bankUnitCount(x,i)} سؤال بنك من صلبها</span></button>
 <button class="action pressable" onclick="curTab='training';subject('${id}')"><b>🏋️ تدريب تفاعلي</b><br><span class="dim" style="font-size:14px">استرجاع ومطابقة</span></button>
 ${code?`<button class="action dark pressable" onclick="curTab='code';subject('${id}')"><b>💻 أسئلة أكواد</b><br><span style="color:#a7b4cc;font-size:14px">Output وتعديل وكتابة</span></button>`:''}</div>
 </div></div></div></article>`}).join('')}</div>`}
@@ -316,8 +320,7 @@ ${(u.triggers||[]).length?`<div class="tile" style="margin-top:12px"><b>👀 ل�
 else if(sumMode==='exam')body+=`<article style="background:#14102e;color:#f2f4fb;border-radius:18px;padding:20px;text-align:center"><div style="font-size:30px">🌙</div><b>ليلة الامتحان — ${x.ar}</b><p style="color:#a3acc4">الزبدة بس، للمراجعة الأخيرة</p></article>`+
 x.units.map(u=>`<article class="glass" style="padding:16px;border-inline-start:5px solid ${x.hue}"><b>${esc(title(u))}</b>${list(keypts(u).slice(0,4))}</article>`).join('');
 else if(sumMode==='qa')body+=x.units.map(u=>`<article class="glass" style="padding:20px"><h3 style="font-weight:900;margin-top:0">${esc(title(u))}</h3>
-${(u.core_questions||[]).map(q=>`<div class="tile" style="margin-top:8px;padding:14px"><b>${esc(q.q||q.question)}</b><br><button class="pill pressable" style="background:${x.hue};color:#fff;margin-top:8px" onclick="this.nextElementSibling.style.display='block'">اكشف</button>
-<div style="display:none;margin-top:8px;padding:10px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${esc(qNorm(q).ans)}</div></div>`).join('')||'<p class="dim">لا أسئلة</p>'}</article>`).join('');
+${(u.triggers||[]).map(t=>`<div class="tile" style="margin-top:8px;padding:14px"><b>👀 لو شفت «${esc(trigSee(t))}» — تفتكر إيه؟</b><br><button class="pill pressable" style="background:${x.hue};color:#fff;margin-top:8px" onclick="this.nextElementSibling.style.display='block'">اكشف</button><div style="display:none;margin-top:8px;padding:10px;border-radius:12px;background:var(--goodbg);color:var(--good)">💡 ${esc(trigRem(t))}</div></div>`).join('')||keypts(u).slice(0,4).map(k=>`<div class="tile" style="margin-top:8px;padding:14px"><b>⭐ إيه أهم ما يميز المحاضرة دي؟</b><br><button class="pill pressable" style="background:${x.hue};color:#fff;margin-top:8px" onclick="this.nextElementSibling.style.display='block'">اكشف</button><div style="display:none;margin-top:8px;padding:10px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${esc(k)}</div></div>`).join('')}</article>`).join('');
 else body+=x.units.map((u,i)=>`<article class="glass" style="padding:20px"><div style="max-width:448px;margin:auto;text-align:center;border-radius:999px;padding:10px 20px;background:${x.hue};color:#fff;font-weight:900">${esc(title(u))}</div>
 <div style="display:grid;gap:8px;margin-top:16px" class="mindgrid">${keypts(u).map((k,j)=>`<div class="anim-pop" style="border-radius:16px;padding:12px;font-size:14px;background:${j%2?'var(--surface2)':x.soft};animation-delay:${j*.05}s">🌿 ${esc(k)}</div>`).join('')}</div></article>`).join('');
 body+='</div>'}
@@ -344,25 +347,25 @@ ${id==='is'?`<article class="card"><h3 style="font-weight:900">CBIS وهرم ا�
 <tr><td>استراتيجي</td><td>ESS</td><td>قرارات الإدارة العليا</td></tr><tr><td>تكامل</td><td>ERP / CRM / SCM</td><td>موارد / عملاء / توريد</td></tr></table></div></article>`:''}
 ${id==='physics'?`<article class="card"><h3 style="font-weight:900">دوائر وقوانين</h3><div class="tblwrap"><table><tr><th></th><th>توالي Series</th><th>توازي Parallel</th></tr>
 <tr><td>التيار</td><td>ثابت</td><td>بيتقسم</td></tr><tr><td>الجهد</td><td>بيتقسم</td><td>ثابت</td></tr><tr><td>المقاومة الكلية</td><td>R=R1+R2</td><td>1/R=1/R1+1/R2</td></tr></table></div><p>مثلث أوم: <bdi>V = I × R</bdi></p></article>`:''}</div>`}
-else if(curTab==='training'){let modes=[['challenge','🎯 تحدي الاختيارات'],['tf','✅ صح ولا غلط'],['match','🔗 وصّل'],['recall','🙈 افتكر بنفسك']];
-body=`<div style="border-radius:18px;padding:16px;background:${x.soft}"><b style="color:${x.hue}">🏋️ تدريبات ${x.ar}</b><p class="dim">أسئلة بصياغة مختلفة عن بنك الأسئلة.</p>
+else if(curTab==='training'){let tq=trainQ(x),groups=[['all','🌈 الكل',null],['scenario','🎬 سيناريو وتطبيق',['scenario','application','numeric-application','application-calc']],['fill','✏️ أكمل والغريب',['fill-blank','odd-one-out']],['tf','🕵️ صح/غلط واكتشف الخطأ',['true-false','spot-error']],['reverse','🔄 عكسي وقارن',['reverse','compare']],['match','🔗 وصّل',null],['recall','🙈 افتكر بنفسك',null]];
+let grp=groups.find(g=>g[0]===trainMode)||groups[0],filtered=grp[2]?tq.filter(o=>grp[2].includes(o.q.type)):tq;
+body=`<div style="border-radius:18px;padding:16px;background:${x.soft}"><b style="color:${x.hue}">🏋️ تدريبات ${x.ar} — ${tq.length} سؤال تدريب</b><p class="dim">أسئلة تدريب مختلفة تمامًا عن بنك الأسئلة في الصياغة والنوع: سيناريو، أكمل، الغريب، اكتشف الخطأ، عكسي، قارن وتطبيق.</p>
 ${code?`<button class="pressable" style="width:100%;background:#0d1526;color:#fff;border-radius:16px;padding:12px;font-weight:900" onclick="curTab='code';subject('${id}')">💻 أسئلة أكواد: Output وتعديل وكتابة وتصليح</button>`:''}</div>
-<div class="modes" style="margin-top:12px">${modes.map(([k,n])=>`<button class="mode pressable ${trainMode===k?'on':''}" style="${trainMode===k?'background:'+x.hue:''}" onclick="trainMode='${k}';subject('${id}')"><b>${n}</b></button>`).join('')}</div>
+<div class="modes" style="margin-top:12px">${groups.map(([k,n])=>`<button class="mode pressable ${trainMode===k?'on':''}" style="${trainMode===k?'background:'+x.hue:''}" onclick="trainMode='${k}';trainShow=20;subject('${id}')"><b>${n}</b></button>`).join('')}</div>
 <div class="list" style="margin-top:16px">`;
-if(trainMode==='challenge')body+=qs.slice(0,20).map((o,j)=>questionCard(x,o,j)).join('');
-else if(trainMode==='tf')body+=allTrig(x).slice(0,30).map(t=>`<article class="glass" style="padding:20px;position:relative"><b>صح ولا غلط؟</b><p>لو شفت «${esc(trigSee(t))}» يبقى افتكر «${esc(trigRem(t))}»</p>
-<button class="opt pressable" onclick="pick(this,'صح','')">صح</button><button class="opt pressable" onclick="pick(this,'صح','')">غلط</button><div class="ex" style="display:none;margin-top:12px;padding:12px;border-radius:12px"></div></article>`).join('');
-else if(trainMode==='match'){let t=allTrig(x).slice(0,8);body+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="list">${t.map((v,i)=>`<button class="card pressable matchL" data-i="${i}" onclick="matchPick(this)"><b>👀 ${esc(trigSee(v))}</b></button>`).join('')}</div>
+if(trainMode==='match'){let t=allTrig(x).slice(0,8);body+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="list">${t.map((v,i)=>`<button class="card pressable matchL" data-i="${i}" onclick="matchPick(this)"><b>👀 ${esc(trigSee(v))}</b></button>`).join('')}</div>
 <div class="list">${[...t].reverse().map((v,i)=>`<button class="tile pressable matchR" data-i="${t.length-1-i}" onclick="matchPick(this)"><b>💡 ${esc(trigRem(v))}</b></button>`).join('')}</div></div><div id="matchmsg"></div>`}
-else body+=x.units.flatMap(u=>keypts(u).slice(0,3).map(k=>({u,k}))).slice(0,24).map(o=>`<article class="glass" style="padding:20px"><b>استرجع: أهم فكرة في ${esc(title(o.u))}؟</b><br>
+else if(trainMode==='recall')body+=x.units.flatMap(u=>keypts(u).slice(0,3).map(k=>({u,k}))).slice(0,24).map(o=>`<article class="glass" style="padding:20px"><b>استرجع: أهم فكرة في ${esc(title(o.u))}؟</b><br>
 <button class="pill pressable" style="margin-top:8px" onclick="this.nextElementSibling.style.display='block'">اكشف 🙈</button>
 <p style="display:none;padding:12px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${esc(o.k)}</p></article>`).join('');
+else{body+=`<p class="dim">بيعرض ${Math.min(trainShow,filtered.length)} من ${filtered.length} سؤال تدريب</p>`+filtered.slice(0,trainShow).map((o,j)=>questionCard(x,o,10000+tq.indexOf(o))).join('');
+if(trainShow<filtered.length)body+=`<button class="pressable" style="width:100%;margin-top:16px;background:${x.hue};color:#fff;border-radius:16px;padding:14px;font-weight:900" onclick="trainShow+=20;subject('${id}')">عرض 20 تدريب كمان ⬇️</button>`}
 body+='</div>'}
 else if(curTab==='bank'){let filtered=bankFilter==='all'?qs:qs.filter(o=>o.ui==bankFilter);
 body=`<div style="border-radius:18px;padding:20px;text-align:center;background:${x.soft}"><b style="font-size:30px;font-weight:900;color:${x.hue}">${qs.length} سؤال جوهري</b></div>
 ${code?`<button class="pressable" style="width:100%;margin-top:12px;background:#0d1526;color:#fff;border-radius:16px;padding:12px;font-weight:900" onclick="curTab='code';subject('${id}')">💻 ${code} سؤال كود: Output وتعديل وكتابة وتصليح — اللي الدكتورة بتحبه 🎯</button>`:''}
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px"><button class="pill pressable ${bankFilter==='all'?'on':''}" style="${bankFilter==='all'?'background:'+x.hue:''}" onclick="bankFilter='all';bankShow=20;subject('${id}')">الكل (${qs.length})</button>
-${x.units.map((u,i)=>`<button class="pill pressable ${bankFilter==i?'on':''}" style="${bankFilter==i?'background:'+x.hue:''}" onclick="bankFilter='${i}';bankShow=20;subject('${id}')">${esc(title(u))} (${(u.core_questions||[]).length})</button>`).join('')}</div>
+${x.units.map((u,i)=>`<button class="pill pressable ${bankFilter==i?'on':''}" style="${bankFilter==i?'background:'+x.hue:''}" onclick="bankFilter='${i}';bankShow=20;subject('${id}')">${esc(title(u))} (${bankUnitCount(x,i)})</button>`).join('')}</div>
 <p class="dim">بيعرض ${Math.min(bankShow,filtered.length)} من ${filtered.length}</p>
 <div class="list">${filtered.slice(0,bankShow).map(o=>questionCard(x,o,qs.indexOf(o))).join('')}</div>
 ${bankShow<filtered.length?`<button class="pressable" style="width:100%;margin-top:16px;background:${x.hue};color:#fff;border-radius:16px;padding:14px;font-weight:900" onclick="bankShow+=20;subject('${id}')">عرض 20 سؤال كمان ⬇️</button>`:''}`}
@@ -381,12 +384,12 @@ ${filtered.map(v=>`<tr><td><b>${esc(trigSee(v))}</b>${v.unit?`<br><span style="f
 else if(curTab==='book'){body=`<article class="card"><h3 style="font-weight:900;margin-top:0">📖 الكتاب مبسط — ${x.ar}</h3><div class="list">
 ${x.units.map((u,i)=>`<button class="tile pressable" style="display:flex;gap:12px;align-items:center;text-align:start;padding:12px" onclick="curTab='lectures';openUnit=${i};subject('${id}')">
 <span class="numchip" style="height:36px;min-width:36px;background:${x.soft};color:${x.hue}">${i+1}</span>
-<span style="flex:1"><b>${esc(title(u))}</b><br><span class="dim" style="font-size:14px">${keypts(u).length} نقطة • ${(u.core_questions||[]).length} سؤال</span></span><span style="color:${x.hue}">←</span></button>`).join('')}</div></article>
+<span style="flex:1"><b>${esc(title(u))}</b><br><span class="dim" style="font-size:14px">${keypts(u).length} نقطة • ${bankUnitCount(x,i)} سؤال بنك</span></span><span style="color:${x.hue}">←</span></button>`).join('')}</div></article>
 ${x.extra&&Object.keys(x.extra).length?`<article class="card" style="margin-top:16px"><h3 style="font-weight:900">📚 بيانات إضافية كاملة من الكتاب والمصادر</h3><pre style="direction:rtl;text-align:right;background:var(--surface2);color:var(--text);font-family:Tajawal">${esc(JSON.stringify(x.extra,null,2))}</pre></article>`:''}`}
 app.innerHTML=`<section class="anim-rise" style="padding-top:20px"><button class="pressable" style="font-weight:800;color:${x.hue}" onclick="render()">→ كل المواد</button>
 <div class="hero" style="background:${x.soft}"><span class="heroicon anim-floaty">${x.icon}</span>
 <div style="flex:1;min-width:220px"><h1 style="margin:0;font-size:24px;font-weight:900;color:${x.hue}">${x.ar}</h1>
-<p class="dim" style="margin:4px 0;font-size:14px;font-weight:700">${x.exam} • ${x.units.length} محاضرة/وحدة • ${qs.length} سؤال • ${allTrig(x).length} صف افتكار</p></div>
+<p class="dim" style="margin:4px 0;font-size:14px;font-weight:700">${x.exam} • ${x.units.length} محاضرة/وحدة • ${qs.length} سؤال بنك • ${trainQ(x).length} تدريب مختلف • ${allTrig(x).length} صف افتكار</p></div>
 <div style="width:100%;display:flex;flex-wrap:wrap;gap:8px"><button class="pill pressable anim-pop" style="color:${x.hue}" onclick="curTab='map';subject('${id}')">🗺️ خلصت ${done} من ${x.units.length} محاضرة — افتح خريطة المسار</button>
 ${code?`<button class="pill pressable" style="background:#0d1526;color:#fff" onclick="curTab='code';subject('${id}')">💻 ${code} سؤال كود: Output وتعديل وكتابة وتصليح — اللي الدكتورة بتحبه 🎯</button>`:''}
 ${doneQ?`<span class="pill">نتيجتك في البنك: ${rightQ}/${doneQ} ⭐</span>`:''}</div></div>

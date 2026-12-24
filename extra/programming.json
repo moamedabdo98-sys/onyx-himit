@@ -1,0 +1,1576 @@
+{
+  "training": [
+    {
+      "unit": 0,
+      "type": "scenario",
+      "q": "طالب وصف عمل كوب عصير: يأخذ البرتقال والسكر، يعصر ويخلط، ثم يقدم العصير. ما مرحلة «يعصر ويخلط»؟",
+      "choices": [
+        "Input",
+        "Process",
+        "Output",
+        "Decision"
+      ],
+      "answer": "Process",
+      "explain": "العصر والخلط معالجة للمدخلات قبل النتيجة."
+    },
+    {
+      "unit": 0,
+      "type": "odd-one-out",
+      "q": "أي شكل لا ينتمي إلى رموز الـ Flowchart الأساسية في المحاضرة؟",
+      "choices": [
+        "Oval",
+        "Rectangle",
+        "Diamond",
+        "Circle"
+      ],
+      "answer": "Circle",
+      "explain": "الدائرة ليست من الرموز الأساسية المذكورة."
+    },
+    {
+      "unit": 0,
+      "type": "fill-blank",
+      "q": "___ هو رسم يوضح خطوات الحل بالرموز والأسهم قبل كتابة الكود.",
+      "choices": [
+        "Flowchart",
+        "Compiler",
+        "Variable",
+        "Loop"
+      ],
+      "answer": "Flowchart",
+      "explain": "الـ Flowchart تمثيل رسومي للخوارزمية."
+    },
+    {
+      "unit": 0,
+      "type": "true-false",
+      "q": "الـ Pseudocode مسودة منظمة للمنطق وليس لغة برمجة تُنفَّذ مباشرة.",
+      "choices": [
+        "صح",
+        "غلط"
+      ],
+      "answer": "صح",
+      "explain": "هو تصميم قبل الكود يركز على المنطق لا syntax."
+    },
+    {
+      "unit": 0,
+      "type": "spot-error",
+      "q": "خوارزمية تقول: «كرر الخطوة نفسها بلا توقف أبدًا». ما العيب الأساسي؟",
+      "choices": [
+        "ليست Finite",
+        "فيها Input",
+        "مكتوبة بخطوات",
+        "لها Output"
+      ],
+      "answer": "ليست Finite",
+      "explain": "الخوارزمية الجيدة تنتهي بعد عدد محدود من الخطوات."
+    },
+    {
+      "unit": 0,
+      "type": "reverse",
+      "q": "الإجابة هي Selection. أي سؤال يناسبها؟",
+      "choices": [
+        "ما تركيب الاختيار بين بديلين حسب شرط؟",
+        "ما تركيب تنفيذ الخطوات بالترتيب؟",
+        "ما تركيب إعادة خطوة مرات كثيرة؟",
+        "ما اسم أول سطر في البرنامج؟"
+      ],
+      "answer": "ما تركيب الاختيار بين بديلين حسب شرط؟",
+      "explain": "Selection يعني اختيار مسار بناء على شرط."
+    },
+    {
+      "unit": 0,
+      "type": "compare",
+      "q": "ما الفرق الأدق بين Machine Language ولغة High-Level؟",
+      "choices": [
+        "الأولى أصفار وواحدات، والثانية كلمات قريبة من الإنجليزية",
+        "الأولى للويب فقط، والثانية للألعاب فقط",
+        "الأولى أحدث، والثانية أقدم دائمًا",
+        "لا يوجد فرق بينهما"
+      ],
+      "answer": "الأولى أصفار وواحدات، والثانية كلمات قريبة من الإنجليزية",
+      "explain": "لغة الآلة ثنائية، والعالية أسهل على الإنسان."
+    },
+    {
+      "unit": 0,
+      "type": "application",
+      "q": "رتب خطة حل مسألة جديدة ترتيبًا سليمًا من البداية للنهاية.",
+      "choices": [
+        "Algorithm ثم Flowchart/Pseudocode ثم Code",
+        "Code ثم Algorithm ثم Output فقط",
+        "Output ثم Code ثم Input",
+        "Flowchart ثم حذف الخوارزمية ثم Code"
+      ],
+      "answer": "Algorithm ثم Flowchart/Pseudocode ثم Code",
+      "explain": "نفكر في الحل ونصممه قبل ترجمته لكود."
+    },
+    {
+      "unit": 1,
+      "type": "scenario",
+      "q": "محاسب يحتاج تخزين راتب فيه كسور وبدقة مالية عالية جدًا. ما النوع الأنسب؟",
+      "choices": [
+        "byte",
+        "decimal",
+        "char",
+        "bool"
+      ],
+      "answer": "decimal",
+      "explain": "decimal الأعلى دقة ومناسب للمال والتمويل."
+    },
+    {
+      "unit": 1,
+      "type": "odd-one-out",
+      "q": "أي نوع لا يخزن أعدادًا صحيحة؟",
+      "choices": [
+        "byte",
+        "int",
+        "long",
+        "char"
+      ],
+      "answer": "char",
+      "explain": "char يخزن رمزًا واحدًا لا عددًا صحيحًا."
+    },
+    {
+      "unit": 1,
+      "type": "fill-blank",
+      "q": "قيمة حرف واحد مثل 'A' توضع بين ___ في C#.",
+      "choices": [
+        "علامتي تنصيص مفردتين",
+        "علامتي تنصيص مزدوجتين",
+        "قوسين مربعين",
+        "علامتي %"
+      ],
+      "answer": "علامتي تنصيص مفردتين",
+      "explain": "char يستخدم ' ' بينما string يستخدم \" \"."
+    },
+    {
+      "unit": 1,
+      "type": "true-false",
+      "q": "متغير bool يمكن أن يحمل القيمة 2 بجانب true وfalse.",
+      "choices": [
+        "صح",
+        "غلط"
+      ],
+      "answer": "غلط",
+      "explain": "bool له قيمتان فقط: true أو false."
+    },
+    {
+      "unit": 1,
+      "type": "spot-error",
+      "q": "أين الخطأ في: int score = \"90\"; ؟",
+      "choices": [
+        "النص لا يُسند مباشرة لمتغير int",
+        "اسم score ممنوع",
+        "الفاصلة المنقوطة زائدة",
+        "int لا يخزن 90"
+      ],
+      "answer": "النص لا يُسند مباشرة لمتغير int",
+      "explain": "\"90\" نص وليست عددًا صحيحًا."
+    },
+    {
+      "unit": 1,
+      "type": "reverse",
+      "q": "الإجابة هي long. أي وصف يقود إليها؟",
+      "choices": [
+        "عدد صحيح كبير جدًا بحجم 8 bytes",
+        "عدد من 0 إلى 255 فقط",
+        "حرف واحد بحجم 2 bytes",
+        "قيمة منطقية واحدة"
+      ],
+      "answer": "عدد صحيح كبير جدًا بحجم 8 bytes",
+      "explain": "long للأعداد الصحيحة الكبيرة جدًا."
+    },
+    {
+      "unit": 1,
+      "type": "compare",
+      "q": "قارن float وdouble من حيث الحجم والدقة.",
+      "choices": [
+        "double أكبر حجمًا وأعلى دقة من float",
+        "float أكبر حجمًا وأعلى دقة من double",
+        "كلاهما 16 bytes",
+        "كلاهما يخزن نصوصًا"
+      ],
+      "answer": "double أكبر حجمًا وأعلى دقة من float",
+      "explain": "float حجمه 4 وdouble حجمه 8 bytes."
+    },
+    {
+      "unit": 1,
+      "type": "application",
+      "q": "لتمثيل «هل الطالب ناجح؟» بنعم أو لا داخل برنامج، اختر النوع المناسب.",
+      "choices": [
+        "bool",
+        "string",
+        "decimal",
+        "long"
+      ],
+      "answer": "bool",
+      "explain": "السؤال له إجابتان منطقيتان فقط."
+    },
+    {
+      "unit": 2,
+      "type": "scenario",
+      "q": "درجة طالب بدأت 50 ثم تحسنت إلى 75 قبل الطباعة. ماذا يطبع البرنامج بعد إعادة الإسناد؟",
+      "choices": [
+        "50",
+        "75",
+        "125",
+        "خطأ دائمًا"
+      ],
+      "answer": "75",
+      "explain": "القيمة الجديدة تحل محل القديمة في المتغير."
+    },
+    {
+      "unit": 2,
+      "type": "odd-one-out",
+      "q": "أي اسم متغير غير صالح؟",
+      "choices": [
+        "studentAge",
+        "_total",
+        "firstName",
+        "my age"
+      ],
+      "answer": "my age",
+      "explain": "المسافات ممنوعة في أسماء المتغيرات."
+    },
+    {
+      "unit": 2,
+      "type": "fill-blank",
+      "q": "لجعل قيمة لا تتغير أثناء التشغيل نكتب قبل نوعها كلمة ___.",
+      "choices": [
+        "const",
+        "static void",
+        "return",
+        "foreach"
+      ],
+      "answer": "const",
+      "explain": "const يجعل القيمة ثابتة للقراءة فقط."
+    },
+    {
+      "unit": 2,
+      "type": "true-false",
+      "q": "الاسمان Name وname مختلفان في C# لحساسيتها لحالة الأحرف.",
+      "choices": [
+        "صح",
+        "غلط"
+      ],
+      "answer": "صح",
+      "explain": "اختلاف حالة حرف واحد يجعلهما اسمين مختلفين."
+    },
+    {
+      "unit": 2,
+      "type": "spot-error",
+      "q": "ما الخطأ في: const int DaysInWeek = 7; DaysInWeek = 8; ؟",
+      "choices": [
+        "محاولة تغيير ثابت",
+        "الرقم 7 كبير",
+        "اسم الثابت طويل",
+        "نوع int غير صالح"
+      ],
+      "answer": "محاولة تغيير ثابت",
+      "explain": "الثابت لا يقبل إعادة الإسناد بعد تعريفه."
+    },
+    {
+      "unit": 2,
+      "type": "reverse",
+      "q": "الإجابة هي camelCase. أي مثال يمثلها؟",
+      "choices": [
+        "totalMarks",
+        "TotalMarks",
+        "total_marks_all",
+        "TOTALMARKS"
+      ],
+      "answer": "totalMarks",
+      "explain": "أول كلمة صغيرة وبداية التالية كبيرة."
+    },
+    {
+      "unit": 2,
+      "type": "compare",
+      "q": "ما الفرق بين إعلان متغير فقط وإعلانه مع تهيئته؟",
+      "choices": [
+        "الأول يحجز مكانًا، والثاني يحجز ويضع قيمة ابتدائية",
+        "الأول يطبع، والثاني يقرأ فقط",
+        "لا فرق بينهما",
+        "الثاني يمنع تغيير القيمة"
+      ],
+      "answer": "الأول يحجز مكانًا، والثاني يحجز ويضع قيمة ابتدائية",
+      "explain": "التهيئة تضيف قيمة أولى عند الإعلان."
+    },
+    {
+      "unit": 2,
+      "type": "application",
+      "q": "تريد قراءة عمر المستخدم كعدد صحيح من لوحة المفاتيح. أي سطر مناسب؟",
+      "choices": [
+        "int age = Convert.ToInt32(Console.ReadLine());",
+        "int age = Console.ReadLine();",
+        "string age = Convert.ToInt32(Console.ReadLine());",
+        "Console.WriteLine(age); فقط"
+      ],
+      "answer": "int age = Convert.ToInt32(Console.ReadLine());",
+      "explain": "ReadLine ترجع نصًا فيحتاج تحويلًا لعدد."
+    },
+    {
+      "unit": 3,
+      "type": "scenario",
+      "q": "عندك 17 قطعة تريد توزيعها بالتساوي على 5 أشخاص، وكم قطعة تتبقى؟ أي عملية تعطي الباقي؟",
+      "choices": [
+        "17 / 5",
+        "17 % 5",
+        "17 * 5",
+        "17 - 5"
+      ],
+      "answer": "17 % 5",
+      "explain": "% تعطي باقي القسمة وهو 2."
+    },
+    {
+      "unit": 3,
+      "type": "odd-one-out",
+      "q": "أي عامل ليس من عوامل المقارنة؟",
+      "choices": [
+        "==",
+        "!=",
+        ">=",
+        "+="
+      ],
+      "answer": "+=",
+      "explain": "+= عامل إسناد مركب وليس مقارنة."
+    },
+    {
+      "unit": 3,
+      "type": "fill-blank",
+      "q": "ناتج 10 - 4 / 2 هو ___ بسبب أولوية القسمة.",
+      "choices": [
+        "3",
+        "8",
+        "6",
+        "2"
+      ],
+      "answer": "8",
+      "explain": "القسمة أولًا: 4/2=2 ثم 10-2=8."
+    },
+    {
+      "unit": 3,
+      "type": "true-false",
+      "q": "التعبير (5 > 3) && (2 > 4) نتيجته true.",
+      "choices": [
+        "صح",
+        "غلط"
+      ],
+      "answer": "غلط",
+      "explain": "&& تحتاج الشرطين صحيحين معًا."
+    },
+    {
+      "unit": 3,
+      "type": "spot-error",
+      "q": "طالب كتب if (x = 5) قاصدًا فحص تساوي x مع 5. ما الصواب؟",
+      "choices": [
+        "if (x == 5)",
+        "if (x += 5)",
+        "if (x = = 5)",
+        "if (5 = x) دائمًا"
+      ],
+      "answer": "if (x == 5)",
+      "explain": "== للمقارنة و= للإسناد."
+    },
+    {
+      "unit": 3,
+      "type": "reverse",
+      "q": "الإجابة هي Explicit casting. أي مثال يمثلها؟",
+      "choices": [
+        "int i = (int)5.8;",
+        "long x = 5;",
+        "double d = 5;",
+        "string s = \"5\";"
+      ],
+      "answer": "int i = (int)5.8;",
+      "explain": "التحويل الصريح يكتب النوع بين قوسين وقد يفقد الكسر."
+    },
+    {
+      "unit": 3,
+      "type": "compare",
+      "q": "قارن x++ و++x عند استخدامهما داخل تعبير.",
+      "choices": [
+        "x++ تستخدم ثم تزود، و++x تزود ثم تستخدم",
+        "كلاهما يزود قبل الاستخدام دائمًا",
+        "x++ تنقص و++x تزود",
+        "لا فرق إطلاقًا"
+      ],
+      "answer": "x++ تستخدم ثم تزود، و++x تزود ثم تستخدم",
+      "explain": "موضع ++ يحدد توقيت الزيادة."
+    },
+    {
+      "unit": 3,
+      "type": "application",
+      "q": "int n = 20; n -= 4; n /= 2; ما قيمة n النهائية؟",
+      "choices": [
+        "8",
+        "12",
+        "16",
+        "10"
+      ],
+      "answer": "8",
+      "explain": "20-4=16 ثم 16/2=8."
+    },
+    {
+      "unit": 4,
+      "type": "scenario",
+      "q": "بوابة تفتح فقط إذا كان مع الزائر بطاقة وعمره 18 أو أكثر. أي شرط يجمع المطلوبين؟",
+      "choices": [
+        "hasCard && age >= 18",
+        "hasCard || age >= 18",
+        "!hasCard && age < 18",
+        "age == 18 فقط"
+      ],
+      "answer": "hasCard && age >= 18",
+      "explain": "لابد من تحقق الشرطين معًا."
+    },
+    {
+      "unit": 4,
+      "type": "odd-one-out",
+      "q": "أي تعبير لا ينتج قيمة Boolean؟",
+      "choices": [
+        "age >= 18",
+        "name == \"Ali\"",
+        "x + 5",
+        "isReady"
+      ],
+      "answer": "x + 5",
+      "explain": "الجمع ينتج عددًا لا true/false."
+    },
+    {
+      "unit": 4,
+      "type": "fill-blank",
+      "q": "في if-else، كتلة ___ تنفذ عندما يكون الشرط false.",
+      "choices": [
+        "else",
+        "while",
+        "case",
+        "return"
+      ],
+      "answer": "else",
+      "explain": "else هي المسار البديل عند عدم تحقق الشرط."
+    },
+    {
+      "unit": 4,
+      "type": "true-false",
+      "q": "إذا كان أول شرط في && خاطئًا، فقد لا يُفحص الشرط الثاني بسبب short-circuit.",
+      "choices": [
+        "صح",
+        "غلط"
+      ],
+      "answer": "صح",
+      "explain": "النتيجة محسومة false فلا حاجة لفحص الثاني."
+    },
+    {
+      "unit": 4,
+      "type": "spot-error",
+      "q": "int x = 1; if (x > 5) Console.WriteLine(\"A\"); Console.WriteLine(\"B\"); لماذا تُطبع B؟",
+      "choices": [
+        "لأنها خارج جسم if بلا أقواس تجمعها",
+        "لأن x أكبر من 5",
+        "لأن B داخل else",
+        "لأن الشرط true"
+      ],
+      "answer": "لأنها خارج جسم if بلا أقواس تجمعها",
+      "explain": "بدون أقواس جملة واحدة فقط شرطية."
+    },
+    {
+      "unit": 4,
+      "type": "reverse",
+      "q": "الإجابة هي Nested if. أي وصف يناسبها؟",
+      "choices": [
+        "if داخل كتلة if أخرى",
+        "if بلا شرط",
+        "حلقة داخل حلقة",
+        "switch داخل method"
+      ],
+      "answer": "if داخل كتلة if أخرى",
+      "explain": "التعشيش يعني شرطًا داخل شرط."
+    },
+    {
+      "unit": 4,
+      "type": "compare",
+      "q": "قارن if وحدها مع if-else.",
+      "choices": [
+        "if-else توفر مسارًا بديلًا عند false، وif وحدها قد لا تنفذ شيئًا",
+        "if وحدها تنفذ كتلتين دائمًا",
+        "if-else لا تحتاج شرطًا",
+        "لا فرق بينهما"
+      ],
+      "answer": "if-else توفر مسارًا بديلًا عند false، وif وحدها قد لا تنفذ شيئًا",
+      "explain": "else تضيف طريقًا ثانيًا للقرار."
+    },
+    {
+      "unit": 4,
+      "type": "application",
+      "q": "int mark = 45; if (mark >= 50) WriteLine(\"Pass\"); else WriteLine(\"Try again\"); ما الناتج؟",
+      "choices": [
+        "Pass",
+        "Try again",
+        "Pass ثم Try again",
+        "لا شيء"
+      ],
+      "answer": "Try again",
+      "explain": "الشرط خاطئ لأن 45 أقل من 50."
+    },
+    {
+      "unit": 5,
+      "type": "scenario",
+      "q": "تقدير طالب حسب درجته: ممتاز أو جيد جدًا أو جيد أو راسب، ولا يأخذ إلا تقديرًا واحدًا. الأنسب؟",
+      "choices": [
+        "if-else if-else chain",
+        "أربع جمل if مستقلة دائمًا",
+        "while بلا شرط",
+        "foreach"
+      ],
+      "answer": "if-else if-else chain",
+      "explain": "السلسلة تنفذ أول كتلة صحيحة فقط."
+    },
+    {
+      "unit": 5,
+      "type": "odd-one-out",
+      "q": "أي نوع لا يصلح selector في switch حسب المحاضرة؟",
+      "choices": [
+        "int",
+        "char",
+        "string",
+        "double"
+      ],
+      "answer": "double",
+      "explain": "الكسور العشرية غير صالحة للـ switch هنا."
+    },
+    {
+      "unit": 5,
+      "type": "fill-blank",
+      "q": "في switch، كلمة ___ تنهي كتلة case وتمنع الانتقال للتالية.",
+      "choices": [
+        "break",
+        "continue",
+        "return true",
+        "else"
+      ],
+      "answer": "break",
+      "explain": "break تخرج من switch بعد تنفيذ case."
+    },
+    {
+      "unit": 5,
+      "type": "true-false",
+      "q": "في سلسلة else if يمكن تنفيذ كل الكتل الصحيحة في المرة نفسها.",
+      "choices": [
+        "صح",
+        "غلط"
+      ],
+      "answer": "غلط",
+      "explain": "تنفذ كتلة واحدة فقط هي أول شرط صحيح."
+    },
+    {
+      "unit": 5,
+      "type": "spot-error",
+      "q": "switch فيه case 1 مرتين بالقيمة نفسها. ما المشكلة؟",
+      "choices": [
+        "قيم case يجب أن تكون فريدة",
+        "switch لا يقبل أرقامًا",
+        "break ممنوعة",
+        "default إجبارية في الأول"
+      ],
+      "answer": "قيم case يجب أن تكون فريدة",
+      "explain": "تكرار قيمة case غير مسموح."
+    },
+    {
+      "unit": 5,
+      "type": "reverse",
+      "q": "الإجابة هي default. أي دور تقوم به؟",
+      "choices": [
+        "تنفذ عند عدم مطابقة أي case",
+        "تنفذ دائمًا أولًا",
+        "توقف البرنامج كله",
+        "تكرر case"
+      ],
+      "answer": "تنفذ عند عدم مطابقة أي case",
+      "explain": "default تشبه else الأخيرة."
+    },
+    {
+      "unit": 5,
+      "type": "compare",
+      "q": "قارن sequential if مع else if من حيث عدد الكتل المنفذة.",
+      "choices": [
+        "المستقلة قد تنفذ عدة كتل، والسلسلة تنفذ واحدة",
+        "السلسلة تنفذ الكل، والمستقلة واحدة",
+        "كلاهما واحدة دائمًا",
+        "كلاهما لا ينفذ شيئًا"
+      ],
+      "answer": "المستقلة قد تنفذ عدة كتل، والسلسلة تنفذ واحدة",
+      "explain": "الاستقلال يعني فحص كل شرط على حدة."
+    },
+    {
+      "unit": 5,
+      "type": "application",
+      "q": "char grade = 'B'; switch(grade){case 'A': WriteLine(\"Excellent\"); break; case 'B': WriteLine(\"Good\"); break; default: WriteLine(\"Other\"); break;} ما الناتج؟",
+      "choices": [
+        "Excellent",
+        "Good",
+        "Other",
+        "Good ثم Other"
+      ],
+      "answer": "Good",
+      "explain": "يطابق case 'B' ثم break يوقف."
+    },
+    {
+      "unit": 6,
+      "type": "scenario",
+      "q": "برنامج يطلب كلمة السر ويعيد الطلب حتى يدخلها المستخدم صحيحة، وعدد المحاولات غير معروف. الأنسب؟",
+      "choices": [
+        "while",
+        "for بعدد ثابت فقط",
+        "switch",
+        "if مرة واحدة"
+      ],
+      "answer": "while",
+      "explain": "while مناسبة عندما يعتمد التكرار على شرط متغير."
+    },
+    {
+      "unit": 6,
+      "type": "odd-one-out",
+      "q": "أي عنصر ليس ضروريًا عادة لحلقة while سليمة؟",
+      "choices": [
+        "شرط Boolean",
+        "تغيير يقرب الشرط من false",
+        "جسم الحلقة",
+        "طباعة كلمة Hello حتمًا"
+      ],
+      "answer": "طباعة كلمة Hello حتمًا",
+      "explain": "الطباعة ليست شرطًا لعمل الحلقة."
+    },
+    {
+      "unit": 6,
+      "type": "fill-blank",
+      "q": "كل تنفيذ واحد لجسم الحلقة يسمى ___.",
+      "choices": [
+        "iteration",
+        "selector",
+        "parameter",
+        "constant"
+      ],
+      "answer": "iteration",
+      "explain": "iteration هي دورة واحدة من التكرار."
+    },
+    {
+      "unit": 6,
+      "type": "true-false",
+      "q": "حلقة while قد لا تنفذ جسمها ولا مرة إذا كان شرطها false من البداية.",
+      "choices": [
+        "صح",
+        "غلط"
+      ],
+      "answer": "صح",
+      "explain": "الشرط يُفحص قبل أول تنفيذ."
+    },
+    {
+      "unit": 6,
+      "type": "spot-error",
+      "q": "int i = 5; while (i > 0) { Console.WriteLine(i); } ما العيب؟",
+      "choices": [
+        "i لا تتغير فالحلقة لا تنتهي",
+        "الشرط Boolean",
+        "الطباعة داخل الحلقة",
+        "i بدأت من 5"
+      ],
+      "answer": "i لا تتغير فالحلقة لا تنتهي",
+      "explain": "لابد من إنقاص i حتى يصبح الشرط false."
+    },
+    {
+      "unit": 6,
+      "type": "reverse",
+      "q": "الإجابة هي break. أي وصف يناسبها داخل حلقة؟",
+      "choices": [
+        "خروج فوري من الحلقة كلها",
+        "تخطي دورة واحدة فقط",
+        "بدء الحلقة من جديد",
+        "إيقاف البرنامج نهائيًا دائمًا"
+      ],
+      "answer": "خروج فوري من الحلقة كلها",
+      "explain": "break تنهي الحلقة وتكمل بعدها."
+    },
+    {
+      "unit": 6,
+      "type": "compare",
+      "q": "قارن while بعدّاد معروف النهاية مع while لانتظار إدخال صحيح.",
+      "choices": [
+        "الأولى عددها متوقع، والثانية تعتمد على المستخدم",
+        "كلاهما عددها ثابت دائمًا",
+        "الثانية لا تحتاج شرطًا",
+        "الأولى لا تحتاج تحديثًا"
+      ],
+      "answer": "الأولى عددها متوقع، والثانية تعتمد على المستخدم",
+      "explain": "while تصلح للحالتين لكن سبب التوقف يختلف."
+    },
+    {
+      "unit": 6,
+      "type": "application",
+      "q": "int n = 3; while (n >= 1) { Console.Write(n + \" \"); n--; } ما الناتج؟",
+      "choices": [
+        "3 2 1",
+        "1 2 3",
+        "3 2 1 0",
+        "لا شيء"
+      ],
+      "answer": "3 2 1",
+      "explain": "عد تنازلي ويتوقف عند الصفر."
+    },
+    {
+      "unit": 6,
+      "type": "scenario",
+      "q": "بحثت في قائمة ووجدت العنصر المطلوب في المنتصف ولا تريد إكمال البحث. ما الأداة المناسبة داخل الحلقة؟",
+      "choices": [
+        "break",
+        "continue فقط",
+        "else",
+        "const"
+      ],
+      "answer": "break",
+      "explain": "break توقف البحث فور العثور على المطلوب."
+    },
+    {
+      "unit": 7,
+      "type": "scenario",
+      "q": "تريد طباعة أسماء كل الطلاب في مصفوفة names دون التعامل مع فهارس. الأنسب؟",
+      "choices": [
+        "foreach",
+        "switch",
+        "if-else",
+        "const"
+      ],
+      "answer": "foreach",
+      "explain": "foreach تمر على كل عنصر تلقائيًا."
+    },
+    {
+      "unit": 7,
+      "type": "odd-one-out",
+      "q": "أي جزء ليس من أجزاء for الثلاثة؟",
+      "choices": [
+        "Initialization",
+        "Condition",
+        "Update",
+        "Return type"
+      ],
+      "answer": "Return type",
+      "explain": "أجزاء for تهيئة وشرط وتحديث."
+    },
+    {
+      "unit": 7,
+      "type": "fill-blank",
+      "q": "في for، الجزء الذي يُفحص قبل كل دورة هو ___.",
+      "choices": [
+        "Condition",
+        "Initialization",
+        "Method name",
+        "Namespace"
+      ],
+      "answer": "Condition",
+      "explain": "الشرط يقرر استمرار الحلقة قبل كل دورة."
+    },
+    {
+      "unit": 7,
+      "type": "true-false",
+      "q": "تهيئة عدّاد for تنفذ قبل كل دورة من دورات الحلقة.",
+      "choices": [
+        "صح",
+        "غلط"
+      ],
+      "answer": "غلط",
+      "explain": "التهيئة تنفذ مرة واحدة فقط في البداية."
+    },
+    {
+      "unit": 7,
+      "type": "spot-error",
+      "q": "for (int i = 1; i <= 5; i--) WriteLine(i); ما المشكلة المتوقعة؟",
+      "choices": [
+        "i تبتعد عن نهاية الشرط فلا تنتهي الحلقة عمليًا",
+        "i تبدأ من 1",
+        "الشرط يستخدم <=",
+        "الطباعة ممنوعة"
+      ],
+      "answer": "i تبتعد عن نهاية الشرط فلا تنتهي الحلقة عمليًا",
+      "explain": "الإنقاص يجعل i أصغر ويبقى الشرط صحيحًا."
+    },
+    {
+      "unit": 7,
+      "type": "reverse",
+      "q": "الإجابة هي continue. أي وصف يناسبها؟",
+      "choices": [
+        "تخطي بقية الدورة الحالية والانتقال للتالية",
+        "الخروج من الحلقة نهائيًا",
+        "إعادة تهيئة العدّاد",
+        "إنهاء البرنامج"
+      ],
+      "answer": "تخطي بقية الدورة الحالية والانتقال للتالية",
+      "explain": "continue تفلتر دورة واحدة وتكمل الحلقة."
+    },
+    {
+      "unit": 7,
+      "type": "compare",
+      "q": "قارن for وforeach من حيث العدّاد.",
+      "choices": [
+        "for تستخدم عدّادًا صريحًا، وforeach تمر على العناصر بلا عدّاد",
+        "foreach تحتاج i++ دائمًا",
+        "for لا تصلح للأعداد",
+        "لا فرق بينهما"
+      ],
+      "answer": "for تستخدم عدّادًا صريحًا، وforeach تمر على العناصر بلا عدّاد",
+      "explain": "foreach تخفي إدارة الفهرس عنك."
+    },
+    {
+      "unit": 7,
+      "type": "application",
+      "q": "int[] marks = {10, 20, 30}; int sum = 0; foreach (int m in marks) sum += m; ما قيمة sum؟",
+      "choices": [
+        "30",
+        "50",
+        "60",
+        "100"
+      ],
+      "answer": "60",
+      "explain": "مجموع عناصر المصفوفة 10+20+30."
+    },
+    {
+      "unit": 7,
+      "type": "application",
+      "q": "for (int i = 2; i <= 8; i += 3) Console.Write(i + \" \"); ما الناتج؟",
+      "choices": [
+        "2 5 8",
+        "2 4 6 8",
+        "3 6",
+        "2 5"
+      ],
+      "answer": "2 5 8",
+      "explain": "نبدأ 2 ونزيد 3 كل مرة حتى 8."
+    },
+    {
+      "unit": 8,
+      "type": "scenario",
+      "q": "سطر طباعة رسالة خطأ يتكرر في خمسة أماكن. ما الحل الأفضل تنظيميًا؟",
+      "choices": [
+        "وضعه في method واستدعاؤها عند الحاجة",
+        "نسخه خمس مرات",
+        "حذفه",
+        "تحويله لثابت نصي فقط"
+      ],
+      "answer": "وضعه في method واستدعاؤها عند الحاجة",
+      "explain": "الـ method تمنع التكرار وتسهل التعديل."
+    },
+    {
+      "unit": 8,
+      "type": "odd-one-out",
+      "q": "أي اسم method ضعيف الوصف حسب أسلوب المحاضرة؟",
+      "choices": [
+        "PrintReport",
+        "CalculateTotal",
+        "GetUserName",
+        "abc123"
+      ],
+      "answer": "abc123",
+      "explain": "الاسم الجيد فعل وصفي بـ PascalCase."
+    },
+    {
+      "unit": 8,
+      "type": "fill-blank",
+      "q": "الـ method التي لا ترجع قيمة يكون نوع إرجاعها ___.",
+      "choices": [
+        "void",
+        "int",
+        "string",
+        "bool"
+      ],
+      "answer": "void",
+      "explain": "void تعني تنفيذ فعل دون إرجاع."
+    },
+    {
+      "unit": 8,
+      "type": "true-false",
+      "q": "Method Signature تتكون من الاسم والباراميترات دون نوع الإرجاع.",
+      "choices": [
+        "صح",
+        "غلط"
+      ],
+      "answer": "صح",
+      "explain": "تغيير نوع الإرجاع وحده لا يصنع توقيعًا جديدًا."
+    },
+    {
+      "unit": 8,
+      "type": "spot-error",
+      "q": "static int GetAge() { Console.WriteLine(20); } ما النقص؟",
+      "choices": [
+        "لا توجد return لقيمة int",
+        "اسم GetAge ممنوع",
+        "الطباعة ممنوعة",
+        "int لا يصلح نوع إرجاع"
+      ],
+      "answer": "لا توجد return لقيمة int",
+      "explain": "غير void يجب أن يرجع قيمة مطابقة."
+    },
+    {
+      "unit": 8,
+      "type": "reverse",
+      "q": "الإجابة هي Arguments. أي وصف يناسبها؟",
+      "choices": [
+        "القيم الفعلية المرسلة وقت الاستدعاء",
+        "أسماء الباراميترات في التعريف",
+        "نوع إرجاع الـ method",
+        "جسم الـ method"
+      ],
+      "answer": "القيم الفعلية المرسلة وقت الاستدعاء",
+      "explain": "arguments تسند للباراميترات عند الاستدعاء."
+    },
+    {
+      "unit": 8,
+      "type": "compare",
+      "q": "قارن method ترجع int مع method نوعها void.",
+      "choices": [
+        "الأولى تعطي قيمة للاستخدام، والثانية تنفذ فعلًا فقط",
+        "void ترجع صفرًا دائمًا",
+        "int لا تحتاج return",
+        "لا فرق بينهما"
+      ],
+      "answer": "الأولى تعطي قيمة للاستخدام، والثانية تنفذ فعلًا فقط",
+      "explain": "return تنقل نتيجة من غير void."
+    },
+    {
+      "unit": 8,
+      "type": "application",
+      "q": "static int Triple(int n){ return n * 3; } ما قيمة Triple(4) + 2؟",
+      "choices": [
+        "12",
+        "14",
+        "9",
+        "24"
+      ],
+      "answer": "14",
+      "explain": "Triple(4)=12 ثم +2 يساوي 14."
+    },
+    {
+      "unit": 8,
+      "type": "scenario",
+      "q": "عندك ShowInfo(string name, int age). أي استدعاء يطابق الترتيب والأنواع؟",
+      "choices": [
+        "ShowInfo(\"Mona\", 21);",
+        "ShowInfo(21, \"Mona\");",
+        "ShowInfo(\"Mona\");",
+        "ShowInfo(21, 22);"
+      ],
+      "answer": "ShowInfo(\"Mona\", 21);",
+      "explain": "الترتيب: نص ثم عدد صحيح."
+    },
+    {
+      "unit": 9,
+      "type": "scenario",
+      "q": "مستخدم كتب \"  Ahmed  \" بمسافات زائدة حول الاسم قبل حفظه. ما التنظيف المناسب؟",
+      "choices": [
+        "Trim()",
+        "ToUpper() فقط",
+        "Replace() لكل الحروف",
+        "IndexOf()"
+      ],
+      "answer": "Trim()",
+      "explain": "Trim تزيل مسافات الطرفين."
+    },
+    {
+      "unit": 9,
+      "type": "odd-one-out",
+      "q": "أي عملية ليست من عمليات معالجة النصوص المذكورة؟",
+      "choices": [
+        "Searching",
+        "Replacing",
+        "Extracting",
+        "Sorting numbers in array"
+      ],
+      "answer": "Sorting numbers in array",
+      "explain": "فرز الأعداد ليس عملية نصية مذكورة هنا."
+    },
+    {
+      "unit": 9,
+      "type": "fill-blank",
+      "q": "لتحويل \"c#\" إلى حروف كبيرة نستخدم ___.",
+      "choices": [
+        "ToUpper()",
+        "ToLower()",
+        "Trim()",
+        "Contains()"
+      ],
+      "answer": "ToUpper()",
+      "explain": "ToUpper ترجع نسخة بحروف كبيرة."
+    },
+    {
+      "unit": 9,
+      "type": "true-false",
+      "q": "تنفيذ text.Trim(); وحده يغير قيمة text الأصلية حتمًا.",
+      "choices": [
+        "صح",
+        "غلط"
+      ],
+      "answer": "غلط",
+      "explain": "النصوص immutable ولابد من إسناد النتيجة."
+    },
+    {
+      "unit": 9,
+      "type": "spot-error",
+      "q": "string word = \"Hi\"; Console.WriteLine(word[2]); ما المشكلة؟",
+      "choices": [
+        "الفهرس 2 خارج النطاق لأن آخر فهرس 1",
+        "word قصيرة فلا تطبع",
+        "الأقواس المربعة ممنوعة",
+        "Hi ليست string"
+      ],
+      "answer": "الفهرس 2 خارج النطاق لأن آخر فهرس 1",
+      "explain": "الفهارس الصالحة من 0 إلى Length-1."
+    },
+    {
+      "unit": 9,
+      "type": "reverse",
+      "q": "الإجابة هي IndexOf(). أي سؤال يناسبها؟",
+      "choices": [
+        "أين يبدأ أول ظهور لنص داخل نص؟",
+        "هل النص موجود فقط بنعم أو لا؟",
+        "كيف أزيل المسافات؟",
+        "كيف أستبدل كل ظهور؟"
+      ],
+      "answer": "أين يبدأ أول ظهور لنص داخل نص؟",
+      "explain": "IndexOf ترجع موضع أول ظهور."
+    },
+    {
+      "unit": 9,
+      "type": "compare",
+      "q": "قارن TrimStart() وTrimEnd().",
+      "choices": [
+        "الأولى تزيل من البداية، والثانية من النهاية",
+        "الأولى من النهاية، والثانية من البداية",
+        "كلاهما يزيل مسافات الوسط",
+        "كلاهما يحول لحروف كبيرة"
+      ],
+      "answer": "الأولى تزيل من البداية، والثانية من النهاية",
+      "explain": "الاسم يدل على جهة الإزالة."
+    },
+    {
+      "unit": 9,
+      "type": "application",
+      "q": "ما ناتج \"Programming\".Substring(0, 4)؟",
+      "choices": [
+        "Prog",
+        "gram",
+        "Progr",
+        "ming"
+      ],
+      "answer": "Prog",
+      "explain": "نأخذ 4 حروف بدءًا من الفهرس 0."
+    },
+    {
+      "unit": 9,
+      "type": "application",
+      "q": "string s = \"a b a\"; ما ناتج s.Replace(\"a\", \"x\")؟",
+      "choices": [
+        "x b x",
+        "a b x",
+        "x b a",
+        "a b a"
+      ],
+      "answer": "x b x",
+      "explain": "Replace تستبدل كل مرات الظهور."
+    }
+  ],
+  "bank": [
+    {
+      "unit": 0,
+      "type": "exam-mcq",
+      "q": "أي ترتيب يمثل مكونات الخوارزمية كما في المحاضرة؟",
+      "choices": [
+        "Output ثم Input ثم Process",
+        "Input ثم Process ثم Output",
+        "Process فقط",
+        "Code ثم Flowchart فقط"
+      ],
+      "answer": "Input ثم Process ثم Output",
+      "explain": "نبدأ بمدخلات ثم معالجة ثم نتيجة."
+    },
+    {
+      "unit": 0,
+      "type": "definition",
+      "q": "عرّف Algorithm باختصار.",
+      "choices": [],
+      "answer": "إجراء خطوة بخطوة لحل مشكلة، له مدخلات ومعالجة ومخرجات.",
+      "explain": "التعريف يجمع الخطوات والمدخلات والمخرجات."
+    },
+    {
+      "unit": 0,
+      "type": "why",
+      "q": "لماذا توجد لغات برمجة كثيرة ولا توجد لغة واحدة للجميع؟",
+      "choices": [],
+      "answer": "لأن كل مهمة لها أداة مناسبة؛ فبعض اللغات أنسب للويب وأخرى للبيانات أو الألعاب أو السرعة.",
+      "explain": "اختيار اللغة حسب طبيعة المهمة."
+    },
+    {
+      "unit": 0,
+      "type": "difference",
+      "q": "ما الفرق بين Flowchart وPseudocode؟",
+      "choices": [],
+      "answer": "Flowchart تمثيل رسومي بالرموز والأسهم، وPseudocode وصف نصي منظم شبيه بالإنجليزية.",
+      "explain": "أحدهما رسم والآخر نص منظم."
+    },
+    {
+      "unit": 0,
+      "type": "give-example",
+      "q": "اذكر مثالًا على Selection في الحياة اليومية واشرح شرطه.",
+      "choices": [],
+      "answer": "مثال: إذا كانت الدرجة 50 فأكثر فالطالب ناجح وإلا فهو يحتاج إعادة.",
+      "explain": "الاختيار يعتمد على تحقق شرط."
+    },
+    {
+      "unit": 0,
+      "type": "short-answer",
+      "q": "ما رمز العملية Process في الـ Flowchart؟",
+      "choices": [],
+      "answer": "المستطيل Rectangle.",
+      "explain": "المستطيل يمثل خطوة معالجة أو حساب."
+    },
+    {
+      "unit": 1,
+      "type": "exam-mcq",
+      "q": "أي إعلان يخزن حرفًا واحدًا بصورة صحيحة؟",
+      "choices": [
+        "char grade = 'A';",
+        "char grade = \"A\";",
+        "string grade = 'A';",
+        "bool grade = 'A';"
+      ],
+      "answer": "char grade = 'A';",
+      "explain": "char يستخدم تنصيصًا مفردًا."
+    },
+    {
+      "unit": 1,
+      "type": "definition",
+      "q": "عرّف Variable.",
+      "choices": [],
+      "answer": "حاوية مسماة في الذاكرة تخزن بيانات مؤقتًا أثناء تشغيل البرنامج ولها اسم وقيمة ونوع وعنوان.",
+      "explain": "المتغير مكان تخزين مسمى."
+    },
+    {
+      "unit": 1,
+      "type": "why",
+      "q": "لماذا يحتاج الكمبيوتر إلى معرفة Data Type للمتغير؟",
+      "choices": [],
+      "answer": "ليعرف نوع القيمة وحجم الذاكرة والعمليات المسموحة ويكتشف أخطاء النوع مبكرًا.",
+      "explain": "النوع يوجه التخزين والمعالجة."
+    },
+    {
+      "unit": 1,
+      "type": "difference",
+      "q": "ما الفرق بين char وstring؟",
+      "choices": [],
+      "answer": "char رمز واحد بين تنصيص مفرد وحجمه 2 bytes، وstring سلسلة حروف بين تنصيص مزدوج وحجمها متغير.",
+      "explain": "واحد لرمز والآخر لنص."
+    },
+    {
+      "unit": 1,
+      "type": "give-example",
+      "q": "اذكر مثالًا على Concatenation ونتيجته.",
+      "choices": [],
+      "answer": "مثال: \"Hello \" + \"Omar\" نتيجتها Hello Omar.",
+      "explain": "علامة + تدمج النصوص."
+    },
+    {
+      "unit": 1,
+      "type": "short-answer",
+      "q": "ما حجم decimal في الذاكرة حسب جدول المحاضرة؟",
+      "choices": [],
+      "answer": "16 bytes.",
+      "explain": "decimal الأكبر والأعلى دقة."
+    },
+    {
+      "unit": 2,
+      "type": "exam-mcq",
+      "q": "أي سطر يعلن ثابتًا بصورة صحيحة؟",
+      "choices": [
+        "const double Pi = 3.14;",
+        "double const Pi = 3.14;",
+        "const Pi double = 3.14;",
+        "Pi = const 3.14;"
+      ],
+      "answer": "const double Pi = 3.14;",
+      "explain": "الصيغة const ثم النوع ثم الاسم والقيمة."
+    },
+    {
+      "unit": 2,
+      "type": "definition",
+      "q": "ما المقصود بـ Initialization؟",
+      "choices": [],
+      "answer": "إعطاء المتغير قيمة ابتدائية عند إعلانه أو قبل استخدامه.",
+      "explain": "التهيئة تملأ الحاوية بقيمة أولى."
+    },
+    {
+      "unit": 2,
+      "type": "why",
+      "q": "لماذا نفضل أسماء متغيرات ذات معنى مثل studentAge؟",
+      "choices": [],
+      "answer": "لأنها توضح غرض المتغير وتجعل الكود أسهل في القراءة والصيانة.",
+      "explain": "الاسم الواضح يشرح نفسه."
+    },
+    {
+      "unit": 2,
+      "type": "difference",
+      "q": "ما الفرق بين المتغير والثابت const؟",
+      "choices": [],
+      "answer": "المتغير يقبل إعادة الإسناد وتغيير القيمة، والثابت قيمته لا تتغير بعد تعريفه.",
+      "explain": "الثابت للقراءة فقط."
+    },
+    {
+      "unit": 2,
+      "type": "give-example",
+      "q": "اذكر مثالًا على اسم متغير غير صالح وسبب رفضه.",
+      "choices": [],
+      "answer": "مثال: 2age غير صالح لأنه يبدأ برقم.",
+      "explain": "الاسم يبدأ بحرف أو underscore."
+    },
+    {
+      "unit": 2,
+      "type": "short-answer",
+      "q": "ماذا ترجع Console.ReadLine() دائمًا؟",
+      "choices": [],
+      "answer": "ترجع string.",
+      "explain": "الإدخال نص ويحتاج تحويلًا إن كان رقمًا."
+    },
+    {
+      "unit": 3,
+      "type": "exam-mcq",
+      "q": "ما ناتج 15 % 4؟",
+      "choices": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answer": "3",
+      "explain": "باقي قسمة 15 على 4 هو 3."
+    },
+    {
+      "unit": 3,
+      "type": "definition",
+      "q": "عرّف Operator وOperand بمثال.",
+      "choices": [],
+      "answer": "العامل رمز ينفذ فعلًا مثل +، والمعاملات هي القيم التي يعمل عليها مثل 3 و2 في 3 + 2.",
+      "explain": "العامل يفعل والمعامل يُعمل عليه."
+    },
+    {
+      "unit": 3,
+      "type": "why",
+      "q": "لماذا نستخدم الأقواس في التعبيرات الحسابية؟",
+      "choices": [],
+      "answer": "لتغيير أولوية التنفيذ وجعل ترتيب الحساب واضحًا ومقصودًا.",
+      "explain": "الأقواس أعلى أولوية."
+    },
+    {
+      "unit": 3,
+      "type": "difference",
+      "q": "ما الفرق بين Implicit وExplicit conversion؟",
+      "choices": [],
+      "answer": "الضمني تلقائي بلا فقد غالبًا من الصغير للكبير، والصريح يدوي بالـ casting وقد يفقد جزءًا من القيمة.",
+      "explain": "الصريح يحتاج كتابة النوع."
+    },
+    {
+      "unit": 3,
+      "type": "give-example",
+      "q": "اذكر مثالًا على Ternary operator واشرح نتيجته.",
+      "choices": [],
+      "answer": "مثال: bigger = (x > y) ? x : y؛ يختار x إن كان أكبر وإلا y.",
+      "explain": "يختار بين قيمتين بشرط."
+    },
+    {
+      "unit": 3,
+      "type": "short-answer",
+      "q": "ما ناتج (int)9.9؟",
+      "choices": [],
+      "answer": "9، لأن الكسر يُحذف ولا يُقرَّب.",
+      "explain": "casting لعدد صحيح يقطع الكسر."
+    },
+    {
+      "unit": 4,
+      "type": "exam-mcq",
+      "q": "ما ناتج (4 < 6) && (7 == 7)؟",
+      "choices": [
+        "True",
+        "False",
+        "4",
+        "خطأ في الصيغة"
+      ],
+      "answer": "True",
+      "explain": "الشرطان صحيحان فتكون && صحيحة."
+    },
+    {
+      "unit": 4,
+      "type": "definition",
+      "q": "ما المقصود بـ Boolean expression؟",
+      "choices": [],
+      "answer": "تعبير نتيجته إما true أو false ويستخدم في الشروط.",
+      "explain": "أساس قرارات if والحلقات."
+    },
+    {
+      "unit": 4,
+      "type": "why",
+      "q": "لماذا يُنصح باستخدام الأقواس { } دائمًا مع if؟",
+      "choices": [],
+      "answer": "لتحديد جسم الشرط بوضوح وتجنب تنفيذ جملة تالية دائمًا بالخطأ.",
+      "explain": "الأقواس تمنع اللبس."
+    },
+    {
+      "unit": 4,
+      "type": "difference",
+      "q": "ما الفرق بين && و||؟",
+      "choices": [],
+      "answer": "&& تتطلب صحة الشرطين، و|| يكفي فيها صحة شرط واحد على الأقل.",
+      "explain": "AND أشد من OR."
+    },
+    {
+      "unit": 4,
+      "type": "give-example",
+      "q": "اذكر مثالًا على Nested if.",
+      "choices": [],
+      "answer": "مثال: if (age >= 18) { if (hasId) { WriteLine(\"Allowed\"); } }",
+      "explain": "شرط داخلي لا يفحص إلا بعد الخارجي."
+    },
+    {
+      "unit": 4,
+      "type": "short-answer",
+      "q": "متى تنفذ كتلة else؟",
+      "choices": [],
+      "answer": "عندما يكون شرط if خاطئًا false.",
+      "explain": "else هي البديل عند عدم التحقق."
+    },
+    {
+      "unit": 5,
+      "type": "exam-mcq",
+      "q": "في switch، ماذا يحدث عند مطابقة case وتنفيذ break؟",
+      "choices": [
+        "يكمل للـ case التالية",
+        "يخرج من switch",
+        "يعيد فحص selector",
+        "ينفذ default"
+      ],
+      "answer": "يخرج من switch",
+      "explain": "break تنهي كتلة switch."
+    },
+    {
+      "unit": 5,
+      "type": "definition",
+      "q": "عرّف selector في switch.",
+      "choices": [],
+      "answer": "التعبير الذي تُحسب قيمته مرة واحدة وتُقارن بقيم case.",
+      "explain": "قيمته تحدد المسار المنفذ."
+    },
+    {
+      "unit": 5,
+      "type": "why",
+      "q": "لماذا يُفضل switch عند اختبار قيم كثيرة لمتغير واحد؟",
+      "choices": [],
+      "answer": "لأنه أوضح وأسهل قراءة من سلسلة if-else طويلة لنفس المتغير.",
+      "explain": "ينظم الاختيارات المتعددة."
+    },
+    {
+      "unit": 5,
+      "type": "difference",
+      "q": "ما الفرق بين if-else if-else وsequential if؟",
+      "choices": [],
+      "answer": "السلسلة تنفذ أول كتلة صحيحة فقط، والمستقلة تفحص كل شرط وقد تنفذ عدة كتل.",
+      "explain": "الفرق في عدد الكتل المنفذة."
+    },
+    {
+      "unit": 5,
+      "type": "give-example",
+      "q": "اذكر مثالًا على selector صالح في switch مع case.",
+      "choices": [],
+      "answer": "مثال: switch(day) مع case 1 لليوم الأول وcase 2 لليوم الثاني.",
+      "explain": "int من الأنواع الصالحة."
+    },
+    {
+      "unit": 5,
+      "type": "short-answer",
+      "q": "هل default إجبارية في switch؟",
+      "choices": [],
+      "answer": "لا، هي اختيارية لكن يُنصح بها لمعالجة القيم غير المتوقعة.",
+      "explain": "اختيارية ومفيدة."
+    },
+    {
+      "unit": 6,
+      "type": "exam-mcq",
+      "q": "حلقة while بشرط false من البداية: كم مرة ينفذ جسمها؟",
+      "choices": [
+        "مرة واحدة",
+        "صفر مرة",
+        "مرتين",
+        "بلا نهاية"
+      ],
+      "answer": "صفر مرة",
+      "explain": "الشرط يفحص قبل أول تنفيذ."
+    },
+    {
+      "unit": 6,
+      "type": "definition",
+      "q": "عرّف Infinite loop.",
+      "choices": [],
+      "answer": "حلقة لا يصبح شرطها false أبدًا فتستمر بلا توقف حتى تُوقف خارجيًا أو بـ break.",
+      "explain": "سببها غياب تغيير الشرط."
+    },
+    {
+      "unit": 6,
+      "type": "why",
+      "q": "لماذا يجب تغيير شيء مرتبط بشرط while داخل جسمها؟",
+      "choices": [],
+      "answer": "حتى يقترب الشرط من false وتنتهي الحلقة بدل أن تصبح لا نهائية.",
+      "explain": "التحديث يضمن التقدم نحو النهاية."
+    },
+    {
+      "unit": 6,
+      "type": "difference",
+      "q": "ما الفرق بين توقف الحلقة بشرطها وتوقفها بـ break؟",
+      "choices": [],
+      "answer": "الشرط ينهيها طبيعيًا عند false، وbreak يخرج فورًا قبل تحقق ذلك.",
+      "explain": "break خروج مبكر قسري."
+    },
+    {
+      "unit": 6,
+      "type": "short-answer",
+      "q": "إلى أين ينتقل التنفيذ بعد break داخل حلقة؟",
+      "choices": [],
+      "answer": "إلى أول سطر بعد الحلقة.",
+      "explain": "يكمل البرنامج بعد الحلقة."
+    },
+    {
+      "unit": 7,
+      "type": "exam-mcq",
+      "q": "في for (int i = 0; i < 3; i++) كم مرة ينفذ الجسم؟",
+      "choices": [
+        "2",
+        "3",
+        "4",
+        "بلا نهاية"
+      ],
+      "answer": "3",
+      "explain": "القيم 0 و1 و2."
+    },
+    {
+      "unit": 7,
+      "type": "why",
+      "q": "لماذا تناسب for التكرار المعروف عدده مقدمًا؟",
+      "choices": [],
+      "answer": "لأن التهيئة والشرط والتحديث مجمعة في سطر واحد يوضح عدد الدورات.",
+      "explain": "بنيتها مصممة للعدّاد."
+    },
+    {
+      "unit": 7,
+      "type": "difference",
+      "q": "ما الفرق بين break وcontinue؟",
+      "choices": [],
+      "answer": "break يخرج من الحلقة كلها، وcontinue يتخطى الدورة الحالية فقط ويكمل.",
+      "explain": "أحدهما إنهاء والآخر تخطي."
+    },
+    {
+      "unit": 7,
+      "type": "give-example",
+      "q": "اذكر مثالًا على استخدام foreach مع مصفوفة.",
+      "choices": [],
+      "answer": "مثال: foreach (int mark in marks) { Console.WriteLine(mark); } لطباعة كل درجة.",
+      "explain": "تمر على كل عنصر بلا فهرس."
+    },
+    {
+      "unit": 7,
+      "type": "short-answer",
+      "q": "في nested loops، أي حلقة تكمل دوراتها أكثر؟",
+      "choices": [],
+      "answer": "الحلقة الداخلية، لأنها تنفذ كاملة مع كل دورة خارجية.",
+      "explain": "الداخلية تتكرر داخل كل خارجية."
+    },
+    {
+      "unit": 8,
+      "type": "definition",
+      "q": "عرّف Method.",
+      "choices": [],
+      "answer": "كتلة كود مسماة تنفذ مهمة محددة ويمكن استدعاؤها وإعادة استخدامها.",
+      "explain": "تقسم البرنامج لمهام صغيرة."
+    },
+    {
+      "unit": 8,
+      "type": "why",
+      "q": "لماذا نستخدم methods بدل تكرار الكود؟",
+      "choices": [],
+      "answer": "لتنظيم البرنامج وإعادة الاستخدام وتجنب التكرار وتسهيل التعديل.",
+      "explain": "اكتب مرة واستخدم مرات."
+    },
+    {
+      "unit": 8,
+      "type": "difference",
+      "q": "ما الفرق بين Parameters وArguments؟",
+      "choices": [],
+      "answer": "الباراميترات مدخلات معلنة في تعريف الـ method، والأرجومنتس قيم فعلية ترسل عند الاستدعاء.",
+      "explain": "تعريف مقابل استدعاء."
+    },
+    {
+      "unit": 8,
+      "type": "give-example",
+      "q": "اذكر مثالًا على method ترجع قيمة واستخدام نتيجتها.",
+      "choices": [],
+      "answer": "مثال: int result = Square(6); فتكون result تساوي 36.",
+      "explain": "النتيجة تخزن أو تستخدم في تعبير."
+    },
+    {
+      "unit": 8,
+      "type": "exam-mcq",
+      "q": "أي زوج يمثل توقيعين مختلفين؟",
+      "choices": [
+        "Add(int,int) وAdd(double,double)",
+        "int Add(int) وdouble Add(int)",
+        "Add(int) وAdd(int) بنفس الباراميتر",
+        "void Add() وvoid Add()"
+      ],
+      "answer": "Add(int,int) وAdd(double,double)",
+      "explain": "اختلاف أنواع الباراميترات يغير التوقيع."
+    },
+    {
+      "unit": 9,
+      "type": "exam-mcq",
+      "q": "ما ناتج \"Hello\".Length؟",
+      "choices": [
+        "4",
+        "5",
+        "6",
+        "0"
+      ],
+      "answer": "5",
+      "explain": "عدد الحروف خمسة."
+    },
+    {
+      "unit": 9,
+      "type": "definition",
+      "q": "ما المقصود بأن string immutable؟",
+      "choices": [],
+      "answer": "لا تتغير بعد إنشائها؛ والعمليات عليها ترجع string جديدًا دون تعديل الأصلي.",
+      "explain": "لابد من إسناد النتيجة للاحتفاظ بها."
+    },
+    {
+      "unit": 9,
+      "type": "why",
+      "q": "لماذا قد نحول النص إلى ToLower قبل البحث فيه؟",
+      "choices": [],
+      "answer": "لتوحيد حالة الأحرف لأن المقارنة والبحث حساسين للحالة افتراضيًا.",
+      "explain": "يمنع اختلاف Hello عن hello."
+    },
+    {
+      "unit": 9,
+      "type": "difference",
+      "q": "ما الفرق بين Contains() وIndexOf()؟",
+      "choices": [],
+      "answer": "Contains ترجع true/false عن الوجود، وIndexOf ترجع موضع أول ظهور أو -1 عند الغياب.",
+      "explain": "وجود مقابل موضع."
+    },
+    {
+      "unit": 9,
+      "type": "short-answer",
+      "q": "ماذا تعني نتيجة LastIndexOf تساوي -1؟",
+      "choices": [],
+      "answer": "النص المطلوب غير موجود أصلًا.",
+      "explain": "-1 علامة عدم العثور."
+    }
+  ]
+}

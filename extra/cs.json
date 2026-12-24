@@ -1,0 +1,1561 @@
+{
+  "training": [
+    {
+      "unit": 0,
+      "type": "scenario",
+      "q": "A washing machine has a small controller with very limited memory and resources. Which OS type fits it?",
+      "choices": [
+        "Distributed OS",
+        "Embedded OS",
+        "Library OS",
+        "Multi-user OS"
+      ],
+      "answer": "Embedded OS",
+      "explain": "الأجهزة الصغيرة محدودة الموارد تستخدم Embedded OS."
+    },
+    {
+      "unit": 0,
+      "type": "odd-one-out",
+      "q": "Three of these are physical parts you can touch; which one is not?",
+      "choices": [
+        "Monitor",
+        "Keyboard",
+        "Mouse",
+        "Microsoft Word"
+      ],
+      "answer": "Microsoft Word",
+      "explain": "الباقي Hardware ملموس، وWord برنامج Software."
+    },
+    {
+      "unit": 0,
+      "type": "fill-blank",
+      "q": "The ______ Bus carries signals that control how the data and address buses are used.",
+      "choices": [
+        "Address",
+        "Data",
+        "Control",
+        "Power"
+      ],
+      "answer": "Control",
+      "explain": "Control Bus يحمل إشارات التحكم في استخدام باقي الـBuses."
+    },
+    {
+      "unit": 0,
+      "type": "true-false",
+      "q": "True or False: RAM accesses its locations sequentially, like a cassette tape.",
+      "choices": [],
+      "answer": "False",
+      "explain": "RAM وصول عشوائي بأي ترتيب، والتتابعي هو شريط الكاسيت."
+    },
+    {
+      "unit": 0,
+      "type": "spot-error",
+      "q": "Spot the error: 'Registers perform all arithmetic and logic operations in the CPU.' What is the correction?",
+      "choices": [
+        "Registers only store data temporarily; the ALU does arithmetic and logic",
+        "Registers are output devices",
+        "The Control Unit does arithmetic instead",
+        "Registers are part of the hard disk"
+      ],
+      "answer": "Registers only store data temporarily; the ALU does arithmetic and logic",
+      "explain": "الـRegisters تخزين مؤقت، والحساب والمنطق وظيفة ALU."
+    },
+    {
+      "unit": 0,
+      "type": "reverse",
+      "q": "The answer is '1.44 MB'. Which question does it answer?",
+      "choices": [
+        "What is the clock speed of a CPU?",
+        "What is the famous capacity of a floppy disk?",
+        "How wide is a data bus?",
+        "What share does Windows hold?"
+      ],
+      "answer": "What is the famous capacity of a floppy disk?",
+      "explain": "سعة الفلوبي المشهورة 1.44MB وكانت 720KB."
+    },
+    {
+      "unit": 0,
+      "type": "compare",
+      "q": "Descriptive analysis asks 'what happened?'. Which type instead asks 'why did it happen?' (root cause)?",
+      "choices": [
+        "Predictive",
+        "Diagnostic",
+        "Prescriptive",
+        "Text analysis"
+      ],
+      "answer": "Diagnostic",
+      "explain": "Diagnostic يبحث عن السبب الجذري: لماذا حدث؟"
+    },
+    {
+      "unit": 0,
+      "type": "application",
+      "q": "An analyst removes duplicate rows, fixes errors and extra spaces before analysing sales data. Which process step is this?",
+      "choices": [
+        "Data Collection",
+        "Data Cleaning",
+        "Visualization",
+        "Data Decision"
+      ],
+      "answer": "Data Cleaning",
+      "explain": "إزالة التكرار والأخطاء والمسافات هي خطوة Cleaning."
+    },
+    {
+      "unit": 0,
+      "type": "scenario",
+      "q": "Several networked computers work together but appear to the user as one single computer. This is a:",
+      "choices": [
+        "Single-tasking OS",
+        "Distributed OS",
+        "Real-time OS",
+        "Library OS"
+      ],
+      "answer": "Distributed OS",
+      "explain": "Distributed OS يجعل أجهزة الشبكة تظهر كجهاز واحد."
+    },
+    {
+      "unit": 0,
+      "type": "odd-one-out",
+      "q": "Which item does NOT belong with the others?",
+      "choices": [
+        "Mean",
+        "Median",
+        "Mode",
+        "Decision Trees"
+      ],
+      "answer": "Decision Trees",
+      "explain": "Mean وMedian وMode أدوات Descriptive، وDecision Trees للتنبؤ Predictive."
+    },
+    {
+      "unit": 0,
+      "type": "fill-blank",
+      "q": "System Analysis is the first step and produces a ______ Document.",
+      "choices": [
+        "Design",
+        "Requirements",
+        "Testing",
+        "Maintenance"
+      ],
+      "answer": "Requirements",
+      "explain": "التحليل يُنتج Requirements Document قبل التصميم."
+    },
+    {
+      "unit": 0,
+      "type": "compare",
+      "q": "An OS shares CPU time between programs using time slices. Compared with single-tasking, this OS is:",
+      "choices": [
+        "Multi-tasking (time-sharing)",
+        "Embedded",
+        "Single-user only",
+        "A library OS"
+      ],
+      "answer": "Multi-tasking (time-sharing)",
+      "explain": "توزيع الوقت على البرامج بشرائح زمنية هو Multi-tasking."
+    },
+    {
+      "unit": 1,
+      "type": "scenario",
+      "q": "A counter shows 45 students. Written in binary for the computer, 45 becomes:",
+      "choices": [
+        "101101",
+        "110101",
+        "101011",
+        "100101"
+      ],
+      "answer": "101101",
+      "explain": "45 = 32+8+4+1 أي 101101₂."
+    },
+    {
+      "unit": 1,
+      "type": "odd-one-out",
+      "q": "Which number can NOT be a valid octal number?",
+      "choices": [
+        "17",
+        "40",
+        "128",
+        "75"
+      ],
+      "answer": "128",
+      "explain": "Octal أرقامه 0-7 فقط، فوجود 8 يجعله غير صالح."
+    },
+    {
+      "unit": 1,
+      "type": "fill-blank",
+      "q": "Fill in the blank: writing decimal 73 with base-8 digits gives ______.",
+      "choices": [
+        "111",
+        "101",
+        "117",
+        "73"
+      ],
+      "answer": "111",
+      "explain": "73 ÷ 8 يعطي بواقي 111 من تحت لفوق."
+    },
+    {
+      "unit": 1,
+      "type": "true-false",
+      "q": "True or False: The hexadecimal digit B stands for the decimal value 11.",
+      "choices": [],
+      "answer": "True",
+      "explain": "A=10 ثم B=11 وC=12 حتى F=15."
+    },
+    {
+      "unit": 1,
+      "type": "spot-error",
+      "q": "Spot the error: 'To convert binary to octal, group the bits in fours.' The correction is:",
+      "choices": [
+        "Group in threes, weights 4-2-1",
+        "Group in twos, weights 2-1",
+        "Never group bits",
+        "Group in eights"
+      ],
+      "answer": "Group in threes, weights 4-2-1",
+      "explain": "كل 3 بت = رقم Octal واحد؛ الأربعة للـHexadecimal."
+    },
+    {
+      "unit": 1,
+      "type": "reverse",
+      "q": "The answer is 201. Which conversion produces it?",
+      "choices": [
+        "(C9)₁₆ to decimal",
+        "(201)₈ to decimal",
+        "(1100)₂ to decimal",
+        "(45)₁₀ to binary"
+      ],
+      "answer": "(C9)₁₆ to decimal",
+      "explain": "C=12، فـ12×16+9=201."
+    },
+    {
+      "unit": 1,
+      "type": "compare",
+      "q": "Compared with binary (base 2, digits 0-1), octal has:",
+      "choices": [
+        "Base 8 and digits 0-7",
+        "Base 8 and digits 0-9",
+        "Base 16 and letters A-F",
+        "Base 10 and digits 0-9"
+      ],
+      "answer": "Base 8 and digits 0-7",
+      "explain": "Octal أساسه 8 وأرقامه من 0 إلى 7."
+    },
+    {
+      "unit": 1,
+      "type": "application",
+      "q": "A file is 3 MB. Using the book's units (×1024), its size in KB is:",
+      "choices": [
+        "3000 KB",
+        "3072 KB",
+        "1024 KB",
+        "3145728 KB"
+      ],
+      "answer": "3072 KB",
+      "explain": "3×1024 = 3072KB لأن كل وحدة ×1024."
+    },
+    {
+      "unit": 1,
+      "type": "scenario",
+      "q": "In the decimal number 405, the positional value of the digit 4 is:",
+      "choices": [
+        "4",
+        "40",
+        "400",
+        "4×10¹"
+      ],
+      "answer": "400",
+      "explain": "الرقم 4 في خانة المئات: 4×10²=400."
+    },
+    {
+      "unit": 1,
+      "type": "fill-blank",
+      "q": "______ is the universal coding system designed to represent characters of all languages, beyond ASCII.",
+      "choices": [
+        "Octal",
+        "Unicode",
+        "Hexadecimal",
+        "Binary"
+      ],
+      "answer": "Unicode",
+      "explain": "Unicode نظام عالمي لكل اللغات، وASCII محدود بـ128 كود."
+    },
+    {
+      "unit": 2,
+      "type": "scenario",
+      "q": "A sensor reading of 0.875 must be stored in binary. It becomes:",
+      "choices": [
+        "0.111",
+        "0.101",
+        "0.011",
+        "0.110"
+      ],
+      "answer": "0.111",
+      "explain": "0.875 = 1/2+1/4+1/8 أي 0.111₂."
+    },
+    {
+      "unit": 2,
+      "type": "odd-one-out",
+      "q": "Which equality is the odd one out (incorrect)?",
+      "choices": [
+        "0.1₂ = 0.5",
+        "0.01₂ = 0.25",
+        "0.001₂ = 0.125",
+        "0.11₂ = 0.5"
+      ],
+      "answer": "0.11₂ = 0.5",
+      "explain": "0.11₂ = 0.5+0.25 = 0.75 وليس 0.5."
+    },
+    {
+      "unit": 2,
+      "type": "fill-blank",
+      "q": "Fill in the blank: the mixed decimal value 12.25 is written with bits as ______.",
+      "choices": [
+        "1100.01",
+        "1100.10",
+        "1010.01",
+        "1100.001"
+      ],
+      "answer": "1100.01",
+      "explain": "12=1100₂ والكسر 0.25=0.01₂."
+    },
+    {
+      "unit": 2,
+      "type": "true-false",
+      "q": "True or False: When converting a decimal fraction to binary, the integer parts obtained are written from bottom to top.",
+      "choices": [],
+      "answer": "False",
+      "explain": "نتائج ضرب الكسر تُكتب من فوق لتحت، عكس بواقي القسمة."
+    },
+    {
+      "unit": 2,
+      "type": "spot-error",
+      "q": "Spot the error: a student wrote (101)₂ + (101)₂ = (202)₂. The correct result is:",
+      "choices": [
+        "1010",
+        "111",
+        "1000",
+        "202 is correct"
+      ],
+      "answer": "1010",
+      "explain": "5+5=10 عشريًا = 1010₂، ولا يوجد رقم 2 في Binary."
+    },
+    {
+      "unit": 2,
+      "type": "reverse",
+      "q": "The answer is (601)₈. Which octal addition gives it?",
+      "choices": [
+        "456 + 123",
+        "456 + 321",
+        "123 + 123",
+        "777 + 1"
+      ],
+      "answer": "456 + 123",
+      "explain": "6+3=9-8=1 ورحّل، ثم 5+2+1=8-8=0 ورحّل، ثم 6."
+    },
+    {
+      "unit": 2,
+      "type": "compare",
+      "q": "Converting the integer part uses repeated division by 2. Converting the fractional part instead uses:",
+      "choices": [
+        "Repeated multiplication by 2",
+        "Repeated division by 10",
+        "Grouping in threes",
+        "Subtraction of the base"
+      ],
+      "answer": "Repeated multiplication by 2",
+      "explain": "الصحيح بالقسمة على 2 والكسر بالضرب في 2."
+    },
+    {
+      "unit": 2,
+      "type": "application",
+      "q": "A binary counter shows (111)₂ and increases by 1. It will show:",
+      "choices": [
+        "112",
+        "1000",
+        "1110",
+        "100"
+      ],
+      "answer": "1000",
+      "explain": "7+1=8 = 1000₂ مع ترحيل متتالٍ."
+    },
+    {
+      "unit": 2,
+      "type": "scenario",
+      "q": "In octal, a display shows 777 and one more item is added. The next display is:",
+      "choices": [
+        "778",
+        "1000",
+        "7771",
+        "800"
+      ],
+      "answer": "1000",
+      "explain": "777₈+1 = 1000₈ لأن كل خانة تصل للأساس 8."
+    },
+    {
+      "unit": 2,
+      "type": "fill-blank",
+      "q": "The weight of the second bit after the binary point is ______.",
+      "choices": [
+        "1/2",
+        "1/4",
+        "1/8",
+        "2"
+      ],
+      "answer": "1/4",
+      "explain": "أوزان الكسور: 1/2 ثم 1/4 ثم 1/8."
+    },
+    {
+      "unit": 3,
+      "type": "scenario",
+      "q": "Two hex values in memory, 1A and 2B, are added. The sum is:",
+      "choices": [
+        "45",
+        "3F",
+        "45₁₀ only",
+        "4B"
+      ],
+      "answer": "45",
+      "explain": "1A+2B: ‏A+B=21-16=5 ورحّل1، ثم 1+2+1=4."
+    },
+    {
+      "unit": 3,
+      "type": "odd-one-out",
+      "q": "Which hex addition result is the odd one out (incorrect)?",
+      "choices": [
+        "FF + 1 = 100",
+        "9F + 61 = 100",
+        "1A + 2B = 45",
+        "A + B = 16"
+      ],
+      "answer": "A + B = 16",
+      "explain": "A+B=10+11=21-16=5 ورحّل1 أي 15₁₆ وليس 16."
+    },
+    {
+      "unit": 3,
+      "type": "fill-blank",
+      "q": "Fill in the blank: subtracting 5C from A3, both hexadecimal, leaves ______.",
+      "choices": [
+        "47",
+        "4B",
+        "57",
+        "3F"
+      ],
+      "answer": "47",
+      "explain": "A3-5C: استلاف +16 في الخانة الأولى يعطي 47₁₆."
+    },
+    {
+      "unit": 3,
+      "type": "true-false",
+      "q": "True or False: In octal subtraction, borrowing adds 16 to the current digit.",
+      "choices": [],
+      "answer": "False",
+      "explain": "الاستلاف يضيف قيمة الأساس: 8 في Octal و16 في Hex."
+    },
+    {
+      "unit": 3,
+      "type": "spot-error",
+      "q": "Spot the error: 'When the number subtracted is larger, just subtract anyway and ignore the sign.' The correction is:",
+      "choices": [
+        "Swap the numbers, subtract, then add a minus sign",
+        "Always write zero",
+        "Add the base to the result",
+        "Borrow from the sign"
+      ],
+      "answer": "Swap the numbers, subtract, then add a minus sign",
+      "explain": "نبدّل الرقمين ونطرح ونضع إشارة سالب."
+    },
+    {
+      "unit": 3,
+      "type": "reverse",
+      "q": "The answer is −(333)₈. Which subtraction gives it?",
+      "choices": [
+        "(123)₈ − (456)₈",
+        "(456)₈ − (123)₈",
+        "(777)₈ − (444)₈",
+        "(333)₈ − (0)₈"
+      ],
+      "answer": "(123)₈ − (456)₈",
+      "explain": "المطروح أكبر: 456-123=333₈ والناتج سالب."
+    },
+    {
+      "unit": 3,
+      "type": "compare",
+      "q": "Compare borrowing values: binary borrowing turns 0 into 2, while a hexadecimal borrow increases the digit by:",
+      "choices": [
+        "8",
+        "10",
+        "16",
+        "2"
+      ],
+      "answer": "16",
+      "explain": "قيمة الاستلاف تساوي الأساس: 2 و8 و16 على الترتيب."
+    },
+    {
+      "unit": 3,
+      "type": "application",
+      "q": "A binary register holds (1010)₂ and (0111)₂ is subtracted from it. The result is:",
+      "choices": [
+        "0011",
+        "0101",
+        "0001",
+        "1111"
+      ],
+      "answer": "0011",
+      "explain": "عشرة ناقص سبعة يساوي ثلاثة، أي 0011₂."
+    },
+    {
+      "unit": 3,
+      "type": "scenario",
+      "q": "A hex counter at FF counts one more step. It shows:",
+      "choices": [
+        "FG",
+        "100",
+        "F10",
+        "10F"
+      ],
+      "answer": "100",
+      "explain": "FF+1 = 100₁₆ مع ترحيل متتالٍ."
+    },
+    {
+      "unit": 3,
+      "type": "fill-blank",
+      "q": "Fill in the blank: taking 123 away from 500 in base 8 leaves ______.",
+      "choices": [
+        "355",
+        "377",
+        "423",
+        "255"
+      ],
+      "answer": "355",
+      "explain": "الاستلاف في Octal يضيف 8، والناتج 355₈."
+    },
+    {
+      "unit": 4,
+      "type": "scenario",
+      "q": "The computer displays pictures normally but produces no sound at all. Which component is most likely faulty?",
+      "choices": [
+        "Sound Card",
+        "Optical Drive",
+        "Keyboard",
+        "Power Supply"
+      ],
+      "answer": "Sound Card",
+      "explain": "Sound Card ترسل الإشارة للسماعات، فعطلها يقطع الصوت."
+    },
+    {
+      "unit": 4,
+      "type": "odd-one-out",
+      "q": "Which device does NOT belong with the others?",
+      "choices": [
+        "Scanner",
+        "Joystick",
+        "Keyboard",
+        "Speakers"
+      ],
+      "answer": "Speakers",
+      "explain": "الباقي أجهزة إدخال، والسماعات جهاز إخراج."
+    },
+    {
+      "unit": 4,
+      "type": "fill-blank",
+      "q": "The ______ supplies electrical power to all components of the computer.",
+      "choices": [
+        "Motherboard",
+        "Power Supply",
+        "CPU Fan",
+        "Video Display Controller"
+      ],
+      "answer": "Power Supply",
+      "explain": "Power Supply يمد كل المكونات بالطاقة الكهربائية."
+    },
+    {
+      "unit": 4,
+      "type": "true-false",
+      "q": "True or False: The motherboard and the CPU are the same component.",
+      "choices": [],
+      "answer": "False",
+      "explain": "اللوحة الأم تربط المكونات، وCPU مكوّن منفصل عليها."
+    },
+    {
+      "unit": 4,
+      "type": "spot-error",
+      "q": "Spot the error: 'Merging can combine any sets of data, sorted or not.' The correction is:",
+      "choices": [
+        "Merging requires sets already sorted by the same key",
+        "Merging needs a printer",
+        "Merging is the same as duplicating",
+        "Merging deletes the key"
+      ],
+      "answer": "Merging requires sets already sorted by the same key",
+      "explain": "شرط Merging أن تكون المجموعات مرتبة بنفس الـKey."
+    },
+    {
+      "unit": 4,
+      "type": "reverse",
+      "q": "The answer is 'Recording'. Which question does it answer?",
+      "choices": [
+        "Which operation transfers data onto documents?",
+        "Which operation checks for errors?",
+        "Which operation makes copies?",
+        "Which operation retrieves stored data?"
+      ],
+      "answer": "Which operation transfers data onto documents?",
+      "explain": "Recording هو نقل البيانات إلى مستندات."
+    },
+    {
+      "unit": 4,
+      "type": "compare",
+      "q": "Classifying separates data into categories. Sorting instead:",
+      "choices": [
+        "Arranges data in a specific order using a key",
+        "Makes extra copies",
+        "Checks data for errors",
+        "Stores data for the future"
+      ],
+      "answer": "Arranges data in a specific order using a key",
+      "explain": "Sorting ترتيب بمفتاح Key، وClassifying تصنيف لفئات."
+    },
+    {
+      "unit": 4,
+      "type": "application",
+      "q": "A company keeps data only when its future value is greater than the cost of keeping it. This rule belongs to which operation?",
+      "choices": [
+        "Storing",
+        "Duplicating",
+        "Calculating",
+        "Recording"
+      ],
+      "answer": "Storing",
+      "explain": "قاعدة Storing: نحفظ فقط لو القيمة المستقبلية أكبر من التكلفة."
+    },
+    {
+      "unit": 4,
+      "type": "scenario",
+      "q": "Branch reports, each sorted by branch code, are combined into one sorted report. This operation is:",
+      "choices": [
+        "Merging",
+        "Classifying",
+        "Verifying",
+        "Feedback"
+      ],
+      "answer": "Merging",
+      "explain": "دمج مجموعات مرتبة بنفس المفتاح في مجموعة واحدة هو Merging."
+    },
+    {
+      "unit": 4,
+      "type": "odd-one-out",
+      "q": "Three of these keep data as secondary storage; which one does not?",
+      "choices": [
+        "Cloud Storage",
+        "SD Card",
+        "Zip Drive",
+        "Control Unit"
+      ],
+      "answer": "Control Unit",
+      "explain": "Control Unit جزء من CPU وليست وسيلة تخزين ثانوي."
+    },
+    {
+      "unit": 4,
+      "type": "fill-blank",
+      "q": "Making extra copies of data is the processing operation called ______.",
+      "choices": [
+        "Verifying",
+        "Duplicating",
+        "Retrieving",
+        "Summarizing"
+      ],
+      "answer": "Duplicating",
+      "explain": "Duplicating هو عمل نسخ إضافية من البيانات."
+    },
+    {
+      "unit": 4,
+      "type": "compare",
+      "q": "Retrieving brings stored data back for use. Summarizing & Reporting instead:",
+      "choices": [
+        "Condenses data and produces reports",
+        "Copies data exactly",
+        "Arranges data by a key",
+        "Compares output with the goal"
+      ],
+      "answer": "Condenses data and produces reports",
+      "explain": "Summarizing & Reporting تلخيص البيانات وإخراج تقارير."
+    },
+    {
+      "unit": 5,
+      "type": "scenario",
+      "q": "A teacher broadcasts a lesson live over the internet as it happens. This communication example is:",
+      "choices": [
+        "Podcast",
+        "Livestream",
+        "Wiki",
+        "Shared Calendar"
+      ],
+      "answer": "Livestream",
+      "explain": "البث المباشر لحظة بلحظة هو Livestream."
+    },
+    {
+      "unit": 5,
+      "type": "odd-one-out",
+      "q": "Which language does NOT belong with the education-oriented group?",
+      "choices": [
+        "BASIC",
+        "Pascal",
+        "Logo",
+        "COBOL"
+      ],
+      "answer": "COBOL",
+      "explain": "COBOL لغة أعمال، والباقي لغات تعليمية للمبتدئين والأطفال."
+    },
+    {
+      "unit": 5,
+      "type": "fill-blank",
+      "q": "______ is a declarative logic language that uses an inference engine, used in AI and natural language processing.",
+      "choices": [
+        "Perl",
+        "PROLOG",
+        "Pascal",
+        "TeX"
+      ],
+      "answer": "PROLOG",
+      "explain": "PROLOG لغة منطقية تصريحية بمحرك استنتاج Inference Engine."
+    },
+    {
+      "unit": 5,
+      "type": "true-false",
+      "q": "True or False: Pascal was designed as a structured language without GOTO.",
+      "choices": [],
+      "answer": "True",
+      "explain": "Pascal (1970) لغة Structured بلا GOTO."
+    },
+    {
+      "unit": 5,
+      "type": "spot-error",
+      "q": "Spot the error: 'NTFS stands for Network File System.' The correction is:",
+      "choices": [
+        "NTFS = New Technology File System",
+        "NTFS = National Text File System",
+        "NTFS is a file type like JPEG",
+        "NTFS = New Tape Format System"
+      ],
+      "answer": "NTFS = New Technology File System",
+      "explain": "NTFS اختصار New Technology File System."
+    },
+    {
+      "unit": 5,
+      "type": "reverse",
+      "q": "The answer is 'Perl'. Which question does it answer?",
+      "choices": [
+        "Which scripting (little) language is associated with UNIX?",
+        "Which language formats documents?",
+        "Which language is used for web pages?",
+        "Which language teaches children?"
+      ],
+      "answer": "Which scripting (little) language is associated with UNIX?",
+      "explain": "Perl لغة Scripting مرتبطة بـUNIX."
+    },
+    {
+      "unit": 5,
+      "type": "compare",
+      "q": "A process has its own independent memory. A thread, by contrast, has its own registers, stack and counter but:",
+      "choices": [
+        "Shares data, code and files with peer threads",
+        "Is heavier than a process",
+        "Cannot be scheduled",
+        "Blocks all processes when waiting"
+      ],
+      "answer": "Shares data, code and files with peer threads",
+      "explain": "Thread يشارك الذاكرة والملفات مع إخوته وله Stack خاص."
+    },
+    {
+      "unit": 5,
+      "type": "application",
+      "q": "A smart watch that sends and receives information is an example of which communication technology?",
+      "choices": [
+        "Wearable Technology",
+        "Web Conferencing",
+        "Forum",
+        "Vlog"
+      ],
+      "answer": "Wearable Technology",
+      "explain": "الساعات والنظارات الذكية أمثلة Wearable Technology."
+    },
+    {
+      "unit": 5,
+      "type": "scenario",
+      "q": "Two processes keep waiting for resources held by each other because synchronization was implemented badly. This problem is a:",
+      "choices": [
+        "Race condition solved",
+        "Deadlock",
+        "Context switch",
+        "File system"
+      ],
+      "answer": "Deadlock",
+      "explain": "سوء تنفيذ المزامنة قد يسبب Deadlocks."
+    },
+    {
+      "unit": 5,
+      "type": "fill-blank",
+      "q": "In data structures, an Array is homogeneous, while a ______ can hold heterogeneous data such as name, ID and age together.",
+      "choices": [
+        "Record",
+        "Bit",
+        "Stack",
+        "Thread"
+      ],
+      "answer": "Record",
+      "explain": "Record يجمع بيانات غير متجانسة، وArray عناصر من نفس النوع."
+    },
+    {
+      "unit": 6,
+      "type": "scenario",
+      "q": "A student notices the same kind of sub-problem repeating in many exercises and reuses one solution. This pillar of computational thinking is:",
+      "choices": [
+        "Decomposition",
+        "Pattern Recognition",
+        "Abstraction",
+        "Debugging"
+      ],
+      "answer": "Pattern Recognition",
+      "explain": "ملاحظة التشابهات المتكررة وإعادة استخدام الحل هي Pattern Recognition."
+    },
+    {
+      "unit": 6,
+      "type": "odd-one-out",
+      "q": "Which flowchart symbol pairing is the odd one out (incorrect)?",
+      "choices": [
+        "Oval = Start/End",
+        "Rectangle = Process",
+        "Parallelogram = Input/Output",
+        "Diamond = Input/Output"
+      ],
+      "answer": "Diamond = Input/Output",
+      "explain": "Diamond للقرار Decision، وParallelogram للإدخال والإخراج."
+    },
+    {
+      "unit": 6,
+      "type": "fill-blank",
+      "q": "A named storage location whose value can change during execution is called a ______.",
+      "choices": [
+        "Constant",
+        "Variable",
+        "Class",
+        "Branch"
+      ],
+      "answer": "Variable",
+      "explain": "Variable مكان تخزين مسمى تتغير قيمته أثناء التنفيذ."
+    },
+    {
+      "unit": 6,
+      "type": "true-false",
+      "q": "True or False: A logical error usually stops the program with a clear error message, so it is the easiest to find.",
+      "choices": [],
+      "answer": "False",
+      "explain": "Logical Error يجعل البرنامج يعمل بنتيجة غلط، وهو الأصعب اكتشافًا."
+    },
+    {
+      "unit": 6,
+      "type": "spot-error",
+      "q": "Spot the error: 'In SDLC, deployment comes before testing.' The correct order is:",
+      "choices": [
+        "Testing, then Deployment, then Maintenance",
+        "Maintenance, then Testing",
+        "Deployment is the first stage",
+        "Testing is never needed"
+      ],
+      "answer": "Testing, then Deployment, then Maintenance",
+      "explain": "ترتيب SDLC: اختبار ثم نشر ثم صيانة."
+    },
+    {
+      "unit": 6,
+      "type": "reverse",
+      "q": "The answer is 'Event-Driven'. Which question does it answer?",
+      "choices": [
+        "Which paradigm responds to clicks and messages in GUI/mobile apps?",
+        "Which paradigm uses only functions top-down?",
+        "Which paradigm hides data in objects?",
+        "Which stage follows design in SDLC?"
+      ],
+      "answer": "Which paradigm responds to clicks and messages in GUI/mobile apps?",
+      "explain": "Event-Driven يستجيب لأحداث مثل النقر والرسائل."
+    },
+    {
+      "unit": 6,
+      "type": "compare",
+      "q": "A stack is LIFO and a queue is FIFO. A List, by contrast, is mainly distinguished by:",
+      "choices": [
+        "Dynamic size that can grow and shrink",
+        "Last-in-first-out order",
+        "First-in-first-out order",
+        "Fixed size only"
+      ],
+      "answer": "Dynamic size that can grow and shrink",
+      "explain": "List حجمها ديناميكي يتغير أثناء التنفيذ."
+    },
+    {
+      "unit": 6,
+      "type": "application",
+      "q": "Naming a variable studentAge instead of x, with clear comments and organised code, is an example of:",
+      "choices": [
+        "Clean Code",
+        "Runtime error handling",
+        "Abstraction only",
+        "Version branching"
+      ],
+      "answer": "Clean Code",
+      "explain": "الأسماء المعبرة والتعليقات والتنظيم من Clean Code."
+    },
+    {
+      "unit": 7,
+      "type": "scenario",
+      "q": "A game studio needs high performance and direct control over memory. Based on the book, a suitable language is:",
+      "choices": [
+        "HTML",
+        "C++",
+        "SQL",
+        "PROLOG"
+      ],
+      "answer": "C++",
+      "explain": "C++ عالية الأداء وتُستخدم في الألعاب والتحكم بالذاكرة."
+    },
+    {
+      "unit": 7,
+      "type": "odd-one-out",
+      "q": "Which item is NOT listed among C++ uses in the book?",
+      "choices": [
+        "Operating systems",
+        "Embedded systems",
+        "Browsers",
+        "Spreadsheet formulas"
+      ],
+      "answer": "Spreadsheet formulas",
+      "explain": "استخدامات C++: أنظمة تشغيل وألعاب ومدمجة ومتصفحات وغيرها."
+    },
+    {
+      "unit": 7,
+      "type": "fill-blank",
+      "q": "Because C++ is close to C, C# and Java, moving between these languages is ______.",
+      "choices": [
+        "Impossible",
+        "Easier",
+        "Forbidden",
+        "Slower in all cases"
+      ],
+      "answer": "Easier",
+      "explain": "قرب C++ من C وC# وJava يجعل التنقل بينها أسهل."
+    },
+    {
+      "unit": 7,
+      "type": "true-false",
+      "q": "True or False: C++ code can be reused, and the language runs across different platforms.",
+      "choices": [],
+      "answer": "True",
+      "explain": "C++ Cross-platform وكودها قابل لإعادة الاستخدام."
+    },
+    {
+      "unit": 7,
+      "type": "spot-error",
+      "q": "Spot the error: 'C++ was created as an extension of Java.' The correction is:",
+      "choices": [
+        "C++ is an extension of C, with similar syntax",
+        "C++ is an extension of HTML",
+        "C++ replaced SQL",
+        "C++ has no relation to C"
+      ],
+      "answer": "C++ is an extension of C, with similar syntax",
+      "explain": "C++ امتداد للغة C وبنفس الـSyntax تقريبًا."
+    },
+    {
+      "unit": 7,
+      "type": "compare",
+      "q": "Compared with C, C++ adds object-oriented support. Which pair of topics belongs to that added side in the book?",
+      "choices": [
+        "Constructors and Inheritance",
+        "Octal and Hexadecimal",
+        "Networks and File Systems",
+        "Logic gates and truth tables"
+      ],
+      "answer": "Constructors and Inheritance",
+      "explain": "Constructors وInheritance من موضوعات OOP في C++."
+    },
+    {
+      "unit": 8,
+      "type": "scenario",
+      "q": "A lamp lights only when both switches are ON at the same time. This behaviour matches which gate?",
+      "choices": [
+        "OR",
+        "AND",
+        "NOT",
+        "XOR"
+      ],
+      "answer": "AND",
+      "explain": "AND مخرجه 1 فقط لو كل المدخلات 1."
+    },
+    {
+      "unit": 8,
+      "type": "odd-one-out",
+      "q": "Which gate is NOT one of the basic gates?",
+      "choices": [
+        "AND",
+        "OR",
+        "NOT",
+        "NAND"
+      ],
+      "answer": "NAND",
+      "explain": "الأساسية AND وOR وNOT، وNAND مشتقة منها."
+    },
+    {
+      "unit": 8,
+      "type": "fill-blank",
+      "q": "EEPROM can be erased ______ and is used in modern motherboards to store the BIOS.",
+      "choices": [
+        "By ultraviolet rays",
+        "Electrically",
+        "Only once",
+        "By magnets"
+      ],
+      "answer": "Electrically",
+      "explain": "EEPROM تُمسح كهربائيًا وتحفظ BIOS في اللوحات الحديثة."
+    },
+    {
+      "unit": 8,
+      "type": "true-false",
+      "q": "True or False: DRAM keeps its contents when power is cut off.",
+      "choices": [],
+      "answer": "False",
+      "explain": "DRAM تفقد محتواها عند انقطاع الطاقة."
+    },
+    {
+      "unit": 8,
+      "type": "spot-error",
+      "q": "Spot the error: 'An XOR gate outputs 1 when both inputs are the same.' The correction is:",
+      "choices": [
+        "XOR outputs 1 only when inputs differ; same inputs give 0",
+        "XOR always outputs 1",
+        "XOR has one input only",
+        "XOR is the same as AND"
+      ],
+      "answer": "XOR outputs 1 only when inputs differ; same inputs give 0",
+      "explain": "XOR يعطي 1 عند الاختلاف و0 عند التشابه."
+    },
+    {
+      "unit": 8,
+      "type": "compare",
+      "q": "A NOR gate receives inputs 0 and 0. Compared with an OR gate on the same inputs, its output is:",
+      "choices": [
+        "1, while OR gives 0",
+        "0, while OR gives 1",
+        "1, the same as OR",
+        "0, the same as OR"
+      ],
+      "answer": "1, while OR gives 0",
+      "explain": "NOR عكس OR: مع صفرين يعطي 1 بينما OR يعطي 0."
+    }
+  ],
+  "bank": [
+    {
+      "unit": 0,
+      "type": "exam-mcq",
+      "q": "Which set lists applications of Big Data?",
+      "choices": [
+        "Internet Search, Digital Ads, Recommenders",
+        "Financial Services, Communications, Retail",
+        "Healthcare, Travel, Gaming",
+        "Mean, Median, Mode"
+      ],
+      "answer": "Financial Services, Communications, Retail",
+      "explain": "تطبيقات Big Data: خدمات مالية واتصالات وتجزئة."
+    },
+    {
+      "unit": 0,
+      "type": "definition",
+      "q": "Define Information in the book's sense.",
+      "choices": [],
+      "answer": "Information is the result of processing data; it can be interpreted and processed repeatedly (letter to word to phrase to sentence to knowledge) and can be encoded or encrypted.",
+      "explain": "Information ناتج معالجة البيانات وقابلة للترميز والتشفير."
+    },
+    {
+      "unit": 0,
+      "type": "why",
+      "q": "Why is RAM called Random Access Memory?",
+      "choices": [],
+      "answer": "Because its locations can be accessed in any order, unlike sequential access such as a cassette tape.",
+      "explain": "لأن الوصول لأماكنها بأي ترتيب عكس الوصول التتابعي."
+    },
+    {
+      "unit": 0,
+      "type": "difference",
+      "q": "What is the difference between System Analysis and System Design?",
+      "choices": [],
+      "answer": "Analysis is top-down, focuses on user needs, comes first and produces a Requirements Document; Design is bottom-up, focuses on architecture/components and produces a Design Document.",
+      "explain": "التحليل أولًا Top-down للمتطلبات، والتصميم Bottom-up للبنية."
+    },
+    {
+      "unit": 0,
+      "type": "give-example",
+      "q": "Give two examples of tools used in System Analysis.",
+      "choices": [],
+      "answer": "Any two of: UI mockups, usage patterns, feasibility analysis.",
+      "explain": "أدوات التحليل: نماذج واجهة وأنماط استخدام وتحليل جدوى."
+    },
+    {
+      "unit": 0,
+      "type": "short-answer",
+      "q": "List the five parts of the basic structure of a computer.",
+      "choices": [],
+      "answer": "Input devices, output devices, I/O ports, CPU, and memory.",
+      "explain": "الأجزاء الخمسة: إدخال وإخراج ومنافذ وCPU وذاكرة."
+    },
+    {
+      "unit": 0,
+      "type": "exam-mcq",
+      "q": "Which analysis type recommends the best course of action, e.g. using lead scoring?",
+      "choices": [
+        "Descriptive",
+        "Diagnostic",
+        "Prescriptive",
+        "Inferential"
+      ],
+      "answer": "Prescriptive",
+      "explain": "Prescriptive يقترح أفضل إجراء تالٍ."
+    },
+    {
+      "unit": 0,
+      "type": "why",
+      "q": "Why must correlation not be treated as causation during interpretation of data analysis?",
+      "choices": [],
+      "answer": "Because two things moving together does not prove one causes the other; ignoring this (and confirmation bias) leads to wrong conclusions.",
+      "explain": "الارتباط لا يعني السببية، والخلط بينهما يقود لاستنتاجات خاطئة."
+    },
+    {
+      "unit": 1,
+      "type": "exam-mcq",
+      "q": "What is the base-2 representation of decimal thirty-seven?",
+      "choices": [
+        "100101",
+        "101001",
+        "100111",
+        "110101"
+      ],
+      "answer": "100101",
+      "explain": "37 = 32+4+1 أي 100101₂."
+    },
+    {
+      "unit": 1,
+      "type": "definition",
+      "q": "What does it mean that a number system is positional?",
+      "choices": [],
+      "answer": "The value of a digit depends on its position: digit × (base raised to the position number, starting from 0 on the right).",
+      "explain": "قيمة الرقم حسب مكانه مضروبًا في الأساس مرفوعًا لأس الخانة."
+    },
+    {
+      "unit": 1,
+      "type": "why",
+      "q": "In repeated division by 2, why must the remainder sequence be reversed at the end?",
+      "choices": [],
+      "answer": "Because the first remainder obtained is the least significant bit (rightmost), so reading the remainders in reverse puts the most significant bit first.",
+      "explain": "أول باقٍ هو LSB على اليمين، فالقراءة العكسية تضع MSB أولًا."
+    },
+    {
+      "unit": 1,
+      "type": "difference",
+      "q": "What is the difference between MSB and LSB?",
+      "choices": [],
+      "answer": "MSB is the leftmost (most significant) bit with the largest weight; LSB is the rightmost (least significant) bit with the smallest weight.",
+      "explain": "MSB أقصى الشمال بأكبر وزن، وLSB أقصى اليمين بأصغر وزن."
+    },
+    {
+      "unit": 1,
+      "type": "give-example",
+      "q": "Give an example converting a binary number to hexadecimal by grouping.",
+      "choices": [],
+      "answer": "Example: (111101)₂ = 0011 1101 = 3D₁₆, grouping four bits from the right with weights 8-4-2-1.",
+      "explain": "تجميع كل 4 بت من اليمين بأوزان 8-4-2-1."
+    },
+    {
+      "unit": 1,
+      "type": "short-answer",
+      "q": "How many bytes are in 2 KB according to the book?",
+      "choices": [],
+      "answer": "2048 bytes (2 × 1024).",
+      "explain": "كل وحدة ×1024، فـ2KB تساوي 2048 بايت."
+    },
+    {
+      "unit": 2,
+      "type": "exam-mcq",
+      "q": "Choose the bit pattern that represents one half after the binary point.",
+      "choices": [
+        "0.1",
+        "0.01",
+        "0.101",
+        "0.001"
+      ],
+      "answer": "0.1",
+      "explain": "0.5×2=1.0 فيكون الناتج 0.1₂."
+    },
+    {
+      "unit": 2,
+      "type": "definition",
+      "q": "State the general addition rule for any base B.",
+      "choices": [],
+      "answer": "Add digit by digit; if a column sum reaches or exceeds B, subtract B, write the remainder and carry 1 to the next column.",
+      "explain": "لو مجموع الخانة وصل للأساس أو عدّاه نطرح الأساس ونرحّل 1."
+    },
+    {
+      "unit": 2,
+      "type": "why",
+      "q": "Why does 1 + 1 in binary produce a carry?",
+      "choices": [],
+      "answer": "Because the sum 2 reaches the base 2, so we write 0 and carry 1 (the result is written 10₂).",
+      "explain": "المجموع 2 وصل للأساس فنكتب 0 ونرحّل 1."
+    },
+    {
+      "unit": 2,
+      "type": "difference",
+      "q": "How does converting a mixed number (integer + fraction) differ between its two parts?",
+      "choices": [],
+      "answer": "The integer part is repeatedly divided by 2 (remainders bottom-up), while the fractional part is repeatedly multiplied by 2 (integer parts top-down); the two results are joined at the point.",
+      "explain": "الصحيح بالقسمة والكسر بالضرب، ويُجمعان عند العلامة."
+    },
+    {
+      "unit": 2,
+      "type": "give-example",
+      "q": "Give an example of octal addition that needs a carry in every column.",
+      "choices": [],
+      "answer": "Example: (777)₈ + (1)₈ = (1000)₈; each column reaches 8, so 0 is written and 1 carried.",
+      "explain": "كل خانة تصل 8 فنكتب 0 ونرحّل 1."
+    },
+    {
+      "unit": 2,
+      "type": "short-answer",
+      "q": "Compute (1011)₂ + (1101)₂.",
+      "choices": [],
+      "answer": "(11000)₂ (11 + 13 = 24).",
+      "explain": "11+13=24 و24 في Binary هي 11000."
+    },
+    {
+      "unit": 3,
+      "type": "exam-mcq",
+      "q": "Add the hexadecimal values 2F and 18. What sum do you get?",
+      "choices": [
+        "47",
+        "3F",
+        "57",
+        "4G"
+      ],
+      "answer": "47",
+      "explain": "F+8=23-16=7 ورحّل1، ثم 2+1+1=4."
+    },
+    {
+      "unit": 3,
+      "type": "definition",
+      "q": "State the general subtraction (borrowing) rule for base B.",
+      "choices": [],
+      "answer": "If a digit is too small to subtract from, borrow 1 from the next higher digit: add B to the current digit and subtract 1 from the higher digit.",
+      "explain": "الاستلاف يضيف الأساس B للخانة وينقّص 1 من الخانة الأعلى."
+    },
+    {
+      "unit": 3,
+      "type": "why",
+      "q": "Why is the result of (123)₈ − (456)₈ written with a minus sign?",
+      "choices": [],
+      "answer": "Because the number subtracted is larger than the number it is subtracted from, so we swap them, subtract, and mark the result negative: −(333)₈.",
+      "explain": "المطروح أكبر، فنبدّل ونطرح ونضع إشارة سالب."
+    },
+    {
+      "unit": 3,
+      "type": "difference",
+      "q": "How does borrowing differ between octal and hexadecimal subtraction?",
+      "choices": [],
+      "answer": "Borrowing adds 8 to the digit in octal but adds 16 in hexadecimal, in each case equal to the base, while the next digit decreases by 1.",
+      "explain": "قيمة الاستلاف تساوي الأساس: 8 أو 16."
+    },
+    {
+      "unit": 3,
+      "type": "give-example",
+      "q": "Give an example of binary subtraction that requires borrowing across a zero.",
+      "choices": [],
+      "answer": "Example: (1000)₂ − (1)₂ = (111)₂; the borrow is taken from the leading 1 across the zeros.",
+      "explain": "الاستلاف يمتد عبر الأصفار حتى يجد 1."
+    },
+    {
+      "unit": 3,
+      "type": "short-answer",
+      "q": "Compute (D4)₁₆ − (7E)₁₆.",
+      "choices": [],
+      "answer": "(56)₁₆.",
+      "explain": "4-E بالاستلاف: 4+16-14=6، ثم C-7=5."
+    },
+    {
+      "unit": 4,
+      "type": "exam-mcq",
+      "q": "Which component controls the video output to the display?",
+      "choices": [
+        "Sound Card",
+        "Video Display Controller",
+        "Optical Drive",
+        "CPU Fan"
+      ],
+      "answer": "Video Display Controller",
+      "explain": "VDC يتحكم في إخراج الفيديو للشاشة."
+    },
+    {
+      "unit": 4,
+      "type": "definition",
+      "q": "Define an input device and an output device.",
+      "choices": [],
+      "answer": "An input device enters data/instructions into the computer (e.g. keyboard, scanner); an output device presents processing results in human-understandable form (e.g. monitor, printer).",
+      "explain": "الإدخال يدخّل البيانات، والإخراج يعرض النتيجة بلغة مفهومة."
+    },
+    {
+      "unit": 4,
+      "type": "why",
+      "q": "Why is numeric sorting faster than alphabetic sorting in automated processing?",
+      "choices": [],
+      "answer": "Because, as stated in the book, numeric keys are processed faster than alphabetic keys by the machine.",
+      "explain": "الترتيب الرقمي أسرع من الأبجدي في المعالجة الآلية."
+    },
+    {
+      "unit": 4,
+      "type": "difference",
+      "q": "What is the difference between Verifying and Feedback?",
+      "choices": [],
+      "answer": "Verifying checks recorded data for errors; Feedback compares the output with the goal set in advance and corrects deviations.",
+      "explain": "Verifying مراجعة أخطاء، وFeedback مقارنة المخرجات بالهدف."
+    },
+    {
+      "unit": 4,
+      "type": "give-example",
+      "q": "Give three examples of modern secondary storage devices.",
+      "choices": [],
+      "answer": "Any three of: SSD, HDD, USB flash, SD card, cloud storage, CD/DVD/Blu-ray.",
+      "explain": "أمثلة التخزين الثانوي الحديث متعددة رغم اختفاء الفلوبي."
+    },
+    {
+      "unit": 4,
+      "type": "short-answer",
+      "q": "What does the Calculating operation do?",
+      "choices": [],
+      "answer": "It performs arithmetic operations on the data.",
+      "explain": "Calculating تنفيذ العمليات الحسابية على البيانات."
+    },
+    {
+      "unit": 4,
+      "type": "exam-mcq",
+      "q": "Which device reads CDs and DVDs?",
+      "choices": [
+        "Optical Drive",
+        "Sound Card",
+        "Joystick",
+        "External Port"
+      ],
+      "answer": "Optical Drive",
+      "explain": "Optical Drive يقرأ الأقراص الضوئية CD وDVD."
+    },
+    {
+      "unit": 4,
+      "type": "why",
+      "q": "Why can data be retrieved later after the Storing operation?",
+      "choices": [],
+      "answer": "Because storing saves data for future use, so the Retrieving operation can bring it back when needed.",
+      "explain": "التخزين يحفظ للمستقبل فيمكن الاسترجاع عند الحاجة."
+    },
+    {
+      "unit": 5,
+      "type": "exam-mcq",
+      "q": "Which language was created in 1972 at AT&T for operating systems?",
+      "choices": [
+        "FORTRAN",
+        "COBOL",
+        "C",
+        "Python"
+      ],
+      "answer": "C",
+      "explain": "C ظهرت 1972 في AT&T لأنظمة التشغيل."
+    },
+    {
+      "unit": 5,
+      "type": "definition",
+      "q": "Define a process and a thread.",
+      "choices": [],
+      "answer": "A process is a program in execution with its own program counter, stack, registers and code; a thread is a lightweight process managed by the scheduler that shares data/code/files with peer threads but has its own registers, stack and counter.",
+      "explain": "Process برنامج قيد التنفيذ مستقل، وThread خفيف يشارك الذاكرة."
+    },
+    {
+      "unit": 5,
+      "type": "why",
+      "q": "Why is process synchronization needed?",
+      "choices": [],
+      "answer": "To coordinate access to shared resources in a controlled way and prevent race conditions, keeping data consistent.",
+      "explain": "لتنسيق الوصول للموارد المشتركة ومنع Race Conditions."
+    },
+    {
+      "unit": 5,
+      "type": "difference",
+      "q": "What is the difference between low-level and high-level languages?",
+      "choices": [],
+      "answer": "Low-level languages (machine, assembly) make the programmer manage device details; high-level languages hide those details and are easier to read and write.",
+      "explain": "المنخفضة تدير تفاصيل الجهاز، والعالية تخفيها وأسهل."
+    },
+    {
+      "unit": 5,
+      "type": "give-example",
+      "q": "Give three examples of communication technology.",
+      "choices": [],
+      "answer": "Any three of: phone, email, blogs, social media, vlogs, podcasts, livestream, online chat, web conferencing, SMS, shared calendars, forums, wikis, collaborative documents, wearable technology, smart speakers.",
+      "explain": "أي ثلاثة من أمثلة تقنية الاتصال الستة عشر."
+    },
+    {
+      "unit": 5,
+      "type": "short-answer",
+      "q": "Name the three control structures in programming.",
+      "choices": [],
+      "answer": "Sequence, conditional (selection), and iterative (looping).",
+      "explain": "تراكيب التحكم: تتابع وشرط وتكرار."
+    },
+    {
+      "unit": 5,
+      "type": "exam-mcq",
+      "q": "Which pair correctly expands a file type?",
+      "choices": [
+        "PNG = Portable Network Graphic",
+        "PDF = Program Data File",
+        "GIF = General Image Format",
+        "MP4 = Music Player 4"
+      ],
+      "answer": "PNG = Portable Network Graphic",
+      "explain": "PNG اختصار Portable Network Graphic وPDF اختصار Portable Document Format."
+    },
+    {
+      "unit": 6,
+      "type": "exam-mcq",
+      "q": "Which SDLC stage includes unit, integration and system testing?",
+      "choices": [
+        "Requirement Analysis",
+        "Implementation",
+        "Testing",
+        "Maintenance"
+      ],
+      "answer": "Testing",
+      "explain": "مرحلة Testing تشمل اختبار الوحدة والتكامل والنظام."
+    },
+    {
+      "unit": 6,
+      "type": "definition",
+      "q": "Define an algorithm and list its required properties.",
+      "choices": [],
+      "answer": "An algorithm is a finite sequence of well-defined instructions to solve a problem; a good one has clear instructions, defined input, defined output, finiteness and efficiency.",
+      "explain": "خوارزمية: خطوات محدودة واضحة بمدخلات ومخرجات محددة وكفاءة."
+    },
+    {
+      "unit": 6,
+      "type": "why",
+      "q": "Why are flowcharts useful before coding?",
+      "choices": [],
+      "answer": "They visualise the logic, help discover logical errors early, and serve as documentation and a communication tool.",
+      "explain": "تصوّر المنطق وتكشف الأخطاء مبكرًا وتوثّق الحل."
+    },
+    {
+      "unit": 6,
+      "type": "difference",
+      "q": "What is the difference between a syntax error and a runtime error?",
+      "choices": [],
+      "answer": "A syntax error breaks language rules (e.g. a missing semicolon) and prevents running; a runtime error occurs during execution (e.g. division by zero or a missing file).",
+      "explain": "Syntax مخالفة قواعد اللغة، وRuntime يحدث أثناء التنفيذ."
+    },
+    {
+      "unit": 6,
+      "type": "give-example",
+      "q": "Give an example of abstraction in everyday problem solving.",
+      "choices": [],
+      "answer": "Example: planning a trip by focusing on destination, dates and budget while ignoring details such as the colour of the bus seats.",
+      "explain": "التركيز على المهم وتجاهل التفاصيل غير المؤثرة."
+    },
+    {
+      "unit": 6,
+      "type": "short-answer",
+      "q": "In Git, what do Repository, Commit, Branch and Merge mean briefly?",
+      "choices": [],
+      "answer": "Repository: the project store; Commit: a saved snapshot of changes; Branch: a parallel line of work; Merge: combining branches back together.",
+      "explain": "مستودع وحفظ لقطة وفرع موازٍ ودمج الفروع."
+    },
+    {
+      "unit": 7,
+      "type": "exam-mcq",
+      "q": "Which of these is listed as a C++ section in the book?",
+      "choices": [
+        "Pointers",
+        "Logic Gates",
+        "File Systems",
+        "Number Systems"
+      ],
+      "answer": "Pointers",
+      "explain": "Pointers من أقسام C++ المذكورة في الكتاب."
+    },
+    {
+      "unit": 7,
+      "type": "definition",
+      "q": "How does the book describe C++?",
+      "choices": [],
+      "answer": "A cross-platform, high-performance language developed by Bjarne Stroustrup as an extension of C, supporting classes and objects with high control over system resources and memory.",
+      "explain": "لغة عالية الأداء عبر المنصات، امتداد لـC وتدعم OOP."
+    },
+    {
+      "unit": 7,
+      "type": "why",
+      "q": "Why do programmers choose C++ for games and embedded systems?",
+      "choices": [],
+      "answer": "Because of its high performance and large control over system resources and memory.",
+      "explain": "لأدائها العالي وتحكمها الكبير في الموارد والذاكرة."
+    },
+    {
+      "unit": 7,
+      "type": "give-example",
+      "q": "Give two application areas of C++ mentioned in the book.",
+      "choices": [],
+      "answer": "Any two of: operating systems, GUIs, embedded systems, games, desktop applications, browsers.",
+      "explain": "أي مجالين من استخدامات C++ المذكورة."
+    },
+    {
+      "unit": 8,
+      "type": "exam-mcq",
+      "q": "An AND gate with inputs 1 and 0 gives output:",
+      "choices": [
+        "1",
+        "0",
+        "Both 0 and 1",
+        "No output"
+      ],
+      "answer": "0",
+      "explain": "AND يعطي 1 فقط لو كل المدخلات 1."
+    },
+    {
+      "unit": 8,
+      "type": "definition",
+      "q": "Define a logic gate and a truth table.",
+      "choices": [],
+      "answer": "A logic gate is a simple electronic circuit that performs a logical operation on one or more inputs and produces one logical output; a truth table represents all possible combinations of the logical expression.",
+      "explain": "بوابة منطقية تنفذ عملية منطقية، وجدول الحقيقة يعرض كل الاحتمالات."
+    },
+    {
+      "unit": 8,
+      "type": "why",
+      "q": "Why is EEPROM suitable for storing the BIOS on modern motherboards?",
+      "choices": [],
+      "answer": "Because it can be erased and reprogrammed electrically, so BIOS settings can be updated without removing the chip.",
+      "explain": "لأنها تُمسح وتُبرمج كهربائيًا فيمكن تحديث BIOS."
+    },
+    {
+      "unit": 8,
+      "type": "difference",
+      "q": "What is the difference between PROM and EPROM?",
+      "choices": [],
+      "answer": "PROM can be programmed only once; EPROM can be erased with ultraviolet rays and reprogrammed.",
+      "explain": "PROM مرة واحدة، وEPROM تُمسح بـUV ويعاد برمجتها."
+    },
+    {
+      "unit": 8,
+      "type": "short-answer",
+      "q": "Switches connected in parallel represent which gate, and when is its output 1?",
+      "choices": [],
+      "answer": "The OR gate; its output is 1 if any input is 1.",
+      "explain": "التوازي يمثل OR، ومخرجه 1 لو أي مدخل 1."
+    }
+  ]
+}

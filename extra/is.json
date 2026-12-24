@@ -1,0 +1,1471 @@
+{
+  "training": [
+    {
+      "unit": 0,
+      "type": "scenario",
+      "q": "A pharmacy chain manager opens a dashboard showing which branches are running low on medicine, then decides where to send stock. Which role of information systems is mainly shown?",
+      "choices": [
+        "Decision Making",
+        "Digital piracy",
+        "Network design",
+        "Data entry only"
+      ],
+      "answer": "Decision Making",
+      "explain": "المعلومات الملخصة في الوقت المناسب تساعد المدير على اتخاذ قرار توزيع المخزون."
+    },
+    {
+      "unit": 0,
+      "type": "odd-one-out",
+      "q": "Which one is NOT among the six roles of information systems in organizations?",
+      "choices": [
+        "Operations Management",
+        "Customer Relationship Management",
+        "Designing network cables",
+        "Teamwork and Collaboration"
+      ],
+      "answer": "Designing network cables",
+      "explain": "الأدوار الستة تشمل العمليات والقرار والإنتاجية وCRM والتعاون والتنافسية، وليس تصميم الكابلات."
+    },
+    {
+      "unit": 0,
+      "type": "fill-blank",
+      "q": "A system is a set of interrelated components working together toward a common ____.",
+      "choices": [
+        "goal",
+        "password",
+        "cable",
+        "file"
+      ],
+      "answer": "goal",
+      "explain": "تعريف System: مكونات مترابطة تعمل لهدف مشترك."
+    },
+    {
+      "unit": 0,
+      "type": "true-false",
+      "q": "True or False: A long list of raw exam scores, with no processing, is already decision-ready information.",
+      "choices": [],
+      "answer": "False",
+      "explain": "الدرجات الخام Data؛ بعد المعالجة والتلخيص تصبح Information تقود إلى قرار."
+    },
+    {
+      "unit": 0,
+      "type": "spot-error",
+      "q": "Spot the error: 'An information system only stores information; it never distributes it to users.'",
+      "choices": [
+        "It also collects, processes and distributes information",
+        "Storage is not part of it",
+        "Users never need information",
+        "It only prints paper"
+      ],
+      "answer": "It also collects, processes and distributes information",
+      "explain": "وظائف IS: collect, process, store, distribute لدعم القرار والتنسيق والتحكم."
+    },
+    {
+      "unit": 0,
+      "type": "reverse",
+      "q": "Which description matches Improving Competitiveness?",
+      "choices": [
+        "Using data mining and AI to offer a faster, better service than rivals",
+        "Recording daily attendance only",
+        "Sharing one file inside a team",
+        "Answering one customer complaint"
+      ],
+      "answer": "Using data mining and AI to offer a faster, better service than rivals",
+      "explain": "تحسين التنافسية يعني ميزة على المنافسين، وتدعمه تقنيات مثل AI وML وData Mining."
+    },
+    {
+      "unit": 0,
+      "type": "compare",
+      "q": "Compare Data and Information using bank transactions as your example.",
+      "choices": [],
+      "answer": "Data are raw facts such as individual deposit and withdrawal amounts; Information is the processed result, such as a monthly statement or balance summary that supports a decision.",
+      "explain": "البيانات حقائق خام، والمعلومات ناتج معالجتها بصورة مفيدة للقرار."
+    },
+    {
+      "unit": 0,
+      "type": "application",
+      "q": "A gym records each member's check-in time and later shows the busiest hours. Identify the input, processing and output.",
+      "choices": [],
+      "answer": "Input: member check-in times. Processing: counting and grouping visits by hour. Output: a report of the busiest hours.",
+      "explain": "طبّق نموذج Input ثم Processing ثم Output على المثال."
+    },
+    {
+      "unit": 0,
+      "type": "scenario",
+      "q": "Students in different cities edit the same project file and comment on each other's work online. This mainly supports:",
+      "choices": [
+        "Teamwork and Collaboration",
+        "Improving Competitiveness only",
+        "Operations Management only",
+        "Data storage only"
+      ],
+      "answer": "Teamwork and Collaboration",
+      "explain": "الفرق الافتراضية ومشاركة الملفات من دور العمل الجماعي والتعاون."
+    },
+    {
+      "unit": 0,
+      "type": "fill-blank",
+      "q": "Building an information system follows planning, design, development, testing, then ____.",
+      "choices": [
+        "maintenance",
+        "deletion",
+        "piracy",
+        "marketing"
+      ],
+      "answer": "maintenance",
+      "explain": "مراحل بناء النظام تنتهي بالصيانة بعد الاختبار."
+    },
+    {
+      "unit": 1,
+      "type": "scenario",
+      "q": "In a clinic CBIS, nurses enter patient visits and doctors read the records. The nurses and doctors belong to which component?",
+      "choices": [
+        "People",
+        "Data",
+        "Processes",
+        "Networks"
+      ],
+      "answer": "People",
+      "explain": "مكوّن People هو المستخدمون والعاملون الذين يستخدمون النظام ويديرونه."
+    },
+    {
+      "unit": 1,
+      "type": "odd-one-out",
+      "q": "Hardware, Software and Networks expand the Technology (IT) component. Which item does NOT belong to that expansion?",
+      "choices": [
+        "Hardware",
+        "Software",
+        "Networks",
+        "Procedures"
+      ],
+      "answer": "Procedures",
+      "explain": "Procedures هي Processes، مكوّن مستقل في CBIS وليست جزءًا من فكّ IT."
+    },
+    {
+      "unit": 1,
+      "type": "fill-blank",
+      "q": "The CBIS components work together to collect, process, store and ____ information.",
+      "choices": [
+        "retrieve",
+        "delete",
+        "hide",
+        "print only"
+      ],
+      "answer": "retrieve",
+      "explain": "الوظائف معًا: جمع ومعالجة وتخزين واسترجاع المعلومات."
+    },
+    {
+      "unit": 1,
+      "type": "true-false",
+      "q": "True or False: A CBIS is complete with technology alone, even if no people use or run it.",
+      "choices": [],
+      "answer": "False",
+      "explain": "People مكوّن أساسي من الأربعة، فلا يكتمل CBIS بالتكنولوجيا وحدها."
+    },
+    {
+      "unit": 1,
+      "type": "spot-error",
+      "q": "Spot the error: 'CBIS means only hardware, software and networks.'",
+      "choices": [
+        "That describes Technology (IT); CBIS also includes People, Data and Processes",
+        "Hardware is never used",
+        "Networks replace data",
+        "Software is a person"
+      ],
+      "answer": "That describes Technology (IT); CBIS also includes People, Data and Processes",
+      "explain": "الأجهزة والبرمجيات والشبكات هي IT فقط، وCBIS أوسع منها."
+    },
+    {
+      "unit": 1,
+      "type": "reverse",
+      "q": "Which CBIS component is described by: 'the steps staff must follow to register a new patient'?",
+      "choices": [
+        "Processes (Procedures)",
+        "Hardware",
+        "Data",
+        "Networks"
+      ],
+      "answer": "Processes (Procedures)",
+      "explain": "الخطوات المتبعة هي العمليات أو الإجراءات."
+    },
+    {
+      "unit": 1,
+      "type": "compare",
+      "q": "Compare the four-component view of CBIS with the expanded six-component list.",
+      "choices": [],
+      "answer": "The four components are People, Technology, Data and Processes. The six-item list is the same idea with Technology expanded into Hardware, Software and Networks, giving hardware, software, data, people, processes and networks.",
+      "explain": "الستة ليست فكرة مختلفة؛ هي الأربعة بعد فكّ IT إلى ثلاثة عناصر."
+    },
+    {
+      "unit": 1,
+      "type": "application",
+      "q": "Give one school example for each CBIS component: People, Technology, Data and Processes.",
+      "choices": [],
+      "answer": "People: teachers and students. Technology: computers, the school program and the network. Data: student names and grades. Processes: the steps for enrolling a student and recording grades.",
+      "explain": "مثال واحد لكل مكوّن من مكونات CBIS الأربعة."
+    },
+    {
+      "unit": 2,
+      "type": "scenario",
+      "q": "A cashier passes a product barcode over a scanner and the price appears. The scanner is performing which hardware function?",
+      "choices": [
+        "Input",
+        "Output",
+        "Storage",
+        "Control"
+      ],
+      "answer": "Input",
+      "explain": "الماسح يُدخل البيانات ويحوّلها إلى صورة إلكترونية."
+    },
+    {
+      "unit": 2,
+      "type": "odd-one-out",
+      "q": "Which device is the odd one out as an input device?",
+      "choices": [
+        "Keyboard",
+        "Mouse",
+        "Touch Screen",
+        "Projector"
+      ],
+      "answer": "Projector",
+      "explain": "الكيبورد والماوس وشاشة اللمس إدخال، أما البروجكتور فإخراج."
+    },
+    {
+      "unit": 2,
+      "type": "fill-blank",
+      "q": "The CPU contains the ALU and the ____ Unit.",
+      "choices": [
+        "Control",
+        "Storage",
+        "Output",
+        "Network"
+      ],
+      "answer": "Control",
+      "explain": "وحدة التحكم CU توجّه تدفق البيانات وتنسّق التنفيذ."
+    },
+    {
+      "unit": 2,
+      "type": "true-false",
+      "q": "True or False: Secondary storage loses its contents as soon as the computer is switched off.",
+      "choices": [],
+      "answer": "False",
+      "explain": "التخزين الثانوي دائم مثل HDD وSSD، والمؤقت هو Primary أثناء التشغيل."
+    },
+    {
+      "unit": 2,
+      "type": "spot-error",
+      "q": "Spot the error: 'LAN, MAN and WAN are network topologies.'",
+      "choices": [
+        "They are network types by geographic coverage; topologies are Bus, Star, Ring and Mesh",
+        "They are software types",
+        "They are storage devices",
+        "They are input devices"
+      ],
+      "answer": "They are network types by geographic coverage; topologies are Bus, Star, Ring and Mesh",
+      "explain": "Topology شكل التوصيل، ونوع الشبكة بحسب التغطية الجغرافية."
+    },
+    {
+      "unit": 2,
+      "type": "reverse",
+      "q": "A printer turns electronic information into a paper receipt a customer can read. Which hardware function is this?",
+      "choices": [
+        "Output",
+        "Input",
+        "Processing",
+        "Control"
+      ],
+      "answer": "Output",
+      "explain": "الإخراج يحوّل المعلومات الإلكترونية لصورة يفهمها المستخدم."
+    },
+    {
+      "unit": 2,
+      "type": "compare",
+      "q": "Compare primary storage and secondary storage.",
+      "choices": [],
+      "answer": "Primary storage is temporary and used while the computer is running; secondary storage is permanent, such as HDD, SSD and optical disks, and keeps data after shutdown.",
+      "explain": "الأول مؤقت أثناء التشغيل، والثاني دائم."
+    },
+    {
+      "unit": 2,
+      "type": "application",
+      "q": "A new printer is connected but the operating system cannot recognize it. What should be installed, and why?",
+      "choices": [],
+      "answer": "Install the printer's device driver, because the driver lets the operating system communicate with and control that specific device.",
+      "explain": "الـDevice Driver يمكّن نظام التشغيل من التواصل مع جهاز معين."
+    },
+    {
+      "unit": 2,
+      "type": "scenario",
+      "q": "An office network is built with multiple paths between devices so that if one path fails, others still work, giving high reliability. Which topology is this?",
+      "choices": [
+        "Mesh",
+        "Bus",
+        "Ring",
+        "Star"
+      ],
+      "answer": "Mesh",
+      "explain": "وصلات متعددة وموثوقية عالية تعني Mesh Topology."
+    },
+    {
+      "unit": 2,
+      "type": "fill-blank",
+      "q": "A short-range network around one person, such as a phone linked to earbuds, is a ____.",
+      "choices": [
+        "PAN",
+        "LAN",
+        "MAN",
+        "WAN"
+      ],
+      "answer": "PAN",
+      "explain": "PAN شبكة شخصية قصيرة المدى."
+    },
+    {
+      "unit": 3,
+      "type": "scenario",
+      "q": "Sales and Support each keep their own customer file, so the same customer's address differs between them. Which problem does this show?",
+      "choices": [
+        "Separate departmental files causing inconsistency and redundancy",
+        "Too much central sharing",
+        "A primary key that is too unique",
+        "SQL deleting records"
+      ],
+      "answer": "Separate departmental files causing inconsistency and redundancy",
+      "explain": "نظام معالجة الملفات يفصل ملفات كل إدارة فيصعب التشارك ويزيد التكرار وعدم الاتساق."
+    },
+    {
+      "unit": 3,
+      "type": "odd-one-out",
+      "q": "Which one is NOT an example of a relational database system?",
+      "choices": [
+        "MySQL",
+        "Oracle",
+        "SQL Server",
+        "IBM IMS"
+      ],
+      "answer": "IBM IMS",
+      "explain": "IMS مثال Hierarchical، والباقي أنظمة Relational."
+    },
+    {
+      "unit": 3,
+      "type": "fill-blank",
+      "q": "In a table, a single value at the intersection of one row and one column is a ____.",
+      "choices": [
+        "cell",
+        "entity",
+        "query",
+        "key"
+      ],
+      "answer": "cell",
+      "explain": "الخلية قيمة واحدة عند تقاطع صف وعمود."
+    },
+    {
+      "unit": 3,
+      "type": "true-false",
+      "q": "True or False: A foreign key value must never repeat inside its own table.",
+      "choices": [],
+      "answer": "False",
+      "explain": "الذي لا يتكرر هو Primary Key؛ أما Foreign Key فيمكن تكراره لربط سجلات كثيرة بنفس الجدول الآخر."
+    },
+    {
+      "unit": 3,
+      "type": "spot-error",
+      "q": "Spot the error: 'In a Student table, Student itself is an attribute and Name is the entity.'",
+      "choices": [
+        "Student is the entity; Name is an attribute describing it",
+        "Tables have no entities",
+        "Name is a primary key by definition",
+        "Attributes store whole tables"
+      ],
+      "answer": "Student is the entity; Name is an attribute describing it",
+      "explain": "Entity شيء تُخزن عنه بيانات، وAttribute خاصية له."
+    },
+    {
+      "unit": 3,
+      "type": "reverse",
+      "q": "Which database type stores objects that contain both data and methods together?",
+      "choices": [
+        "Object-Oriented database",
+        "Hierarchical database",
+        "Network database",
+        "Relational database"
+      ],
+      "answer": "Object-Oriented database",
+      "explain": "الكائنات في OO تحوي البيانات والـmethods معًا."
+    },
+    {
+      "unit": 3,
+      "type": "compare",
+      "q": "Compare hierarchical and network databases in terms of parents per child record.",
+      "choices": [],
+      "answer": "In a hierarchical database each child has only one parent in a tree structure (one-to-many); in a network database a child can have more than one parent, representing many-to-many relationships.",
+      "explain": "الهرمية أب واحد لكل ابن، والشبكية أكثر من أب."
+    },
+    {
+      "unit": 3,
+      "type": "application",
+      "q": "Design two tables, Departments and Employees, and state the primary and foreign keys.",
+      "choices": [],
+      "answer": "Departments: DepartmentID as primary key, DepartmentName. Employees: EmployeeID as primary key, EmployeeName, and DepartmentID as a foreign key referring to Departments.",
+      "explain": "المفتاح الأساسي يميّز كل سجل، والأجنبي يربط الجدولين."
+    },
+    {
+      "unit": 3,
+      "type": "scenario",
+      "q": "An administrator asks the database to list only students whose GPA is above 3.5. This search-and-filter request is a:",
+      "choices": [
+        "Query",
+        "Cell",
+        "Topology",
+        "Attribute"
+      ],
+      "answer": "Query",
+      "explain": "الاستعلام يبحث في البيانات ويرشّحها."
+    },
+    {
+      "unit": 3,
+      "type": "fill-blank",
+      "q": "The standard language used to retrieve, insert, update and delete data in a relational database is ____.",
+      "choices": [
+        "SQL",
+        "HTML",
+        "GPS",
+        "NFC"
+      ],
+      "answer": "SQL",
+      "explain": "SQL اللغة القياسية للتعامل مع قاعدة البيانات العلائقية."
+    },
+    {
+      "unit": 4,
+      "type": "scenario",
+      "q": "Customers send defective products back to the company for repair or replacement. Which SCM activity is this?",
+      "choices": [
+        "Return",
+        "Source",
+        "Make",
+        "Plan"
+      ],
+      "answer": "Return",
+      "explain": "إرجاع المنتجات هو نشاط Return في SCM."
+    },
+    {
+      "unit": 4,
+      "type": "odd-one-out",
+      "q": "Which item does NOT belong with university ERP modules?",
+      "choices": [
+        "Financial module",
+        "HR and Payroll module",
+        "Student Records module",
+        "GPS vehicle tracking"
+      ],
+      "answer": "GPS vehicle tracking",
+      "explain": "تتبع المركبات بـGPS تقنية SCM، وليس وحدة ERP جامعية."
+    },
+    {
+      "unit": 4,
+      "type": "fill-blank",
+      "q": "SCM has three flows: product flow, service flow and ____ flow.",
+      "choices": [
+        "information",
+        "electric",
+        "paper",
+        "cash only"
+      ],
+      "answer": "information",
+      "explain": "التدفقات الثلاثة: المنتج والخدمة والمعلومات."
+    },
+    {
+      "unit": 4,
+      "type": "true-false",
+      "q": "True or False: CRM deals only with people who have already bought from the company.",
+      "choices": [],
+      "answer": "False",
+      "explain": "CRM يشمل العملاء الحاليين والمحتملين prospective أيضًا."
+    },
+    {
+      "unit": 4,
+      "type": "spot-error",
+      "q": "Spot the error: 'If departments can see the same data, process integration is automatically complete.'",
+      "choices": [
+        "Sharing data is not enough; process integration must connect activities into one complete business process",
+        "Departments must never share data",
+        "Integration means deleting processes",
+        "Data must be entered many times"
+      ],
+      "answer": "Sharing data is not enough; process integration must connect activities into one complete business process",
+      "explain": "التشارك وحده لا يكفي؛ التكامل يربط الأنشطة في عملية أعمال كاملة."
+    },
+    {
+      "unit": 4,
+      "type": "reverse",
+      "q": "Which SCM measure asks how close the predicted demand was to the actual demand?",
+      "choices": [
+        "Demand Forecast Accuracy (DFA)",
+        "Supply Chain Visibility",
+        "Profit per customer",
+        "Customer loyalty"
+      ],
+      "answer": "Demand Forecast Accuracy (DFA)",
+      "explain": "دقة توقع الطلب تقارن المتوقع بالفعلي."
+    },
+    {
+      "unit": 4,
+      "type": "compare",
+      "q": "Compare what CRM manages with what SCM manages.",
+      "choices": [],
+      "answer": "CRM manages continuing relationships with current and prospective customers, supporting marketing, sales and customer service. SCM manages the flow of products and services from source to the final customer through Plan, Source, Make, Deliver and Return.",
+      "explain": "CRM يدير العميل، وSCM يدير سلسلة الإمداد."
+    },
+    {
+      "unit": 4,
+      "type": "application",
+      "q": "A university wants one system linking fees, staff salaries, student records and enrollment. Name the system type and its modules.",
+      "choices": [],
+      "answer": "An ERP system with connected modules: Financial, HR and Payroll, Student Records and Enrollment, all sharing the same data.",
+      "explain": "ERP وحدات متصلة تتشارك البيانات عبر المؤسسة."
+    },
+    {
+      "unit": 4,
+      "type": "scenario",
+      "q": "A shop listens to complaints, runs a loyalty program and works to keep buyers coming back. Its main CRM goal here is:",
+      "choices": [
+        "Customer retention",
+        "Tracking warehouse chips",
+        "Planning production",
+        "Returning products"
+      ],
+      "answer": "Customer retention",
+      "explain": "الاحتفاظ بالعملاء من أهداف CRM مع الربحية ونمو الإيراد والاستماع للعملاء."
+    },
+    {
+      "unit": 4,
+      "type": "fill-blank",
+      "q": "ERP manages organizational resources: money, employees, materials, products and ____.",
+      "choices": [
+        "equipment",
+        "topologies",
+        "passwords",
+        "catalogs"
+      ],
+      "answer": "equipment",
+      "explain": "موارد ERP: مال وموظفون ومواد ومنتجات ومعدات."
+    },
+    {
+      "unit": 5,
+      "type": "scenario",
+      "q": "A factory orders electronic components online from a supplier company. Which e-commerce model is this?",
+      "choices": [
+        "B2B",
+        "B2C",
+        "C2C",
+        "G2C"
+      ],
+      "answer": "B2B",
+      "explain": "التعامل بين مؤسستين هو B2B."
+    },
+    {
+      "unit": 5,
+      "type": "odd-one-out",
+      "q": "Which model belongs to e-government rather than e-commerce?",
+      "choices": [
+        "B2B",
+        "B2C",
+        "C2C",
+        "G2C"
+      ],
+      "answer": "G2C",
+      "explain": "G2C خدمة حكومية للمواطنين، والباقي نماذج تجارة إلكترونية."
+    },
+    {
+      "unit": 5,
+      "type": "fill-blank",
+      "q": "The first stage of the multistage buying model is Search and ____.",
+      "choices": [
+        "Identification",
+        "Payment",
+        "Delivery",
+        "After-Sales Service"
+      ],
+      "answer": "Identification",
+      "explain": "المرحلة الأولى Search and Identification."
+    },
+    {
+      "unit": 5,
+      "type": "true-false",
+      "q": "True or False: In C2C, the platform itself is the seller of every product.",
+      "choices": [],
+      "answer": "False",
+      "explain": "في C2C المستهلكون يبيعون لبعضهم عبر منصة وسيطة."
+    },
+    {
+      "unit": 5,
+      "type": "spot-error",
+      "q": "Spot the error: 'A citizen paying taxes online is an example of G2G.'",
+      "choices": [
+        "That is G2C; G2G is between government organizations",
+        "Taxes are C2C",
+        "Citizens are businesses",
+        "It is B2B"
+      ],
+      "answer": "That is G2C; G2G is between government organizations",
+      "explain": "الضرائب والتراخيص للمواطنين G2C، وبين الجهات الحكومية G2G."
+    },
+    {
+      "unit": 5,
+      "type": "reverse",
+      "q": "A product catalog with a search engine supports which buying stage?",
+      "choices": [
+        "Search and Identification",
+        "Delivery",
+        "After-Sales Service",
+        "Electronic Purchase and Payment"
+      ],
+      "answer": "Search and Identification",
+      "explain": "الكتالوج والبحث يدعمان مرحلة البحث والتعرف."
+    },
+    {
+      "unit": 5,
+      "type": "compare",
+      "q": "Compare e-commerce and m-commerce.",
+      "choices": [],
+      "answer": "E-commerce is conducting business electronically over the Internet in general; m-commerce is the same kind of activity carried out through wireless mobile devices such as smartphones and tablets.",
+      "explain": "M-commerce حالة خاصة بأجهزة محمولة لاسلكية."
+    },
+    {
+      "unit": 5,
+      "type": "application",
+      "q": "An online bookstore lets a buyer put books in a cart, then pay by card. Which buying stages are these, in order?",
+      "choices": [],
+      "answer": "Selection and Negotiation (comparison and cart), followed by Electronic Purchase and Payment (order processing and payment).",
+      "explain": "السلة والمقارنة اختيار، ثم الشراء والدفع إلكترونيًا."
+    },
+    {
+      "unit": 5,
+      "type": "scenario",
+      "q": "A seller expanding abroad faces different languages, currencies, laws and weak infrastructure. These are which e-commerce challenges?",
+      "choices": [
+        "Global challenges",
+        "Privacy only",
+        "Delivery tracking",
+        "Catalog design"
+      ],
+      "answer": "Global challenges",
+      "explain": "اللغة والعملة والقوانين والبنية التحتية تحديات عالمية."
+    },
+    {
+      "unit": 6,
+      "type": "scenario",
+      "q": "A pharmacy analyzes past demand so medicines do not run out of stock. Which BI benefit is shown?",
+      "choices": [
+        "Improving forecasting",
+        "Fraud detection",
+        "Digital piracy",
+        "Data entry"
+      ],
+      "answer": "Improving forecasting",
+      "explain": "تحسين التنبؤ بالطلب والمخزون من فوائد BI والتحليلات."
+    },
+    {
+      "unit": 6,
+      "type": "odd-one-out",
+      "q": "Which one is NOT a data mining technique?",
+      "choices": [
+        "Association analysis",
+        "Classification",
+        "Clustering",
+        "Dashboard"
+      ],
+      "answer": "Dashboard",
+      "explain": "الـDashboard وسيلة عرض، وليس تقنية تنقيب عن البيانات."
+    },
+    {
+      "unit": 6,
+      "type": "fill-blank",
+      "q": "In CRISP-DM, the phase after Modeling is ____.",
+      "choices": [
+        "Evaluation",
+        "Deployment",
+        "Data Preparation",
+        "Business Understanding"
+      ],
+      "answer": "Evaluation",
+      "explain": "ترتيب CRISP-DM: فهم العمل، فهم البيانات، الإعداد، النمذجة، التقييم، النشر."
+    },
+    {
+      "unit": 6,
+      "type": "true-false",
+      "q": "True or False: Classification groups data without any predefined categories.",
+      "choices": [],
+      "answer": "False",
+      "explain": "Classification يستخدم فئات محددة مسبقًا، والتجميع بلا فئات مسبقة هو Clustering."
+    },
+    {
+      "unit": 6,
+      "type": "spot-error",
+      "q": "Spot the error: 'Predictive analytics only describes what already happened in the past.'",
+      "choices": [
+        "It focuses on what is likely to happen in the future",
+        "It never uses data",
+        "It replaces dashboards",
+        "It is a network type"
+      ],
+      "answer": "It focuses on what is likely to happen in the future",
+      "explain": "التحليلات التنبؤية تركز على ما سيحدث مستقبلًا."
+    },
+    {
+      "unit": 6,
+      "type": "reverse",
+      "q": "Sorting emails into the predefined categories spam and not spam is:",
+      "choices": [
+        "Classification",
+        "Clustering",
+        "Association analysis",
+        "Regression"
+      ],
+      "answer": "Classification",
+      "explain": "إسناد لفئات محددة مسبقًا مثل spam / not spam هو Classification."
+    },
+    {
+      "unit": 6,
+      "type": "compare",
+      "q": "Compare Business Intelligence with Business Analytics.",
+      "choices": [],
+      "answer": "BI is the broader process of extracting data from internal and external sources, transforming, integrating, analyzing, interpreting and presenting it to support decisions. BA is the use of data with statistical and analytical techniques to find patterns, understand causes, predict outcomes and evaluate alternatives.",
+      "explain": "BI عملية أوسع، وBA تقنيات إحصائية وتحليلية داخلها."
+    },
+    {
+      "unit": 6,
+      "type": "application",
+      "q": "Design a manager's dashboard: what four elements should it show?",
+      "choices": [],
+      "answer": "Key performance indicators (KPIs), charts and tables, gauges, plus alerts and filters so the manager can focus on what needs attention.",
+      "explain": "الـDashboard يعرض KPIs ورسومًا وجداول ومقاييس وتنبيهات ومرشحات."
+    },
+    {
+      "unit": 6,
+      "type": "scenario",
+      "q": "A model estimates that next month's sales will be 12,400 units. Which technique predicts this numerical value?",
+      "choices": [
+        "Prediction / Regression",
+        "Association analysis",
+        "Clustering",
+        "Classification"
+      ],
+      "answer": "Prediction / Regression",
+      "explain": "التنبؤ بقيمة عددية هو Prediction أو Regression."
+    },
+    {
+      "unit": 7,
+      "type": "scenario",
+      "q": "An employee accidentally deletes an important company file. How is this threat classified?",
+      "choices": [
+        "Internal and accidental",
+        "External and deliberate",
+        "Internal and deliberate",
+        "External and accidental"
+      ],
+      "answer": "Internal and accidental",
+      "explain": "التهديدات تُصنف بالمصدر داخلي/خارجي وبالقصد عرضي/متعمد."
+    },
+    {
+      "unit": 7,
+      "type": "odd-one-out",
+      "q": "Which one is NOT malware?",
+      "choices": [
+        "Virus",
+        "Worm",
+        "Trojan Horse",
+        "Copyright"
+      ],
+      "answer": "Copyright",
+      "explain": "Copyright حماية قانونية للأعمال الأصلية، وليس برمجية خبيثة."
+    },
+    {
+      "unit": 7,
+      "type": "fill-blank",
+      "q": "Parasitic computing uses other people's processing power without their ____.",
+      "choices": [
+        "knowledge or consent",
+        "password only",
+        "printer",
+        "license"
+      ],
+      "answer": "knowledge or consent",
+      "explain": "استخدام قوة معالجة أجهزة الغير دون علمهم أو موافقتهم."
+    },
+    {
+      "unit": 7,
+      "type": "true-false",
+      "q": "True or False: Information security and information privacy mean exactly the same thing.",
+      "choices": [],
+      "answer": "False",
+      "explain": "الخصوصية تحكم في جمع البيانات الشخصية واستخدامها، والأمن يحمي من الوصول غير المصرح ويدعم الخصوصية ولا يساويها."
+    },
+    {
+      "unit": 7,
+      "type": "spot-error",
+      "q": "Spot the error: 'A keylogger tricks you with a fake bank email asking for your login.'",
+      "choices": [
+        "That describes phishing; a keylogger records keystrokes to steal passwords",
+        "Keyloggers are legal licenses",
+        "Phishing records keystrokes",
+        "Both are copyrights"
+      ],
+      "answer": "That describes phishing; a keylogger records keystrokes to steal passwords",
+      "explain": "الرسالة المزيفة Phishing، وتسجيل ضربات المفاتيح Keylogger."
+    },
+    {
+      "unit": 7,
+      "type": "reverse",
+      "q": "A program that looks useful and harmless but hides malicious code is a:",
+      "choices": [
+        "Trojan Horse",
+        "Worm",
+        "Virus",
+        "Keylogger"
+      ],
+      "answer": "Trojan Horse",
+      "explain": "الـTrojan يبدو نافعًا ويخفي كودًا خبيثًا."
+    },
+    {
+      "unit": 7,
+      "type": "compare",
+      "q": "Compare copyright and patent protection.",
+      "choices": [],
+      "answer": "Copyright protects original creative works such as books, music and software; a patent protects new inventions and discoveries.",
+      "explain": "Copyright للأعمال الأصلية، وPatent للاختراعات الجديدة."
+    },
+    {
+      "unit": 7,
+      "type": "application",
+      "q": "A student wants to use another author's idea in a report without committing plagiarism. What must the student do?",
+      "choices": [],
+      "answer": "Credit the source: cite or attribute the idea to its author instead of presenting it as the student's own work.",
+      "explain": "الانتحال تقديم كلمات أو أفكار الغير كأنها لك دون إسناد؛ الحل الإسناد للمصدر."
+    },
+    {
+      "unit": 7,
+      "type": "scenario",
+      "q": "A company uses customer data under a policy customers do not understand, although the policy is permitted. This is best described as:",
+      "choices": [
+        "Legal but unethical",
+        "Illegal and ethical",
+        "Both legal and ethical",
+        "Neither judged by law nor ethics"
+      ],
+      "answer": "Legal but unethical",
+      "explain": "الفعل قد يكون قانونيًا وغير أخلاقي؛ القانون والأخلاق ليسا متماثلين."
+    },
+    {
+      "unit": 8,
+      "type": "scenario",
+      "q": "A supermarket manager reviews monthly sales trends and best-selling products to plan next month. This is which use of MIS?",
+      "choices": [
+        "Managerial use",
+        "Operational use",
+        "Cataloging",
+        "GIS analysis"
+      ],
+      "answer": "Managerial use",
+      "explain": "الاستخدام الإداري يحلل ويلخص في تقارير واتجاهات ومؤشرات أداء."
+    },
+    {
+      "unit": 8,
+      "type": "odd-one-out",
+      "q": "Which one is NOT a module of an Integrated Library System (ILS)?",
+      "choices": [
+        "Acquisition",
+        "Cataloging",
+        "Circulation",
+        "GPS tracking"
+      ],
+      "answer": "GPS tracking",
+      "explain": "وحدات ILS: Acquisition وCataloging وOPAC وCirculation وSerials Control."
+    },
+    {
+      "unit": 8,
+      "type": "fill-blank",
+      "q": "GIS data are of two kinds: spatial data and ____ data.",
+      "choices": [
+        "attribute",
+        "feedback",
+        "procedure",
+        "catalog"
+      ],
+      "answer": "attribute",
+      "explain": "Spatial تصف الموقع والشكل، وAttribute تصف الخصائص."
+    },
+    {
+      "unit": 8,
+      "type": "true-false",
+      "q": "True or False: A Library Information System serves librarians only, never library users.",
+      "choices": [],
+      "answer": "False",
+      "explain": "LIS يخدم الموظفين والمستخدمين الباحثين عن الموارد ومتاحيتها."
+    },
+    {
+      "unit": 8,
+      "type": "spot-error",
+      "q": "Spot the error: 'OPAC changes a book's status from Available to Borrowed.'",
+      "choices": [
+        "That is the Circulation module; OPAC is the online public access catalog for searching",
+        "OPAC orders new books",
+        "Circulation searches the catalog",
+        "Neither module exists"
+      ],
+      "answer": "That is the Circulation module; OPAC is the online public access catalog for searching",
+      "explain": "تغيير الحالة Available/Borrowed من Circulation، وOPAC فهرس بحث عام."
+    },
+    {
+      "unit": 8,
+      "type": "reverse",
+      "q": "Which ILS module handles ordering a new book for the library?",
+      "choices": [
+        "Acquisition",
+        "Cataloging",
+        "OPAC",
+        "Serials Control"
+      ],
+      "answer": "Acquisition",
+      "explain": "طلب الكتب الجديدة من وحدة Acquisition."
+    },
+    {
+      "unit": 8,
+      "type": "compare",
+      "q": "Compare the main purpose of MIS with that of GIS.",
+      "choices": [],
+      "answer": "MIS supports managers' planning, decision making, coordination and control by turning raw data into meaningful reports. GIS manages and analyzes geographically referenced data, linking information to locations to answer what is happening and where.",
+      "explain": "MIS لقرار المديرين، وGIS لبيانات مرتبطة بمواقع جغرافية."
+    },
+    {
+      "unit": 8,
+      "type": "application",
+      "q": "A city must choose a site for a new hospital using population, existing hospitals, roads and flood-risk areas. Which system fits, and why?",
+      "choices": [],
+      "answer": "GIS, because it integrates geographically referenced data layers on a map to analyze spatial relationships and support location planning.",
+      "explain": "دمج طبقات جغرافية لاختيار موقع هو تطبيق GIS."
+    },
+    {
+      "unit": 8,
+      "type": "scenario",
+      "q": "A librarian tracks journal subscriptions and checks whether each new issue has arrived. Which ILS module is used?",
+      "choices": [
+        "Serials Control",
+        "Acquisition",
+        "Circulation",
+        "OPAC"
+      ],
+      "answer": "Serials Control",
+      "explain": "اشتراكات الدوريات وأعدادها من Serials Control."
+    }
+  ],
+  "bank": [
+    {
+      "unit": 0,
+      "type": "exam-mcq",
+      "q": "Information systems are used in which of the following fields?",
+      "choices": [
+        "Education, health, banking, business and government",
+        "Only in banks",
+        "Only in schools",
+        "Only in online shops"
+      ],
+      "answer": "Education, health, banking, business and government",
+      "explain": "نظم المعلومات موجودة في التعليم والصحة والبنوك والأعمال والحكومة والتجارة الإلكترونية."
+    },
+    {
+      "unit": 0,
+      "type": "definition",
+      "q": "Define a system.",
+      "choices": [],
+      "answer": "A system is a set of interrelated components working together toward a common goal, with input, processing and output.",
+      "explain": "النظام مكونات مترابطة لهدف مشترك: Input ثم Processing ثم Output."
+    },
+    {
+      "unit": 0,
+      "type": "why",
+      "q": "Why must information for managers be timely, not only accurate?",
+      "choices": [],
+      "answer": "Because a decision made with old information may come too late; managers need accurate, timely and relevant information to decide correctly.",
+      "explain": "المعلومة المتأخرة قد تفقد قيمتها للقرار."
+    },
+    {
+      "unit": 0,
+      "type": "difference",
+      "q": "State the difference between data and information.",
+      "choices": [],
+      "answer": "Data are raw facts with little meaning alone; information is data after processing into a useful form that can lead to a decision.",
+      "explain": "Data + Processing تؤدي إلى Information ثم Decision."
+    },
+    {
+      "unit": 0,
+      "type": "give-example",
+      "q": "Give an example of an information system improving competitiveness.",
+      "choices": [],
+      "answer": "A food-delivery service using tracking and data analysis to deliver faster than rivals, gaining a competitive advantage.",
+      "explain": "مثال التوصيل السريع بالتتبع وتحليل البيانات."
+    },
+    {
+      "unit": 0,
+      "type": "short-answer",
+      "q": "List the six roles of information systems in organizations.",
+      "choices": [],
+      "answer": "Operations Management, Decision Making, Increasing Productivity, Customer Relationship Management (CRM), Teamwork and Collaboration, and Improving Competitiveness.",
+      "explain": "الأدوار الستة كما في المحاضرة الأولى."
+    },
+    {
+      "unit": 0,
+      "type": "exam-mcq",
+      "q": "What is the correct order for building an information system?",
+      "choices": [
+        "Planning, design, development, testing, maintenance",
+        "Testing, planning, maintenance, design, development",
+        "Development, maintenance, planning, testing, design",
+        "Design, maintenance, testing, planning, development"
+      ],
+      "answer": "Planning, design, development, testing, maintenance",
+      "explain": "تخطيط ثم تصميم ثم تطوير ثم اختبار ثم صيانة."
+    },
+    {
+      "unit": 1,
+      "type": "definition",
+      "q": "Define a Computer-Based Information System (CBIS) by its components.",
+      "choices": [],
+      "answer": "A CBIS consists of People, Technology (IT), Data and Processes (Procedures) working together to collect, process, store and retrieve information.",
+      "explain": "مكونات CBIS الأربعة ووظائفها معًا."
+    },
+    {
+      "unit": 1,
+      "type": "why",
+      "q": "Why are People a necessary component of a CBIS?",
+      "choices": [],
+      "answer": "Because users and staff use and run the system, enter data, follow procedures and act on the information it produces.",
+      "explain": "بدون الناس لا يُستخدم النظام ولا تُتخذ القرارات."
+    },
+    {
+      "unit": 1,
+      "type": "difference",
+      "q": "State the difference between Technology (IT) and the whole CBIS.",
+      "choices": [],
+      "answer": "Technology (IT) is only one CBIS component, made of hardware, software and networks; the CBIS also includes People, Data and Processes.",
+      "explain": "IT جزء من CBIS وليس النظام كله."
+    },
+    {
+      "unit": 1,
+      "type": "short-answer",
+      "q": "List the expanded six components of an information system.",
+      "choices": [],
+      "answer": "Hardware, software, data, people, processes and networks.",
+      "explain": "هي الأربعة بعد فكّ IT إلى hardware وsoftware وnetworks."
+    },
+    {
+      "unit": 2,
+      "type": "exam-mcq",
+      "q": "Which of the following is an output device?",
+      "choices": [
+        "Speakers",
+        "Scanner",
+        "Keyboard",
+        "Digital Pen"
+      ],
+      "answer": "Speakers",
+      "explain": "السماعات والشاشة والطابعة والبروجكتور أجهزة إخراج."
+    },
+    {
+      "unit": 2,
+      "type": "definition",
+      "q": "Define network topology.",
+      "choices": [],
+      "answer": "Topology is the shape or layout in which devices are connected in a network, such as Bus, Star, Ring or Mesh.",
+      "explain": "Topology شكل توصيل الأجهزة، وليس التغطية الجغرافية."
+    },
+    {
+      "unit": 2,
+      "type": "why",
+      "q": "Why does an operating system need a device driver for a specific device?",
+      "choices": [],
+      "answer": "Because the driver enables the operating system to communicate with and control that particular device.",
+      "explain": "بدون الـdriver لا يتعرف نظام التشغيل على الجهاز."
+    },
+    {
+      "unit": 2,
+      "type": "difference",
+      "q": "State the difference between system software and application software.",
+      "choices": [],
+      "answer": "System software manages hardware and provides a platform for applications, such as the OS, utility programs and device drivers; application software performs specific user tasks, such as Word, Excel and browsers.",
+      "explain": "برمجيات النظام تدير الأجهزة، والتطبيقات لمهام المستخدم."
+    },
+    {
+      "unit": 2,
+      "type": "give-example",
+      "q": "Give two examples of secondary storage.",
+      "choices": [],
+      "answer": "Hard disk drive (HDD) and solid-state drive (SSD); optical disks are another example.",
+      "explain": "HDD وSSD وOptical Disk تخزين ثانوي دائم."
+    },
+    {
+      "unit": 2,
+      "type": "short-answer",
+      "q": "List the main functions of an operating system.",
+      "choices": [],
+      "answer": "It acts as an interface between the user and hardware, manages hardware resources, runs applications, and manages files and memory.",
+      "explain": "واجهة بين المستخدم والأجهزة ويدير الموارد والملفات والذاكرة ويشغّل البرامج."
+    },
+    {
+      "unit": 2,
+      "type": "exam-mcq",
+      "q": "A network spanning countries or continents is a:",
+      "choices": [
+        "WAN",
+        "LAN",
+        "MAN",
+        "PAN"
+      ],
+      "answer": "WAN",
+      "explain": "WAN تغطية واسعة عبر دول وقارات."
+    },
+    {
+      "unit": 3,
+      "type": "exam-mcq",
+      "q": "Which operations can SQL perform on a relational database?",
+      "choices": [
+        "Retrieve, insert, update and delete data",
+        "Only print reports",
+        "Only draw topologies",
+        "Only connect cables"
+      ],
+      "answer": "Retrieve, insert, update and delete data",
+      "explain": "SQL للاسترجاع والإدخال والتحديث والحذف."
+    },
+    {
+      "unit": 3,
+      "type": "definition",
+      "q": "Define entity and attribute in a database table.",
+      "choices": [],
+      "answer": "An entity is a thing about which data are stored, such as Student or Book; an attribute is a property of that entity, such as ID, Name or Department.",
+      "explain": "Entity شيء تُخزن عنه بيانات، وAttribute خاصية له."
+    },
+    {
+      "unit": 3,
+      "type": "why",
+      "q": "Why were databases introduced instead of keeping separate departmental files?",
+      "choices": [],
+      "answer": "To store data centrally and share it, reducing redundancy and improving consistency, integration, accuracy, security and speed of retrieval.",
+      "explain": "قاعدة مركزية مشتركة تقلل التكرار وتحسّن الاتساق والأمان وسرعة الاسترجاع."
+    },
+    {
+      "unit": 3,
+      "type": "difference",
+      "q": "State the difference between a primary key and a foreign key.",
+      "choices": [],
+      "answer": "A primary key uniquely identifies each record in its table and cannot repeat; a foreign key in one table refers to the primary key of another table to link them.",
+      "explain": "الأساسي يميّز بلا تكرار، والأجنبي يربط جدولًا بآخر."
+    },
+    {
+      "unit": 3,
+      "type": "give-example",
+      "q": "Give an example of a widely used relational database system.",
+      "choices": [],
+      "answer": "MySQL, Oracle or SQL Server are examples of relational database systems storing data in tables of rows and columns.",
+      "explain": "أمثلة Relational من المحاضرة."
+    },
+    {
+      "unit": 3,
+      "type": "short-answer",
+      "q": "Name the four database types mentioned in the lecture.",
+      "choices": [],
+      "answer": "Relational, Hierarchical, Network and Object-Oriented databases.",
+      "explain": "الأنواع الأربعة: علائقية وهرمية وشبكية وكائنية."
+    },
+    {
+      "unit": 3,
+      "type": "exam-mcq",
+      "q": "A column headed 'Department' running down a Students table holds:",
+      "choices": [
+        "One type of attribute for all records",
+        "One complete record",
+        "One single value",
+        "The whole database"
+      ],
+      "answer": "One type of attribute for all records",
+      "explain": "العمود نوع معلومة واحد، والصف سجل واحد، والخلية قيمة واحدة."
+    },
+    {
+      "unit": 4,
+      "type": "exam-mcq",
+      "q": "Delivery trucks are followed by satellite positioning in SCM in order to:",
+      "choices": [
+        "Track the location of vehicles",
+        "Identify products in a warehouse",
+        "Pay employee salaries",
+        "Design advertisements"
+      ],
+      "answer": "Track the location of vehicles",
+      "explain": "GPS لتتبع المركبات، وRFID لتتبع المنتجات."
+    },
+    {
+      "unit": 4,
+      "type": "definition",
+      "q": "Define process integration in an enterprise system.",
+      "choices": [],
+      "answer": "Process integration connects the activities of different departments into one complete business process, beyond merely sharing the same information.",
+      "explain": "يربط أنشطة الإدارات في عملية أعمال كاملة."
+    },
+    {
+      "unit": 4,
+      "type": "why",
+      "q": "Why can implementing ERP be difficult for employees?",
+      "choices": [],
+      "answer": "Because it brings organizational change, needs training and customization, and may face user resistance, besides high cost and long implementation time.",
+      "explain": "تحديات ERP تشمل التغيير والتدريب ومقاومة المستخدمين."
+    },
+    {
+      "unit": 4,
+      "type": "difference",
+      "q": "State the difference between information sharing and process integration.",
+      "choices": [],
+      "answer": "Information sharing means departments use the same up-to-date data entered once; process integration additionally links their activities into a single complete business process.",
+      "explain": "التشارك بيانات واحدة، والتكامل عملية كاملة مترابطة."
+    },
+    {
+      "unit": 4,
+      "type": "give-example",
+      "q": "Give an example of the information flow in a supply chain.",
+      "choices": [],
+      "answer": "Customer orders and delivery-status updates moving between the customer and the company in both directions.",
+      "explain": "المعلومات تتحرك في الاتجاهين، بعكس المنتج نحو العميل."
+    },
+    {
+      "unit": 4,
+      "type": "short-answer",
+      "q": "List four challenges of ERP implementation.",
+      "choices": [],
+      "answer": "High cost, long implementation time, integration with existing systems, organizational change, software customization, training needs and user resistance (any four).",
+      "explain": "أي أربعة من تحديات تطبيق ERP."
+    },
+    {
+      "unit": 4,
+      "type": "exam-mcq",
+      "q": "Profit per customer is a metric used to measure which CRM goal?",
+      "choices": [
+        "Improve profitability",
+        "Track vehicles",
+        "Forecast demand",
+        "Return products"
+      ],
+      "answer": "Improve profitability",
+      "explain": "الربح لكل عميل مؤشر لتحسين الربحية في CRM."
+    },
+    {
+      "unit": 5,
+      "type": "exam-mcq",
+      "q": "Two government organizations exchanging data online is an example of:",
+      "choices": [
+        "G2G",
+        "G2C",
+        "G2B",
+        "C2C"
+      ],
+      "answer": "G2G",
+      "explain": "بين جهات حكومية G2G."
+    },
+    {
+      "unit": 5,
+      "type": "definition",
+      "q": "Define m-commerce and NFC payment.",
+      "choices": [],
+      "answer": "M-commerce is conducting commerce through wireless mobile devices such as smartphones; NFC lets a phone or digital wallet pay by being held very close to a payment terminal.",
+      "explain": "التجارة بالمحمول لاسلكيًا، وNFC تواصل عند القرب الشديد."
+    },
+    {
+      "unit": 5,
+      "type": "why",
+      "q": "Why is lack of trust a challenge for e-commerce?",
+      "choices": [],
+      "answer": "Because customers fear security risks such as hacking, fraud, identity theft and card theft, and worry about the privacy of their data.",
+      "explain": "نقص الثقة ومخاطر الاختراق والاحتيال وسرقة الهوية والبطاقات."
+    },
+    {
+      "unit": 5,
+      "type": "difference",
+      "q": "State the difference between B2B, B2C and C2C.",
+      "choices": [],
+      "answer": "B2B is business between organizations; B2C is a business selling directly to an individual; C2C is consumers selling to each other through a third-party platform.",
+      "explain": "النماذج بحسب المشاركين في المعاملة."
+    },
+    {
+      "unit": 5,
+      "type": "give-example",
+      "q": "Give an example of how e-commerce reduces costs.",
+      "choices": [],
+      "answer": "An online shop reaches new customers without renting many physical branches, and customers enter their own order data, reducing manual work and errors.",
+      "explain": "الوصول لعملاء جدد وتقليل التكاليف وزيادة الدقة من مزايا التجارة الإلكترونية."
+    },
+    {
+      "unit": 5,
+      "type": "short-answer",
+      "q": "List the five stages of the multistage e-commerce buying model in order.",
+      "choices": [],
+      "answer": "Search and Identification; Selection and Negotiation; Electronic Purchase and Payment; Delivery; After-Sales Service and Support.",
+      "explain": "المراحل الخمس بالترتيب."
+    },
+    {
+      "unit": 6,
+      "type": "exam-mcq",
+      "q": "KPIs, charts, gauges, alerts and filters shown together on one screen form a:",
+      "choices": [
+        "Dashboard",
+        "Data warehouse table",
+        "Topology",
+        "Primary key"
+      ],
+      "answer": "Dashboard",
+      "explain": "الـDashboard واجهة رسومية تعرض مؤشرات ورسومًا وتنبيهات."
+    },
+    {
+      "unit": 6,
+      "type": "definition",
+      "q": "Define data mining.",
+      "choices": [],
+      "answer": "Data mining is an analytical tool within BI used to discover hidden patterns in data and support prediction.",
+      "explain": "أداة تحليلية داخل BI لاكتشاف أنماط خفية والتنبؤ."
+    },
+    {
+      "unit": 6,
+      "type": "why",
+      "q": "Why is raw data alone not enough for good decisions?",
+      "choices": [],
+      "answer": "Because decision makers need data transformed into information, with patterns and trends analyzed and results presented clearly, as BI does.",
+      "explain": "البيانات وحدها لا تكفي؛ يلزم تحويلها وتحليلها وعرضها بوضوح."
+    },
+    {
+      "unit": 6,
+      "type": "difference",
+      "q": "State the difference between operational, tactical and strategic decisions.",
+      "choices": [],
+      "answer": "Operational decisions are daily, routine and structured using detailed current information; tactical decisions are made by middle managers for departmental plans using summarized information, supported by MIS; strategic decisions are made by senior leaders for long-term goals using highly summarized information about trends and the external environment under high uncertainty.",
+      "explain": "كلما صعدنا زاد تلخيص المعلومات وطول أفقها."
+    },
+    {
+      "unit": 6,
+      "type": "give-example",
+      "q": "Give an example of BI helping to detect fraud.",
+      "choices": [],
+      "answer": "Flagging a credit-card transaction with an unusual amount or location as a suspicious pattern for investigation.",
+      "explain": "كشف الاحتيال بأنماط معاملات غير معتادة."
+    },
+    {
+      "unit": 6,
+      "type": "short-answer",
+      "q": "List the six CRISP-DM phases in order.",
+      "choices": [],
+      "answer": "Business Understanding, Data Understanding, Data Preparation, Modeling, Evaluation and Deployment.",
+      "explain": "مراحل CRISP-DM الست بالترتيب."
+    },
+    {
+      "unit": 7,
+      "type": "exam-mcq",
+      "q": "A program that secretly records every keystroke to steal passwords is a:",
+      "choices": [
+        "Keylogger",
+        "Worm",
+        "Trojan Horse",
+        "DRM tool"
+      ],
+      "answer": "Keylogger",
+      "explain": "يسجل ضربات المفاتيح لسرقة كلمات المرور."
+    },
+    {
+      "unit": 7,
+      "type": "definition",
+      "q": "Define information privacy.",
+      "choices": [],
+      "answer": "Information privacy is protecting personal information and giving the individual control over how it is collected, used and shared.",
+      "explain": "تحكم الفرد في جمع معلوماته الشخصية واستخدامها ومشاركتها."
+    },
+    {
+      "unit": 7,
+      "type": "why",
+      "q": "Why are law and ethics not the same thing?",
+      "choices": [],
+      "answer": "Law is formal rules enforced by an authority, while ethics applies moral principles to behavior; an action can be legal but unethical, or ethical but illegal.",
+      "explain": "كثير من القانون مبني على الأخلاق لكنهما ليسا متماثلين."
+    },
+    {
+      "unit": 7,
+      "type": "difference",
+      "q": "State the difference between the Natural Laws and Rights framework and Utilitarianism.",
+      "choices": [],
+      "answer": "Natural Laws and Rights judges an action by accepted rules and basic rights regardless of consequences; Utilitarianism judges it by its consequences, weighing benefits against harm.",
+      "explain": "الأول بالحقوق بغض النظر عن النتائج، والثاني بموازنة المنافع والأضرار."
+    },
+    {
+      "unit": 7,
+      "type": "give-example",
+      "q": "Give an example of spam.",
+      "choices": [],
+      "answer": "Sending unwanted bulk advertising messages to a large number of people who did not ask for them.",
+      "explain": "Spam رسائل غير مرغوبة لعدد كبير."
+    },
+    {
+      "unit": 7,
+      "type": "short-answer",
+      "q": "List the four elements of information security.",
+      "choices": [],
+      "answer": "Technology, Processes, People and Data.",
+      "explain": "عناصر أمن المعلومات الأربعة."
+    },
+    {
+      "unit": 8,
+      "type": "exam-mcq",
+      "q": "Road paths, city boundaries and building shapes in GIS are:",
+      "choices": [
+        "Spatial data",
+        "Attribute data",
+        "Feedback",
+        "Procedures"
+      ],
+      "answer": "Spatial data",
+      "explain": "Spatial تصف الموقع والشكل."
+    },
+    {
+      "unit": 8,
+      "type": "definition",
+      "q": "Define an Integrated Library System (ILS).",
+      "choices": [],
+      "answer": "An ILS integrates the major library operations in a single application with a shared database, so information is entered once, appears in all modules and updates automatically.",
+      "explain": "تطبيق واحد بقاعدة بيانات مشتركة وتحديث تلقائي."
+    },
+    {
+      "unit": 8,
+      "type": "why",
+      "q": "Why does the MIS process end with feedback?",
+      "choices": [],
+      "answer": "Because after managers decide and act, the results become new data for the next cycle of collection, processing, storage and information generation.",
+      "explain": "Feedback بيانات جديدة للدورة التالية."
+    },
+    {
+      "unit": 8,
+      "type": "difference",
+      "q": "State the difference between spatial data and attribute data in GIS.",
+      "choices": [],
+      "answer": "Spatial data describe the location and shape of a feature, such as hospital locations or road paths; attribute data describe its characteristics, such as population, land use or building height.",
+      "explain": "Spatial موقع وشكل، وAttribute خصائص."
+    },
+    {
+      "unit": 8,
+      "type": "give-example",
+      "q": "Give an example of a report produced by an MIS.",
+      "choices": [],
+      "answer": "A daily sales report, a monthly financial report, a low-stock inventory report, an employee performance report or an academic report.",
+      "explain": "تقارير MIS: مبيعات ومالية ومخزون وأداء موظفين وأكاديمية."
+    },
+    {
+      "unit": 8,
+      "type": "short-answer",
+      "q": "List the five modules of an ILS.",
+      "choices": [],
+      "answer": "Acquisition, Cataloging, OPAC (Online Public Access Catalog), Circulation and Serials Control.",
+      "explain": "وحدات ILS الخمس."
+    }
+  ]
+}
