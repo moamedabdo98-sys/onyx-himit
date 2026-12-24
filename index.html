@@ -68,6 +68,8 @@ form.glass{margin-top:32px;padding:20px;text-align:start}label{font-weight:800;d
 .mode{border-radius:16px;padding:12px;background:var(--surface);box-shadow:var(--shadow);text-align:start;transition:.18s}.mode.on{color:#fff;transform:scale(1.03)}
 .card{background:var(--surface);box-shadow:var(--shadow);border-radius:18px;padding:20px}.lift{transition:.2s}@media(hover:hover){.lift:hover{transform:translateY(-4px)}}
 pre{direction:ltr;text-align:left;background:#0d1526;color:#d7f9e3;padding:14px;border-radius:12px;overflow:auto;font:13.5px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap}
+textarea.codeedit{background:#0d1526;color:#d7f9e3;border:2px solid #2a3460;border-radius:12px;padding:14px;font:14px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;text-align:left;direction:ltr;pointer-events:auto;user-select:text;-webkit-user-select:text;touch-action:manipulation;caret-color:#fde68a;resize:vertical;min-height:110px;width:100%}
+textarea.codeedit:focus{outline:3px solid var(--gold);border-color:var(--gold)}
 code,.code-run{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:6px;padding:.05em .32em;font-weight:700;unicode-bidi:isolate}
 table{width:100%;border-collapse:collapse;min-width:420px}td,th{padding:10px 12px;border-top:1px solid var(--border);text-align:right;vertical-align:top}.tblwrap{overflow-x:auto}
 .opt{display:block;width:100%;text-align:start;margin-top:8px;padding:12px 16px;border-radius:12px;background:var(--surface2);font-weight:700}.opt.right{background:var(--goodbg);color:var(--good)}.opt.wrong{background:var(--badbg);color:var(--bad)}
@@ -490,12 +492,17 @@ if(matchSel.dataset.i===b.dataset.i){[matchSel,b].forEach(v=>{v.disabled=true;v.
 else{b.classList.add('anim-shake');setTimeout(()=>b.classList.remove('anim-shake'),650)}
 matchSel.style.outline='';matchSel=null}
 function codeList(sheetOnly){let x=DATA.find(v=>v.id==='programming');codelist.innerHTML=CODEQ.map((c,i)=>({...c,i})).filter(c=>c.subject==='programming'&&(!sheetOnly||c.sheet)).map(c=>codeCard(x,c)).join('')}
+function codeDraft(i,fallback){try{let v=localStorage.getItem('onyx_code_draft_'+i);return v===null?fallback:v}catch(e){return fallback}}
+function codeTab(e,ta){if(e.key!=='Tab')return;e.preventDefault();let s=ta.selectionStart;ta.setRangeText('    ',s,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input',{bubbles:true}))}
+function resetCode(btn,i){let ta=btn.closest('article').querySelector('textarea.codeedit');try{localStorage.removeItem('onyx_code_draft_'+i)}catch(e){}if(ta){ta.value=(CODEQ[i]&&CODEQ[i].code)||'';ta.focus()}}
+function codeEditor(c){let i=(c.i!=null?c.i:CODEQ.indexOf(c)),labels={modify:'✏️ عدّل الكود هنا بنفسك — دوس جوه المربع واكتب',fix:'✏️ صلّح الكود هنا بنفسك — دوس جوه المربع واكتب',write:'✏️ اكتب الكود هنا — دوس جوه المربع واكتب'},val=codeDraft(i,c.type==='write'?'':(c.code||'')),rows=Math.max(5,val.split('\n').length+1);
+return `<label style="margin-top:12px;font-size:14px;color:var(--golddeep)">${labels[c.type]||labels.write}</label><textarea class="codeedit" rows="${rows}" dir="ltr" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="محرر الكود" placeholder="// اكتب الكود هنا..." oninput="try{localStorage.setItem('onyx_code_draft_${i}',this.value)}catch(e){}" onkeydown="codeTab(event,this)">${esc(val)}</textarea>${c.type!=='write'?`<button class="pill pressable" style="margin-top:8px" onclick="resetCode(this,${i})">↩️ رجّع الكود الأصلي</button>`:''}`}
 function codeCard(x,c){let types={output:'ما الناتج؟',modify:'عدّل الكود',write:'اكتب كود',fix:'صلّح الخطأ'};
 return `<article class="glass anim-rise" style="padding:20px;position:relative"><div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
 <span class="badge" style="background:${x.hue};color:#fff">${types[c.type]||c.type}</span><span class="badge" style="background:${x.soft};color:${x.hue}">${esc(c.unit)}</span>
 ${c.sheet?'<span class="badge" style="background:#fef3c7;color:#92400e">⭐ من الشيت</span>':''}</div>
-<p style="font-size:18px;font-weight:800" class="rel">${esc(c.q)}</p>${c.code?codeBlock(c.code,'code'):''}
-${c.type==='write'?`<textarea rows="6" dir="ltr" style="text-align:left;font-family:ui-monospace,Consolas,monospace" placeholder="اكتب الكود هنا..."></textarea>`:''}
+<p style="font-size:18px;font-weight:800" class="rel">${esc(c.q)}</p>${c.code&&(c.type==='output'||c.type==='write')?codeBlock(c.code,'code'):''}
+${['modify','fix','write'].includes(c.type)?codeEditor(c):''}
 ${c.choices?c.choices.map(o=>`<button class="opt pressable" onclick="pick(this,'${esc(c.answer).replace(/'/g,"\\'")}','')"><bdi>${esc(o)}</bdi></button>`).join(''):''}
 <button class="pill pressable" style="margin-top:12px" onclick="this.nextElementSibling.style.display='block'">شوف الإجابة النموذجية</button>
 <div style="display:none;margin-top:12px"><div dir="ltr" style="background:#101828;border-radius:12px;padding:12px"><div style="color:#8b98b8;font-size:12px">▶ OUTPUT / ANSWER</div><pre style="background:transparent;color:#fde68a;font-weight:700;margin:0;padding:6px 0">${esc(c.answer)}</pre></div>
