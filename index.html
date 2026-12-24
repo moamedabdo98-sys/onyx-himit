@@ -77,7 +77,7 @@ table{width:100%;border-collapse:collapse;min-width:420px}td,th{padding:10px 12p
 .encourage .enc-ico{font-size:28px}.encourage .enc-txt{font-size:20px;font-weight:900;margin-top:4px;transition:opacity .35s}.encourage .enc-sub{color:var(--dim);font-size:13px;font-weight:700;margin-top:4px}
 .pill{border-radius:999px;padding:6px 14px;font-size:14px;font-weight:800;background:var(--surface);box-shadow:var(--shadow)}.pill.on{color:#fff}
 .timeline{position:relative;display:grid;gap:12px}.tnode{display:flex;gap:12px}.node{height:44px;width:44px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:900;z-index:1;background:var(--surface);border:2px solid var(--border);color:var(--dim)}
-bdi{unicode-bidi:isolate}.confetti{position:absolute;top:-4px;inset-inline-start:24px;display:flex;gap:4px}.confetti span{animation:conf .9s ease-out both}
+bdi{unicode-bidi:isolate}.qline{unicode-bidi:isolate}.qline.ltr{direction:ltr;text-align:left}.qline.rtl{direction:rtl;text-align:right}.qnum{unicode-bidi:isolate;direction:ltr}.qtext{unicode-bidi:isolate}.opt[dir=ltr]{text-align:left}.opt[dir=rtl]{text-align:right}.confetti{position:absolute;top:-4px;inset-inline-start:24px;display:flex;gap:4px}.confetti span{animation:conf .9s ease-out both}
 </style></head><body>
 <canvas id="ambient"></canvas>
 <header><div class="hwrap">
@@ -87,7 +87,7 @@ bdi{unicode-bidi:isolate}.confetti{position:absolute;top:-4px;inset-inline-start
 </div><div id="adminbar" style="max-width:1024px;margin:auto;padding:0 16px"></div></header>
 <main id="app"></main>
 <footer>كل مواد الكلية في مكان واحد 🎓<div id="adminlink"></div></footer>
-<script src="data.js?v=1798130651"></script><script src="code-data.js?v=1798130651"></script><script src="extra-data.js?v=1798130651"></script>
+<script src="data.js?v=1798155720"></script><script src="code-data.js?v=1798155720"></script><script src="extra-data.js?v=1798155720"></script>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 seal.innerHTML=`<svg class="seal anim-seal" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="35%" cy="30%"><stop offset="0" stop-color="#f2dc8a"/><stop offset=".55" stop-color="#c9a227"/><stop offset="1" stop-color="#8a6d14"/></radialGradient><path id="tp" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs><circle cx="50" cy="50" r="48" fill="url(#g)" stroke="#fff8e1" stroke-width="2"/><circle cx="50" cy="50" r="44.5" fill="none" stroke="rgba(90,68,8,.65)" stroke-dasharray="2.5"/><circle cx="50" cy="50" r="29" fill="rgba(138,109,20,.35)" stroke="rgba(255,248,225,.85)" stroke-width="1.4"/><text font-family="Georgia" font-size="10.5" font-weight="800" letter-spacing="2.2" fill="#4a3806"><textPath href="#tp">ABDELRAHMAN ELSAMAHY ★ AE ★</textPath></text><text x="50" y="60" text-anchor="middle" font-family="Georgia" font-size="27" font-weight="900" fill="#fff8e1">AE</text></svg>`;
@@ -137,7 +137,7 @@ isAdmin=!!(user&&adminId(user)&&adminId(user)===sessionStorage.getItem('onyx_adm
 function wa(n){open('https://wa.me/'+atob(n)+'?text='+encodeURIComponent('أهلًا، عندي استفسار عن موقع ONYX'))}
 const title=u=>u.title_ar||u.title||u.title_en||'محاضرة',summary=u=>u.summary_ar||u.summary||'',keypts=u=>u.key_points||u.key_ideas||[];
 const TYPE_AR={'scenario':'🎬 سيناريو','application':'🛠️ تطبيق','numeric-application':'🧮 تطبيق عددي','application-calc':'🧮 تطبيق حسابي','odd-one-out':'🚫 الغريب','fill-blank':'✏️ أكمل','true-false':'✅ صح ولا غلط','spot-error':'🕵️ اكتشف الخطأ','reverse':'🔄 سؤال عكسي','compare':'⚖️ قارن','exam-mcq':'🎓 اختيار امتحان','definition':'📖 تعريف','why':'🤔 ليه؟','difference':'🔀 الفرق','give-example':'💡 مثال','short-answer':'✍️ إجابة قصيرة','numeric':'🔢 عددي','compute':'🧮 احسب'};
-const extraQ=(x,kind)=>(EXTRA[x.id]?.[kind]||[]).map(e=>{let ch=e.choices||[],ans=String(e.answer);if(e.type==='true-false'&&!ch.length){ch=['صح','غلط'];ans=/^(true|صح|yes)$/i.test(ans.trim())?'صح':/^(false|غلط|no)$/i.test(ans.trim())?'غلط':ans}return{q:{q:e.q,choices:ch,answer:ans,explain_ar:e.explain,type:e.type},unit:title(x.units[e.unit]||{}),ui:e.unit}});
+const extraQ=(x,kind)=>(EXTRA[x.id]?.[kind]||[]).map(e=>{let ch=e.choices||[],ans=String(e.answer);if(e.type==='true-false'&&!ch.length){ch=['صح','غلط'];ans=/^((true|yes)\b|صح)/i.test(ans.trim())?'صح':/^((false|no)\b|غلط|خطأ)/i.test(ans.trim())?'غلط':ans}return{q:{q:e.q,choices:ch,answer:ans,explain_ar:e.explain,type:e.type},unit:title(x.units[e.unit]||{}),ui:e.unit}});
 const allQ=x=>[...x.units.flatMap((u,i)=>(u.core_questions||[]).map(q=>({q,unit:title(u),ui:i}))),...extraQ(x,'bank')];
 const trainQ=x=>extraQ(x,'training');
 const bankUnitCount=(x,i)=>allQ(x).filter(o=>o.ui===i).length;
@@ -250,7 +250,7 @@ function doSearch(q){if(lastView&&lastView.view==='search')lastView.searchQ=q;q=
 DATA.forEach(x=>x.units.forEach((u,i)=>{if(JSON.stringify(u).toLowerCase().includes(q))r.push({x,label:title(u),detail:x.ar,fn:`curTab='lectures';openUnit=${i};subject('${x.id}')`})}));
 CODEQ.forEach((c,i)=>{if(JSON.stringify(c).toLowerCase().includes(q)){let x=DATA.find(v=>v.id===c.subject);r.push({x,label:c.q,detail:'💻 '+c.unit,fn:`curTab='code';subject('${c.subject}')`})}});
 sr.innerHTML=r.slice(0,30).map((o,i)=>`<button class="card pressable anim-rise" style="display:flex;gap:12px;text-align:start;animation-delay:${Math.min(i,10)*.03}s" onclick="${o.fn}">
-<span class="icontile" style="height:44px;width:44px;font-size:20px;background:${o.x.soft}">${o.x.icon}</span><span><b>${esc(o.label)}</b><br><span style="font-size:14px;font-weight:700;color:${o.x.hue}">${esc(o.detail)}</span></span></button>`).join('')||'<p class="dim">مفيش نتيجة</p>'}
+<span class="icontile" style="height:44px;width:44px;font-size:20px;background:${o.x.soft}">${o.x.icon}</span><span><b>${qLine(o.label)}</b><br><span style="font-size:14px;font-weight:700;color:${o.x.hue}">${esc(o.detail)}</span></span></button>`).join('')||'<p class="dim">مفيش نتيجة</p>'}
 function adminGuard(){return !!(isAdmin&&user&&adminId(user)===sessionStorage.getItem('onyx_admin'))}
 async function recover(){let n=(prompt('اسم الحساب بالظبط:')||'').trim();if(!n)return;let c=(prompt('كود الاسترجاع اللي الفريق بعتهولك:')||'').trim();if(!c)return;
 let np=prompt('كلمة السر الجديدة (6 حروف أو أرقام على الأقل):')||'';if(np.length<6)return alert('كلمة السر قصيرة');
@@ -376,16 +376,20 @@ confirmReset=-1;adminCode='';adminPanel()}
 const TABS=[['lectures','🎙️ المحاضرات'],['summaries','📝 تلخيصات'],['map','🗺️ خريطة ومسار'],['tables','🖼️ جداول واسكيمات'],['training','🏋️ تدريبات'],['bank','🏦 بنك الأسئلة'],['code','💻 أسئلة أكواد'],['triggers','👀 لو شفت افتكر'],['book','📖 الكتاب مبسط']];
 function list(a){return Array.isArray(a)?`<ul>${a.map(v=>`<li>${esc(typeof v==='object'?JSON.stringify(v):v)}</li>`).join('')}</ul>`:a?`<p class="rel">${esc(a)}</p>`:''}
 function codeBlock(code,label){return `<div dir="ltr" style="background:#0d1526;border-radius:12px;overflow:hidden"><div style="display:flex;gap:6px;align-items:center;padding:8px 12px"><i style="height:10px;width:10px;border-radius:50%;background:#f87171"></i><i style="height:10px;width:10px;border-radius:50%;background:#fbbf24"></i><i style="height:10px;width:10px;border-radius:50%;background:#34d399"></i><span style="color:#8b98b8;font-size:12px;margin-left:6px">${esc(label||'code')}</span></div><pre style="margin:0;border-radius:0">${esc(code)}</pre></div>`}
-function qNorm(q){if(Array.isArray(q.answer))return{opts:q.answer,ans:String(q.explain_ar||''),ex:String(q.options||'')};return{opts:Array.isArray(q.choices)?q.choices:Array.isArray(q.options)?q.options:[],ans:String(q.answer_text||q.answer||''),ex:String(q.explain_ar||'')}}
-function questionCard(x,o,j){let q=o.q,{opts,ans,ex}=qNorm(q),st=store(),key=x.id+'q'+j,saved=st.ans[key],picked=st.pick[key];
+const qDir=t=>{let m=String(t??'').match(/[A-Za-z\u0600-\u06FF]/);return m&&/[A-Za-z]/.test(m[0])?'ltr':'rtl'};
+const qLine=(t,num)=>{let d=qDir(t);return `<span class="qline ${d}" dir="${d}">${num!=null?`<span class="qnum" dir="ltr">${num}.</span> `:''}<bdi class="qtext" dir="${d}">${esc(t)}</bdi></span>`};
+const optBtn=(op,onclick,cls='',attrs='',suffix='')=>{let d=qDir(op);return `<button class="opt pressable${cls}" dir="${d}" ${attrs} onclick="${onclick}"><bdi class="qtext" dir="${d}">${esc(op)}</bdi>${suffix}</button>`};
+const shuf=(opts,seed)=>{if(!opts||opts.length<3)return opts;let h=2166136261;for(let ch of String(seed))h=Math.imul(h^ch.charCodeAt(0),16777619);let a=[...opts];for(let i=a.length-1;i>0;i--){h=Math.imul(h^h>>>13,16777619);let j=(h>>>0)%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+function qNorm(q){let opts,ans,ex;if(Array.isArray(q.answer)){opts=q.answer;ans=String(q.explain_ar||'');ex=String(q.options||'')}else{opts=Array.isArray(q.choices)?q.choices:Array.isArray(q.options)?q.options:[];ans=String(q.answer_text||q.answer||q.a||'');ex=String(q.explain_ar||'')}if(opts.length&&!opts.some(o=>String(o).trim()===ans.trim())){let m=opts.find(o=>ans.trim().startsWith(String(o).trim()));if(m!==undefined){ex=(ex?ex+' ':'')+ans;ans=String(m)}}return{opts,ans,ex}}
+function questionCard(x,o,j){let q=o.q,{opts,ans,ex}=qNorm(q),st=store();opts=shuf(opts,x.id+'q'+j+(q.q||q.question)),key=x.id+'q'+j,saved=st.ans[key],picked=st.pick[key];
 return `<article id="q-${key}" class="glass anim-rise" style="padding:20px;position:relative"><div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
 <span class="badge" style="background:${x.soft};color:${x.hue}">${esc(o.unit)}</span><span class="badge" style="background:var(--surface2)">${TYPE_AR[q.type]||(opts.length?'🔘 اختيار من متعدد':'✍️ سؤال مفتوح')}</span></div>
-<p style="margin-top:12px;font-size:18px;font-weight:800" class="rel">${j+1}. ${esc(q.q||q.question)}</p>
-${opts.length?opts.map(op=>{let done=saved!==undefined,isAns=op.trim()===ans.trim(),isPick=picked!==undefined&&op.trim()===String(picked).trim();return `<button class="opt pressable${done&&isAns?' right':done&&isPick?' wrong':''}" ${done?'disabled':''} onclick="pick(this,'${esc(ans).replace(/'/g,"\\'")}','${key}','${x.id}',${j})"><bdi>${esc(op)}</bdi>${done&&isPick?' 👈 إجابتك':''}</button>`}).join('')
+<p style="margin-top:12px;font-size:18px;font-weight:800" class="rel">${qLine(q.q||q.question,j>=10000?j-9999:j+1)}</p>
+${opts.length?opts.map(op=>{let done=saved!==undefined,isAns=op.trim()===ans.trim(),isPick=picked!==undefined&&op.trim()===String(picked).trim();return optBtn(op,`pick(this,'${esc(ans).replace(/'/g,"\\'")}','${key}','${x.id}',${j})`,done&&isAns?' right':done&&isPick?' wrong':'',done?'disabled':'',done&&isPick?' <span dir="rtl">👈 إجابتك</span>':'')}).join('')
 :`<button class="pill pressable" style="background:${x.hue};color:#fff" onclick="this.nextElementSibling.style.display='block';let e=this.closest('article').querySelector('.explain');if(e)e.style.display='block'">اكشف الإجابة</button>
-<div style="display:none;margin-top:12px;padding:12px 16px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${esc(ans)}</div>`}
+<div style="display:none;margin-top:12px;padding:12px 16px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${qLine(ans)}</div>`}
 <div class="ex" style="display:${saved!==undefined?'block':'none'};margin-top:12px;padding:12px 16px;border-radius:12px;${saved!==undefined?`background:${saved?'var(--goodbg)':'var(--badbg)'};color:${saved?'var(--good)':'var(--bad)'}`:''}">${saved!==undefined?(saved?'✅ إجابتك محفوظة — صح':'❌ إجابتك محفوظة — الصح متعلّم بالأخضر'):''}</div>
-${ex?`<p class="dim explain" style="font-size:14px;display:${saved!==undefined?'block':'none'}">💡 ${esc(ex)}</p>`:''}</article>`}
+${ex?`<p class="dim explain" style="font-size:14px;display:${saved!==undefined?'block':'none'}">💡 ${qLine(ex)}</p>`:''}</article>`}
 function pick(b,ans,key,sid,j){let ok=b.textContent.trim()===ans.trim(),card=b.closest('article');
 [...card.querySelectorAll('.opt')].forEach(o=>{o.disabled=true;if(o.textContent.trim()===ans.trim())o.classList.add('right','anim-pop')});
 if(!ok)b.classList.add('wrong','anim-shake');
@@ -558,11 +562,11 @@ function codeCard(x,c){let types={output:'ما الناتج؟',modify:'عدّل 
 return `<article class="glass anim-rise" style="padding:20px;position:relative"><div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
 <span class="badge" style="background:${x.hue};color:#fff">${types[c.type]||c.type}</span><span class="badge" style="background:${x.soft};color:${x.hue}">${esc(c.unit)}</span>
 ${c.sheet?'<span class="badge" style="background:#fef3c7;color:#92400e">⭐ من الشيت</span>':''}</div>
-<p style="font-size:18px;font-weight:800" class="rel">${esc(c.q)}</p>${c.code&&(c.type==='output'||c.type==='write')?codeBlock(c.code,'code'):''}
+<p style="font-size:18px;font-weight:800" class="rel">${qLine(c.q)}</p>${c.code&&(c.type==='output'||c.type==='write')?codeBlock(c.code,'code'):''}
 ${['modify','fix','write'].includes(c.type)?codeEditor(c):''}
-${c.choices?c.choices.map(o=>`<button class="opt pressable" onclick="pick(this,'${esc(c.answer).replace(/'/g,"\\'")}','')"><bdi>${esc(o)}</bdi></button>`).join(''):''}
+${c.choices?shuf(c.choices,c.subject+c.unit+c.q+(c.code||'')).map(o=>optBtn(o,`pick(this,'${esc(c.answer).replace(/'/g,"\\'")}','')`)).join(''):''}
 <button class="pill pressable" style="margin-top:12px" onclick="this.nextElementSibling.style.display='block'">شوف الإجابة النموذجية</button>
 <div class="modelbox" style="display:none;margin-top:12px"><div dir="ltr" style="background:#101828;border-radius:12px;padding:12px"><div style="color:#8b98b8;font-size:12px">▶ OUTPUT / ANSWER</div><pre style="background:transparent;color:#fde68a;font-weight:700;margin:0;padding:6px 0">${esc(c.answer)}</pre></div>
-<p class="dim">${esc(c.explain)}</p></div><div class="ex" style="display:none;margin-top:12px;padding:12px;border-radius:12px"></div></article>`}
+<p class="dim">${qLine(c.explain)}</p></div><div class="ex" style="display:none;margin-top:12px;padding:12px;border-radius:12px"></div></article>`}
 render();
 </script></body></html>
