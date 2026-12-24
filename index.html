@@ -1,0 +1,83 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ONYX Team — HIMIT</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;background:#07080f;color:#eef;min-height:100vh}
+body.light{background:#f4f1e8;color:#16182b}header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;position:sticky;top:0;backdrop-filter:blur(14px);background:rgba(10,10,25,.55);z-index:5}
+.himit{font-weight:900;letter-spacing:3px;border:1px solid #c9a227;color:#e8c766;padding:6px 12px;border-radius:10px}
+.seal{width:46px;height:46px;border:2px double #c9a227;border-radius:50%;display:grid;place-items:center;color:#e8c766;font-family:Georgia,serif;font-weight:bold}
+main{max-width:980px;margin:auto;padding:16px}.logo{display:block;margin:6px auto;width:min(300px,72vw);border-radius:18px}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);border-radius:18px;padding:18px;margin:14px 0;backdrop-filter:blur(10px)}
+body.light .card{background:#fff}input,button,select{font:inherit;padding:12px;border-radius:12px;border:1px solid #8884}input{width:100%;margin:6px 0;background:transparent;color:inherit}
+button{background:linear-gradient(135deg,#7c5cff,#00b4d8);color:#fff;border:0;cursor:pointer;font-weight:700}button.ghost{background:transparent;color:inherit;border:1px solid #8886}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}.subj{cursor:pointer;text-align:center;transition:.2s}.subj:hover{transform:translateY(-4px)}
+.icon{font-size:42px}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{padding:8px 14px}pre{direction:ltr;text-align:left;background:#0008;color:#b6ffb6;padding:12px;border-radius:12px;overflow:auto;white-space:pre-wrap}
+.opt{display:block;width:100%;text-align:right;margin:6px 0;background:rgba(127,127,255,.14);color:inherit}.right{background:#0a7d4d!important;color:#fff}.wrong{background:#a11!important;color:#fff}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #8884;padding:8px;text-align:right}.pyr{text-align:center;line-height:2}.gold{color:#e8c766;font-weight:800}
+small{opacity:.75}.bar{height:10px;background:#8883;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#7c5cff,#06d6a0)}
+</style></head><body>
+<header><div class="himit">HIMIT</div><div><button class="ghost" onclick="document.body.classList.toggle('light')">☀️/🌙</button> <button class="ghost" id="out" style="display:none" onclick="logout()">خروج</button></div><div class="seal">AE</div></header>
+<main><img class="logo" id="logo" alt="ONYX TEAM"><div id="adminbar"></div><div id="app"></div>
+<div class="card pyr"><div class="gold">Prepared by<br>Team: ONYX</div>
+<div class="gold">Eng. El-Samahy</div><div>Eng. El-Halawany &nbsp; Eng. Kiro</div><div>Eng. Taher &nbsp; Eng. Mazen</div><div>Eng. Yousef &nbsp; Eng. Mohammed &nbsp; Eng. Reem</div></div>
+<div class="card"><h3>قول رأيك أو استفسر 💬</h3>
+<p><button onclick="wa('MjAxNTAzNzMwODc0')">تواصل واتساب مع Eng. Yassmen Atiya</button></p>
+<p><button onclick="wa('MjAxMDYwOTU5MjMx')">تواصل واتساب مع Eng. El-Halawany</button></p></div>
+</main><script src="data.js"></script><script>
+logo.src=LOGO;const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let user=localStorage.getItem('onyx_user');
+const store=()=>JSON.parse(localStorage.getItem('onyx_'+user)||'{"done":{},"ans":{}}');
+const save=s=>localStorage.setItem('onyx_'+user,JSON.stringify(s));
+async function hash(t){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+
+const ADMINS={'yassmen': '31e1eec536024bce2862c23aca6f13df83a23dec9f238a61bc5a38fe8aa772ae', 'elsamahy': '257d5f9345b0556949dae1d4f2e152f9388833162b88f44e0cabbada88b3d049', 'elhalawany': '4b8ccf33788612c6b6455c22e2be994e615dae5c39c4d1c826d931da5738d917'};
+const ADMIN_NAMES={yassmen:['yassmen','yassmen atiya','yasmen','ياسمين','ياسمين عطية','eng yassmen','eng. yassmen atiya'],elsamahy:['elsamahy','el-samahy','el samahy','السماحي','eng el-samahy','eng. el-samahy'],elhalawany:['elhalawany','el-halawany','el halawany','الحلواني','eng el-halawany','eng. el-halawany']};
+function adminId(n){n=n.trim().toLowerCase().replace(/\s+/g,' ');for(let k in ADMIN_NAMES)if(ADMIN_NAMES[k].includes(n))return k;return null}
+let isAdmin=sessionStorage.getItem('onyx_admin')==='1';
+function adminPanel(){let users=Object.keys(JSON.parse(localStorage.getItem('onyx_users')||'{}'));
+ app.innerHTML=`<button class="ghost" onclick="render()">← رجوع</button><div class="card"><h2>🛠️ لوحة الإدارة</h2>
+ <p>المواد: ${DATA.length} • الوحدات: ${DATA.reduce((a,x)=>a+x.units.length,0)} • الأسئلة: ${DATA.reduce((a,x)=>a+x.units.reduce((b,u)=>b+(u.core_questions||[]).length,0),0)}</p>
+ <p>حسابات على الجهاز ده: ${users.length}</p>${users.map(u=>`<p>${esc(u)} <button class="ghost" onclick="resetUser('${esc(u).replace(/'/g,"\\'")}')">تصفير حسابه</button></p>`).join('')||'<p>مفيش حسابات لسه على الجهاز ده</p>'}
+ <small>ملحوظة: دي نسخة GitHub الستاتيك، الحسابات والتقدم على جهاز كل طالب، فاللوحة بتشوف حسابات الجهاز ده بس. الرسائل والاستفسارات بتوصل واتساب.</small></div>`}
+function resetUser(u){if(!confirm('تصفير حساب '+u+' على الجهاز ده؟'))return;let users=JSON.parse(localStorage.getItem('onyx_users')||'{}');delete users[u];localStorage.setItem('onyx_users',JSON.stringify(users));localStorage.removeItem('onyx_'+u);adminPanel()}
+function paintAdmin(){adminbar.innerHTML=isAdmin&&user?'<div class="card" style="text-align:center;border-color:#c9a227"><button onclick="adminPanel()">🛠️ لوحة الإدارة</button></div>':''}
+
+function wa(n){open('https://wa.me/'+atob(n)+'?text='+encodeURIComponent('أهلًا، عندي استفسار عن موقع ONYX'))}
+function logout(){localStorage.removeItem('onyx_user');sessionStorage.removeItem('onyx_admin');isAdmin=false;user=null;render()}
+async function login(){let n=$('#n').value.trim(),p=$('#p').value;if(!n||p.length<4)return alert('اكتب الاسم وكلمة سر 4 حروف على الأقل');
+ let aid=adminId(n);
+ if(aid){let ah=await hash('onyx-admin:'+aid+':'+p);if(ah!==ADMINS[aid])return alert('كلمة سر الأدمن غلط');
+  user=n;localStorage.setItem('onyx_user',n);isAdmin=true;sessionStorage.setItem('onyx_admin','1');render();return}
+ isAdmin=false;sessionStorage.removeItem('onyx_admin');
+ let users=JSON.parse(localStorage.getItem('onyx_users')||'{}'),h=await hash(p);
+ if(users[n]&&users[n]!==h)return alert('كلمة السر غلط');
+ users[n]=h;localStorage.setItem('onyx_users',JSON.stringify(users));user=n;localStorage.setItem('onyx_user',n);render()}
+function title(u){return u.title_ar||u.title||u.title_en||'محاضرة'}
+function render(){out.style.display=user?'':'none';paintAdmin();if(!user){app.innerHTML=`<div class="card"><h2>أهلًا بيك 👋</h2><p>سجّل باسمك وكلمة سر، وتقدمك هيتحفظ على جهازك.</p><input id=n placeholder="الاسم"><input id=p type=password placeholder="كلمة السر"><button onclick="login()">دخول / تسجيل</button></div>`;return}
+ let s=store(),total=DATA.reduce((a,x)=>a+x.units.length,0),done=Object.keys(s.done).length;
+ app.innerHTML=`<div class="card"><h2>أهلًا ${esc(user)} 👋</h2><p>خلصت ${done} من ${total} محاضرة/وحدة</p><div class="bar"><i style="width:${total?done/total*100:0}%"></i></div>
+ <input id=q placeholder="🔎 دوّر في المنهج كله..." oninput="search(this.value)"><div id=sr></div></div>
+ <div class="grid">${DATA.map(x=>`<div class="card subj" onclick="subject('${x.id}')"><div class="icon">${x.icon}</div><h3 style="color:${x.color}">${x.ar}</h3><small>${esc(x.en)}<br>${x.units.length} وحدة • ${x.units.reduce((a,u)=>a+(u.core_questions||[]).length,0)} سؤال</small></div>`).join('')}</div>`}
+function search(q){q=q.trim().toLowerCase();if(q.length<2)return sr.innerHTML='';let r=[];
+ DATA.forEach(x=>x.units.forEach((u,i)=>{let t=JSON.stringify(u).toLowerCase();if(t.includes(q))r.push(`<p><button class="ghost" onclick="unit('${x.id}',${i})">${x.ar} — ${esc(title(u))}</button></p>`)}));
+ sr.innerHTML=r.slice(0,20).join('')||'<p>مفيش نتيجة</p>'}
+function subject(id){let x=DATA.find(v=>v.id==id),s=store();
+ app.innerHTML=`<button class="ghost" onclick="render()">← المواد</button><h2>${x.icon} ${x.ar}</h2><h3>🗺️ خريطة المادة</h3>`+
+ x.units.map((u,i)=>`<div class="card"><b>${s.done[id+i]?'✅':'⬜'} ${esc(title(u))}</b> <small>${esc(u.title_en||'')}</small><br><br><button onclick="unit('${id}',${i})">افتح</button> <button class="ghost" onclick="toggleDone('${id}',${i})">${s.done[id+i]?'لسه مخلصتش':'خلصتها ✓'}</button></div>`).join('')+
+ (x.subject_triggers?.length?`<div class="card"><h3>⚡ لو شوفت افتكر</h3>${trigTable(x.subject_triggers)}</div>`:'')}
+function toggleDone(id,i){let s=store();s.done[id+i]=!s.done[id+i];if(!s.done[id+i])delete s.done[id+i];save(s);subject(id)}
+function trigTable(t){return `<table><tr><th>لو شوفت</th><th>افتكر</th></tr>${t.map(v=>`<tr><td>${esc(v.see||v.if_you_see)}</td><td>${esc(v.remember||v.recall||v.recall_ar)}</td></tr>`).join('')}</table>`}
+function list(a){return Array.isArray(a)?`<ul>${a.map(v=>`<li>${esc(typeof v=='object'?JSON.stringify(v):v)}</li>`).join('')}</ul>`:a?`<p>${esc(a)}</p>`:''}
+function unit(id,i){let x=DATA.find(v=>v.id==id),u=x.units[i];
+ let sum=u.summary_ar||u.summary||'',kp=u.key_points||u.key_ideas||[],code=u.code_examples||[],form=u.formulas||[];
+ app.innerHTML=`<button class="ghost" onclick="subject('${id}')">← ${x.ar}</button><div class="card"><h2>${esc(title(u))}</h2><small>${esc(u.title_en||'')}</small>
+ <h3>📝 الملخص</h3>${list(sum)}${kp.length?'<h3>🎯 أهم النقط</h3>'+list(kp):''}
+ ${form.length?'<h3>📐 قوانين</h3>'+list(form):''}${code.length?'<h3>💻 أكواد</h3>'+code.map(c=>`<pre>${esc(c)}</pre>`).join(''):''}
+ ${u.worked_examples?.length?'<h3>✍️ أمثلة محلولة</h3>'+u.worked_examples.map(e=>`<p><b>${esc(e.q||e.question||e.title||'')}</b><br>${esc(e.solution||e.answer||e.explain_ar||JSON.stringify(e))}</p>`).join(''):''}</div>
+ ${u.triggers?.length?`<div class="card"><h3>⚡ لو شوفت افتكر</h3>${trigTable(u.triggers)}</div>`:''}
+ <div class="card"><h3>❓ أسئلة المحاضرة</h3>${(u.core_questions||[]).map((q,j)=>question(id,i,j,q)).join('')||'لا توجد أسئلة'}</div>`;scrollTo(0,0)}
+function question(id,i,j,q){let opts=q.choices||q.options||[],ans=q.answer_text||q.answer||'';
+ if(!opts.length)return `<div class="card"><p><b>${j+1}. ${esc(q.q||q.question)}</b></p><button class="ghost" onclick="this.nextElementSibling.style.display='block'">شوف الإجابة</button><p style="display:none">✅ ${esc(ans)}<br><small>${esc(q.explain_ar||'')}</small></p></div>`;
+ return `<div class="card"><p><b>${j+1}. ${esc(q.q||q.question)}</b></p>${opts.map(o=>`<button class="opt" onclick="pick(this,'${esc(String(ans)).replace(/'/g,"\\'")}')">${esc(o)}</button>`).join('')}<p class="ex" style="display:none"><small>${esc(q.explain_ar||'')}</small></p></div>`}
+function pick(b,ans){let ok=b.textContent.trim()==ans.trim();b.classList.add(ok?'right':'wrong');b.parentElement.querySelector('.ex').style.display='block';
+ if(!ok)[...b.parentElement.querySelectorAll('.opt')].forEach(o=>{if(o.textContent.trim()==ans.trim())o.classList.add('right')})}
+render();
+</script></body></html>
