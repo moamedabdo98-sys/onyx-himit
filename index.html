@@ -110,8 +110,16 @@ is:{ar:'مقدمة نظم معلومات',en:'Introduction to Information System
 const ORDER=['cs','programming','physics','calculus','english','math','is'];
 DATA.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));DATA.forEach(x=>Object.assign(x,META[x.id]));
 let user=localStorage.getItem('onyx_user'),isAdmin=false,adminUsers=[],adminCode='',adminCodeName='',adminOpen=false,confirmReset=-1,curTab='lectures',sumMode='start',trainMode='all',trainShow=20,bankFilter='all',bankShow=20,trigFilter='all',hideTrig=false,openUnit=0;
-const store=()=>JSON.parse(localStorage.getItem('onyx_'+user)||'{"done":{},"ans":{}}'),save=s=>localStorage.setItem('onyx_'+user,JSON.stringify(s));
+const store=()=>JSON.parse(localStorage.getItem('onyx_'+user)||'{"done":{},"ans":{}}'),save=s=>{localStorage.setItem('onyx_'+user,JSON.stringify(s));sbSaveProgress()};
 async function hash(t){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
+const SB_URL='https://wdsycgbabnnksdcifqwb.supabase.co',SB_KEY='sb_publishable_3pigDHtxGKHcKHXmIKt4lQ_G6RzgSy-';
+let sbOk=null;
+async function sb(path,opts={}){try{let c=new AbortController(),t=setTimeout(()=>c.abort(),5000);
+let r=await fetch(SB_URL+'/rest/v1/'+path,{...opts,signal:c.signal,headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',...(opts.headers||{})}});
+clearTimeout(t);if(!r.ok){sbOk=false;return null}sbOk=true;let txt=await r.text();return txt?JSON.parse(txt):[]}catch(e){sbOk=false;return null}}
+const sbEnc=encodeURIComponent;
+let sbSaveT=null;
+function sbSaveProgress(){if(!user||isAdmin)return;clearTimeout(sbSaveT);sbSaveT=setTimeout(()=>{sb('progress',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify({name:user,data:store(),updated_at:new Date().toISOString()})})},1500)}
 const ADMINS={'yassmen':'31e1eec536024bce2862c23aca6f13df83a23dec9f238a61bc5a38fe8aa772ae','elsamahy':'257d5f9345b0556949dae1d4f2e152f9388833162b88f44e0cabbada88b3d049','elhalawany':'4b8ccf33788612c6b6455c22e2be994e615dae5c39c4d1c826d931da5738d917'};
 const AN={yassmen:['yassmen','yassmen atiya','yasmen','ياسمين','ياسمين عطية','eng yassmen atiya'],elsamahy:['elsamahy','el-samahy','el samahy','السماحي','eng el-samahy'],elhalawany:['elhalawany','el-halawany','el halawany','الحلواني','eng el-halawany']};
 function adminId(n){n=String(n||'').trim().toLowerCase().replace(/\s+/g,' ');for(let k in AN)if(AN[k].includes(n))return k;return null}
@@ -132,7 +140,9 @@ function feedback(){return `<section class="glass feedback anim-rise"><h2 style=
 <div class="fbgrid"><div class="tile"><b dir="ltr">Eng. Yassmen Atiya</b><br><br><button class="wa pressable" onclick="wa('MjAxNTAzNzMwODc0')">💬 تواصل واتساب</button></div>
 <div class="tile"><b dir="ltr">Eng. El-Halawany</b><br><br><button class="wa pressable" onclick="wa('MjAxMDYwOTU5MjMx')">💬 تواصل واتساب</button></div></div>
 <textarea id="fbmsg" rows="3" placeholder="اكتب رأيك أو استفسارك..."></textarea><button class="submit pressable" style="width:auto;padding:12px 24px" onclick="sendFb()">ابعت الرسالة 📩</button></section>`}
-function sendFb(){let m=$('#fbmsg').value.trim();if(!m)return alert('اكتب الرسالة الأول');let f=JSON.parse(localStorage.getItem('onyx_feedback')||'[]');f.push({user,msg:m,at:Date.now()});localStorage.setItem('onyx_feedback',JSON.stringify(f));$('#fbmsg').value='';alert('وصلت رسالتك ✅')}
+async function sendFb(){let m=$('#fbmsg').value.trim();if(!m)return alert('اكتب الرسالة الأول');let r=await sb('messages',{method:'POST',body:JSON.stringify({user_name:user||'زائر',msg:m})});
+if(r===null){let f=JSON.parse(localStorage.getItem('onyx_feedback')||'[]');f.push({user,msg:m,at:Date.now()});localStorage.setItem('onyx_feedback',JSON.stringify(f))}
+$('#fbmsg').value='';alert('وصلت رسالتك ✅')}
 function paintChrome(){searchBtn.style.display=user?'':'none';
 adminbar.innerHTML=isAdmin&&user&&!adminOpen?`<button class="goldbar pressable anim-pop" aria-label="فتح لوحة الإدارة" onclick="adminPanel()">🛠️ لوحة الإدارة — الرسائل وتصفير الحسابات وكود الاسترجاع</button>`:'';
 adminlink.innerHTML=!isAdmin&&!adminOpen?`<br><button style="font-size:12px;font-weight:700;text-decoration:underline;color:var(--dim)" onclick="adminPanel()">🛠️ لوحة الإدارة</button>`:''}
@@ -143,10 +153,16 @@ if(ownerReset&&!aid)return alert('الاختيار ده للأدمن بس');
 if(aid){if(await hash('onyx-admin:'+aid+':'+p)!==ADMINS[aid])return alert('كلمة سر الأدمن غلط');
 if(ownerReset)localStorage.removeItem('onyx_'+n);
 user=n;isAdmin=true;sessionStorage.setItem('onyx_admin',aid)}
-else{isAdmin=false;sessionStorage.removeItem('onyx_admin');let users=JSON.parse(localStorage.getItem('onyx_users')||'{}'),h=await hash(p);
+else{isAdmin=false;sessionStorage.removeItem('onyx_admin');let h=await hash(p);
+let rows=await sb('students?name=eq.'+sbEnc(n)+'&select=name,pass_hash');
+if(rows!==null){if(rows.length){if(rows[0].pass_hash!==h)return alert(rows[0].pass_hash===null?'كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق':'كلمة السر غلط')}
+else await sb('students',{method:'POST',body:JSON.stringify({name:n,pass_hash:h})});
+let pr=await sb('progress?name=eq.'+sbEnc(n)+'&select=data');if(pr&&pr.length&&pr[0].data)localStorage.setItem('onyx_'+n,JSON.stringify(pr[0].data))}
+else{let users=JSON.parse(localStorage.getItem('onyx_users')||'{}');
 if(n in users&&users[n]!==h)return alert(users[n]===null?'كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق':'كلمة السر غلط');
 if(!(n in users)){let d=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');d[n]=Date.now();localStorage.setItem('onyx_user_dates',JSON.stringify(d))}
-users[n]=h;localStorage.setItem('onyx_users',JSON.stringify(users));user=n}
+users[n]=h;localStorage.setItem('onyx_users',JSON.stringify(users))}
+user=n}
 localStorage.setItem('onyx_user',user);render()}
 function logout(){localStorage.removeItem('onyx_user');sessionStorage.removeItem('onyx_admin');user=null;isAdmin=false;render()}
 function render(){adminOpen=false;paintChrome();scrollTo(0,0);
@@ -196,13 +212,18 @@ sr.innerHTML=r.slice(0,30).map((o,i)=>`<button class="card pressable anim-rise" 
 <span class="icontile" style="height:44px;width:44px;font-size:20px;background:${o.x.soft}">${o.x.icon}</span><span><b>${esc(o.label)}</b><br><span style="font-size:14px;font-weight:700;color:${o.x.hue}">${esc(o.detail)}</span></span></button>`).join('')||'<p class="dim">مفيش نتيجة</p>'}
 function adminGuard(){return !!(isAdmin&&user&&adminId(user)===sessionStorage.getItem('onyx_admin'))}
 async function recover(){let n=(prompt('اسم الحساب بالظبط:')||'').trim();if(!n)return;let c=(prompt('كود الاسترجاع اللي الفريق بعتهولك:')||'').trim();if(!c)return;
+let ch=await hash('onyx-reset:'+n+':'+c),rows=await sb('students?name=eq.'+sbEnc(n)+'&select=name,reset_hash,reset_exp');
+if(rows!==null){if(!rows.length||rows[0].reset_hash!==ch||!rows[0].reset_exp||new Date(rows[0].reset_exp)<new Date())return alert('الكود غلط أو انتهى، كلّم الفريق واتساب');
+let np=prompt('كلمة السر الجديدة (6 حروف أو أرقام على الأقل):')||'';if(np.length<6)return alert('كلمة السر قصيرة');
+await sb('students?name=eq.'+sbEnc(n),{method:'PATCH',body:JSON.stringify({pass_hash:await hash(np),reset_hash:null,reset_exp:null})});
+return alert('اتغيرت كلمة السر ✅ ادخل بيها دلوقتي')}
 let codes=JSON.parse(localStorage.getItem('onyx_reset_codes')||'{}'),rec=codes[n];
-if(!rec||rec.exp<Date.now()||await hash('onyx-reset:'+n+':'+c)!==rec.h)return alert('الكود غلط أو انتهى، كلّم الفريق واتساب');
+if(!rec||rec.exp<Date.now()||ch!==rec.h)return alert('الكود غلط أو انتهى، كلّم الفريق واتساب');
 let np=prompt('كلمة السر الجديدة (6 حروف أو أرقام على الأقل):')||'';if(np.length<6)return alert('كلمة السر قصيرة');
 let users=JSON.parse(localStorage.getItem('onyx_users')||'{}');users[n]=await hash(np);localStorage.setItem('onyx_users',JSON.stringify(users));
 delete codes[n];localStorage.setItem('onyx_reset_codes',JSON.stringify(codes));alert('اتغيرت كلمة السر ✅ ادخل بيها دلوقتي')}
 const fmtDate=t=>t?new Date(t).toLocaleString('ar-EG-u-nu-latn',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
-function adminPanel(){adminOpen=true;paintChrome();scrollTo(0,0);
+async function adminPanel(){adminOpen=true;paintChrome();scrollTo(0,0);
 let back=`<button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-weight:900" onclick="render()">→ رجوع</button>
 <h1 style="margin:16px 0 0;font-size:30px;font-weight:900">🛠️ لوحة الإدارة</h1>`;
 if(!adminGuard()){app.innerHTML=`<section class="anim-rise" style="max-width:672px;margin:auto;padding-top:24px">${back}
@@ -211,6 +232,9 @@ if(!adminGuard()){app.innerHTML=`<section class="anim-rise" style="max-width:672
 let usersObj=JSON.parse(localStorage.getItem('onyx_users')||'{}'),dates=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');
 adminUsers=Object.keys(usersObj).sort((a,b)=>(dates[b]||0)-(dates[a]||0));
 let fb=[...JSON.parse(localStorage.getItem('onyx_feedback')||'[]')].reverse();
+let central=false,srows=await sb('students?select=name,created_at&order=created_at.desc'),mrows=srows!==null?await sb('messages?select=user_name,msg,created_at&order=created_at.desc'):null;
+if(srows!==null&&mrows!==null){central=true;adminUsers=srows.map(r=>r.name);dates={};srows.forEach(r=>dates[r.name]=new Date(r.created_at).getTime());
+fb=mrows.map(r=>({user:r.user_name,msg:r.msg,at:new Date(r.created_at).getTime()}))}
 let stat=(n,label)=>`<div class="glass anim-pop" style="padding:16px;text-align:center"><div style="font-size:30px;font-weight:900">${n}</div><div class="dim" style="font-size:14px;font-weight:700">${label}</div></div>`;
 app.innerHTML=`<section class="anim-rise" style="max-width:672px;margin:auto;padding-top:24px">${back}
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px">${stat(adminUsers.length,'طالب مسجّل 👥')}${stat(fb.length,'رسالة من «قول رأيك» 💬')}</div>
@@ -243,19 +267,22 @@ ${confirmReset===i?`<div class="anim-pop" style="margin-top:12px;border-radius:1
 <button class="pill pressable" style="background:var(--bad);color:#fff;padding:8px 16px" onclick="resetUser(${i})">أيوه، صفّره 🗑️</button>
 <button class="pill pressable" style="background:var(--surface);padding:8px 16px" onclick="confirmReset=-1;adminPanel()">لأ، خليه</button></div></div>`:''}
 </div>`).join('')||'<p class="dim" style="font-weight:700">لسه مفيش حد سجّل.</p>'}</div>
-<p class="dim" style="font-size:13px;margin-top:20px">نسخة GitHub: الحسابات والتقدم والرسائل على جهاز كل طالب، فاللوحة بتشوف حسابات ورسائل الجهاز ده بس.</p>
+<p class="dim" style="font-size:13px;margin-top:20px">${central?'🌐 الحسابات والرسائل مركزية من Supabase — بتشوف كل الطلاب من أي جهاز.':'⚠️ السيرفر المركزي لسه مش متفعل (جداول Supabase)، فاللوحة بتشوف حسابات ورسائل الجهاز ده بس.'}</p>
 </section>`}
 async function issueReset(){if(!adminGuard())return;let n=$('#resetName').value.trim(),err=$('#resetErr');
 if(!n)return err.textContent='اكتب اسم الطالب الأول ✍️';
-let users=JSON.parse(localStorage.getItem('onyx_users')||'{}');
+let code=String(Math.floor(Math.random()*1000000)).padStart(6,'0'),ch=await hash('onyx-reset:'+n+':'+code),exp=Date.now()+48*3600*1000;
+let rows=await sb('students?name=eq.'+sbEnc(n)+'&select=name');
+if(rows!==null){if(!rows.length)return err.textContent='مفيش حساب بالاسم ده';
+await sb('students?name=eq.'+sbEnc(n),{method:'PATCH',body:JSON.stringify({pass_hash:null,reset_hash:ch,reset_exp:new Date(exp).toISOString()})})}
+else{let users=JSON.parse(localStorage.getItem('onyx_users')||'{}');
 if(!(n in users))return err.textContent='مفيش حساب بالاسم ده';
-let code=String(Math.floor(Math.random()*1000000)).padStart(6,'0');
 let codes=JSON.parse(localStorage.getItem('onyx_reset_codes')||'{}');
-codes[n]={h:await hash('onyx-reset:'+n+':'+code),exp:Date.now()+48*3600*1000};
-localStorage.setItem('onyx_reset_codes',JSON.stringify(codes));
-users[n]=null;localStorage.setItem('onyx_users',JSON.stringify(users));
+codes[n]={h:ch,exp};localStorage.setItem('onyx_reset_codes',JSON.stringify(codes));
+users[n]=null;localStorage.setItem('onyx_users',JSON.stringify(users))}
 adminCode=code;adminCodeName=n;adminPanel()}
-function resetUser(i){if(!adminGuard())return;let u=adminUsers[i];if(!u)return;
+async function resetUser(i){if(!adminGuard())return;let u=adminUsers[i];if(!u)return;
+await sb('students?name=eq.'+sbEnc(u),{method:'DELETE'});await sb('progress?name=eq.'+sbEnc(u),{method:'DELETE'});
 let users=JSON.parse(localStorage.getItem('onyx_users')||'{}');delete users[u];localStorage.setItem('onyx_users',JSON.stringify(users));
 let dates=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');delete dates[u];localStorage.setItem('onyx_user_dates',JSON.stringify(dates));
 localStorage.removeItem('onyx_'+u);
