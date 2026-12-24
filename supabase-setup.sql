@@ -44,3 +44,7 @@ create policy "anon all progress" on public.progress
 
 -- Admin message pinning (run once if messages table already exists):
 alter table public.messages add column if not exists pinned boolean not null default false;
+
+-- HARDENING (2026-12-24): after initial setup, run supabase-hardening.sql once.
+-- It replaces the open anon policies above with RPC-only access. Do not re-run
+-- the open policies above after hardening.
