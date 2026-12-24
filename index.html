@@ -109,7 +109,7 @@ math:{ar:'مبادئ رياضيات',en:'Principles of Mathematics',icon:'∑',h
 is:{ar:'مقدمة نظم معلومات',en:'Introduction to Information Systems',icon:'🗂️',hue:'#EA580C',soft:'#FFEDD5',exam:'الامتحان الخميس 31 ديسمبر'}};
 const ORDER=['cs','programming','physics','calculus','english','math','is'];
 DATA.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));DATA.forEach(x=>Object.assign(x,META[x.id]));
-let user=localStorage.getItem('onyx_user'),isAdmin=false,adminUsers=[],adminCode='',adminCodeName='',adminOpen=false,confirmReset=-1,curTab='lectures',sumMode='start',trainMode='all',trainShow=20,bankFilter='all',bankShow=20,trigFilter='all',hideTrig=false,openUnit=0;
+let user=localStorage.getItem('onyx_user'),isAdmin=false,adminUsers=[],adminCode='',adminCodeName='',adminOpen=false,confirmReset=-1,confirmDelMsg=-1,adminMsgs=[],pinnedCol=true,curTab='lectures',sumMode='start',trainMode='all',trainShow=20,bankFilter='all',bankShow=20,trigFilter='all',hideTrig=false,openUnit=0;
 const store=()=>JSON.parse(localStorage.getItem('onyx_'+user)||'{"done":{},"ans":{}}'),save=s=>{localStorage.setItem('onyx_'+user,JSON.stringify(s));sbSaveProgress()};
 async function hash(t){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
 const SB_URL='https://wdsycgbabnnksdcifqwb.supabase.co',SB_KEY='sb_publishable_3pigDHtxGKHcKHXmIKt4lQ_G6RzgSy-';
@@ -232,18 +232,32 @@ if(!adminGuard()){app.innerHTML=`<section class="anim-rise" style="max-width:672
 let usersObj=JSON.parse(localStorage.getItem('onyx_users')||'{}'),dates=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');
 adminUsers=Object.keys(usersObj).sort((a,b)=>(dates[b]||0)-(dates[a]||0));
 let fb=[...JSON.parse(localStorage.getItem('onyx_feedback')||'[]')].reverse();
-let central=false,srows=await sb('students?select=name,created_at&order=created_at.desc'),mrows=srows!==null?await sb('messages?select=user_name,msg,created_at&order=created_at.desc'):null;
+let central=false,srows=await sb('students?select=name,created_at&order=created_at.desc'),mrows=null;
+if(srows!==null){mrows=await sb('messages?select=id,user_name,msg,created_at,pinned&order=pinned.desc,created_at.desc');
+if(mrows===null){pinnedCol=false;mrows=await sb('messages?select=id,user_name,msg,created_at&order=created_at.desc')}else pinnedCol=true}
+let localPins=JSON.parse(localStorage.getItem('onyx_pinned_msgs')||'[]');
 if(srows!==null&&mrows!==null){central=true;adminUsers=srows.map(r=>r.name);dates={};srows.forEach(r=>dates[r.name]=new Date(r.created_at).getTime());
-fb=mrows.map(r=>({user:r.user_name,msg:r.msg,at:new Date(r.created_at).getTime()}))}
+fb=mrows.map(r=>({id:r.id,user:r.user_name,msg:r.msg,at:new Date(r.created_at).getTime(),pinned:!!r.pinned||localPins.includes(r.id)}))}
+else fb=fb.map((f,i)=>({...f,localIdx:JSON.parse(localStorage.getItem('onyx_feedback')||'[]').length-1-i,pinned:!!f.pinned}));
+fb.sort((a,b)=>(b.pinned-a.pinned)||(b.at-a.at));adminMsgs=fb;
 let stat=(n,label)=>`<div class="glass anim-pop" style="padding:16px;text-align:center"><div style="font-size:30px;font-weight:900">${n}</div><div class="dim" style="font-size:14px;font-weight:700">${label}</div></div>`;
 app.innerHTML=`<section class="anim-rise" style="max-width:672px;margin:auto;padding-top:24px">${back}
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px">${stat(adminUsers.length,'طالب مسجّل 👥')}${stat(fb.length,'رسالة من «قول رأيك» 💬')}</div>
 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px"><h2 style="margin:0;font-size:20px;font-weight:900">📩 رسائل الطلاب</h2>
 <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-size:14px" onclick="adminPanel()">🔄 تحديث</button></div>
-<div class="list" style="margin-top:12px">${fb.map(f=>`<div class="glass anim-pop" style="padding:16px">
-<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-weight:900">👤 ${esc(f.user)}</b>
+<div class="list" style="margin-top:12px">${fb.map((f,i)=>`<div class="glass anim-pop" style="padding:16px;${f.pinned?'border:2px solid var(--gold);background:rgba(201,162,39,.08)':''}">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-weight:900">👤 ${esc(f.user)}${f.pinned?' <span class="badge" style="background:var(--gold);color:#2e2203">📌 مثبتة</span>':''}</b>
 <span class="dim" style="font-size:12px;font-weight:700">${fmtDate(f.at)}</span></div>
-<p class="rel" style="margin:8px 0 0;white-space:pre-wrap;line-height:1.8">${esc(f.msg)}</p></div>`).join('')
+<p class="rel" style="margin:8px 0 0;white-space:pre-wrap;line-height:1.8">${esc(f.msg)}</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+<button class="pill pressable" style="background:${f.pinned?'var(--gold)':'var(--surface)'};color:${f.pinned?'#2e2203':'inherit'};padding:8px 16px;font-size:14px;font-weight:800" onclick="pinMsg(${i})">📌 ${f.pinned?'إلغاء التثبيت':'تثبيت'}</button>
+<button class="pill pressable" style="background:var(--badbg);color:var(--bad);padding:8px 16px;font-size:14px;font-weight:800" onclick="confirmDelMsg=${i};adminPanel()">🗑️ حذف</button></div>
+${confirmDelMsg===i?`<div class="anim-pop" style="margin-top:12px;border-radius:16px;padding:12px;background:var(--badbg)">
+<b style="color:var(--bad)">متأكد؟ الرسالة دي هتتمسح نهائيًا.</b>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+<button class="pill pressable" style="background:var(--bad);color:#fff;padding:8px 16px" onclick="deleteMsg(${i})">أيوه، امسحها 🗑️</button>
+<button class="pill pressable" style="background:var(--surface);padding:8px 16px" onclick="confirmDelMsg=-1;adminPanel()">لأ، خليها</button></div></div>`:''}
+</div>`).join('')
 ||'<div class="glass" style="padding:20px;font-weight:700"><span class="dim">لسه مفيش رسائل وصلت. أول ما طالب يكتب في «قول رأيك» ويدوس إرسال، رسالته هتظهر هنا على طول.</span></div>'}</div>
 <div style="margin-top:32px;border:2px dashed var(--gold);border-radius:16px;padding:16px">
 <div style="font-weight:800">🔐 كود استرجاع كلمة سر طالب</div>
@@ -267,8 +281,24 @@ ${confirmReset===i?`<div class="anim-pop" style="margin-top:12px;border-radius:1
 <button class="pill pressable" style="background:var(--bad);color:#fff;padding:8px 16px" onclick="resetUser(${i})">أيوه، صفّره 🗑️</button>
 <button class="pill pressable" style="background:var(--surface);padding:8px 16px" onclick="confirmReset=-1;adminPanel()">لأ، خليه</button></div></div>`:''}
 </div>`).join('')||'<p class="dim" style="font-weight:700">لسه مفيش حد سجّل.</p>'}</div>
-<p class="dim" style="font-size:13px;margin-top:20px">${central?'🌐 الحسابات والرسائل مركزية من Supabase — بتشوف كل الطلاب من أي جهاز.':'⚠️ السيرفر المركزي لسه مش متفعل (جداول Supabase)، فاللوحة بتشوف حسابات ورسائل الجهاز ده بس.'}</p>
+<p class="dim" style="font-size:13px;margin-top:20px">${central?'🌐 الحسابات والرسائل مركزية من Supabase — بتشوف كل الطلاب من أي جهاز.':'⚠️ السيرفر المركزي لسه مش متفعل (جداول Supabase)، فاللوحة بتشوف حسابات ورسائل الجهاز ده بس.'}${central&&!pinnedCol?' 📌 التثبيت شغال على الجهاز ده بس لحد ما يتنفذ سطر SQL الخاص بعمود pinned في Supabase.':''}</p>
 </section>`}
+async function pinMsg(i){if(!adminGuard())return;let f=adminMsgs[i];if(!f)return;let next=!f.pinned;
+if(f.id!=null){let r=pinnedCol?await sb('messages?id=eq.'+f.id,{method:'PATCH',body:JSON.stringify({pinned:next})}):null;
+let pins=JSON.parse(localStorage.getItem('onyx_pinned_msgs')||'[]');
+pins=next?[...new Set([...pins,f.id])]:pins.filter(x=>x!==f.id);
+localStorage.setItem('onyx_pinned_msgs',JSON.stringify(pins))}
+else{let all=JSON.parse(localStorage.getItem('onyx_feedback')||'[]');
+if(all[f.localIdx]){all[f.localIdx].pinned=next;localStorage.setItem('onyx_feedback',JSON.stringify(all))}}
+confirmDelMsg=-1;adminPanel()}
+async function deleteMsg(i){if(!adminGuard())return;let f=adminMsgs[i];if(!f)return;
+if(f.id!=null){await sb('messages?id=eq.'+f.id,{method:'DELETE'});
+let pins=JSON.parse(localStorage.getItem('onyx_pinned_msgs')||'[]').filter(x=>x!==f.id);
+localStorage.setItem('onyx_pinned_msgs',JSON.stringify(pins))}
+let all=JSON.parse(localStorage.getItem('onyx_feedback')||'[]');
+all=all.filter(x=>!(x.msg===f.msg&&(x.user||'زائر')===(f.user||'زائر')&&Math.abs((x.at||0)-f.at)<2000));
+localStorage.setItem('onyx_feedback',JSON.stringify(all));
+confirmDelMsg=-1;adminPanel()}
 async function issueReset(){if(!adminGuard())return;let n=$('#resetName').value.trim(),err=$('#resetErr');
 if(!n)return err.textContent='اكتب اسم الطالب الأول ✍️';
 let code=String(Math.floor(Math.random()*1000000)).padStart(6,'0'),ch=await hash('onyx-reset:'+n+':'+code),exp=Date.now()+48*3600*1000;

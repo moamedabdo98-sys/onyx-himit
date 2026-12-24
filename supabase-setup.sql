@@ -13,6 +13,7 @@ create table if not exists public.messages (
   id bigint generated always as identity primary key,
   user_name text not null,
   msg text not null,
+  pinned boolean not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -40,3 +41,6 @@ create policy "anon all messages" on public.messages
 drop policy if exists "anon all progress" on public.progress;
 create policy "anon all progress" on public.progress
   for all to anon using (true) with check (true);
+
+-- Admin message pinning (run once if messages table already exists):
+alter table public.messages add column if not exists pinned boolean not null default false;
