@@ -71,6 +71,9 @@ pre{direction:ltr;text-align:left;background:#0d1526;color:#d7f9e3;padding:14px;
 textarea.codeedit{background:#0d1526;color:#d7f9e3;border:2px solid #2a3460;border-radius:12px;padding:14px;font:14px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;text-align:left;direction:ltr;pointer-events:auto;user-select:text;-webkit-user-select:text;touch-action:manipulation;caret-color:#fde68a;resize:vertical;min-height:110px;width:100%}
 textarea.codeedit:focus{outline:3px solid var(--gold);border-color:var(--gold)}
 code,.code-run{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:6px;padding:.05em .32em;font-weight:700;unicode-bidi:isolate}
+.codechip{background:#0d1526;color:#d7f9e3;border:1px solid #2a3460;border-radius:7px;padding:.08em .4em;font:700 .92em/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.optcode{display:inline-block;background:#0d1526;color:#d7f9e3;border:1px solid #2a3460;border-radius:9px;padding:3px 10px;font:700 15px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;direction:ltr;unicode-bidi:isolate;text-align:left;overflow-wrap:anywhere}
+.qcodeblock{margin-top:10px;text-align:left}.qcodeblock pre{font-size:14.5px}
 table{width:100%;border-collapse:collapse;min-width:420px}td,th{padding:10px 12px;border-top:1px solid var(--border);text-align:right;vertical-align:top}.tblwrap{overflow-x:auto}
 .opt{display:block;width:100%;text-align:start;margin-top:8px;padding:12px 16px;border-radius:12px;background:var(--surface2);font-weight:700}.opt.right{background:var(--goodbg);color:var(--good)}.opt.wrong{background:var(--badbg);color:var(--bad)}
 .encourage{margin-top:18px;padding:18px 20px;text-align:center;border:2px solid color-mix(in srgb,var(--gold) 55%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 14%,var(--surface)),color-mix(in srgb,var(--accent) 12%,var(--surface)))}
@@ -250,7 +253,7 @@ function doSearch(q){if(lastView&&lastView.view==='search')lastView.searchQ=q;q=
 DATA.forEach(x=>x.units.forEach((u,i)=>{if(JSON.stringify(u).toLowerCase().includes(q))r.push({x,label:title(u),detail:x.ar,fn:`curTab='lectures';openUnit=${i};subject('${x.id}')`})}));
 CODEQ.forEach((c,i)=>{if(JSON.stringify(c).toLowerCase().includes(q)){let x=DATA.find(v=>v.id===c.subject);r.push({x,label:c.q,detail:'💻 '+c.unit,fn:`curTab='code';subject('${c.subject}')`})}});
 sr.innerHTML=r.slice(0,30).map((o,i)=>`<button class="card pressable anim-rise" style="display:flex;gap:12px;text-align:start;animation-delay:${Math.min(i,10)*.03}s" onclick="${o.fn}">
-<span class="icontile" style="height:44px;width:44px;font-size:20px;background:${o.x.soft}">${o.x.icon}</span><span><b>${qLine(o.label)}</b><br><span style="font-size:14px;font-weight:700;color:${o.x.hue}">${esc(o.detail)}</span></span></button>`).join('')||'<p class="dim">مفيش نتيجة</p>'}
+<span class="icontile" style="height:44px;width:44px;font-size:20px;background:${o.x.soft}">${o.x.icon}</span><span><b>${qRich(o.label)}</b><br><span style="font-size:14px;font-weight:700;color:${o.x.hue}">${esc(o.detail)}</span></span></button>`).join('')||'<p class="dim">مفيش نتيجة</p>'}
 function adminGuard(){return !!(isAdmin&&user&&adminId(user)===sessionStorage.getItem('onyx_admin'))}
 async function recover(){let n=(prompt('اسم الحساب بالظبط:')||'').trim();if(!n)return;let c=(prompt('كود الاسترجاع اللي الفريق بعتهولك:')||'').trim();if(!c)return;
 let np=prompt('كلمة السر الجديدة (6 حروف أو أرقام على الأقل):')||'';if(np.length<6)return alert('كلمة السر قصيرة');
@@ -375,21 +378,95 @@ let codes=JSON.parse(localStorage.getItem('onyx_reset_codes')||'{}');delete code
 confirmReset=-1;adminCode='';adminPanel()}
 const TABS=[['lectures','🎙️ المحاضرات'],['summaries','📝 تلخيصات'],['map','🗺️ خريطة ومسار'],['tables','🖼️ جداول واسكيمات'],['training','🏋️ تدريبات'],['bank','🏦 بنك الأسئلة'],['code','💻 أسئلة أكواد'],['triggers','👀 لو شفت افتكر'],['book','📖 الكتاب مبسط']];
 function list(a){return Array.isArray(a)?`<ul>${a.map(v=>`<li>${esc(typeof v==='object'?JSON.stringify(v):v)}</li>`).join('')}</ul>`:a?`<p class="rel">${esc(a)}</p>`:''}
-function codeBlock(code,label){return `<div dir="ltr" style="background:#0d1526;border-radius:12px;overflow:hidden"><div style="display:flex;gap:6px;align-items:center;padding:8px 12px"><i style="height:10px;width:10px;border-radius:50%;background:#f87171"></i><i style="height:10px;width:10px;border-radius:50%;background:#fbbf24"></i><i style="height:10px;width:10px;border-radius:50%;background:#34d399"></i><span style="color:#8b98b8;font-size:12px;margin-left:6px">${esc(label||'code')}</span></div><pre style="margin:0;border-radius:0">${esc(code)}</pre></div>`}
+function codeBlock(code,label){return `<div dir="ltr" style="background:#0d1526;border-radius:12px;overflow:hidden"><div style="display:flex;gap:6px;align-items:center;padding:8px 12px"><i style="height:10px;width:10px;border-radius:50%;background:#f87171"></i><i style="height:10px;width:10px;border-radius:50%;background:#fbbf24"></i><i style="height:10px;width:10px;border-radius:50%;background:#34d399"></i><span style="color:#8b98b8;font-size:12px;margin-left:6px">${esc(label||'code')}</span></div><pre style="margin:0;border-radius:0">${esc(fmtCode(code))}</pre></div>`}
 const qDir=t=>{let m=String(t??'').match(/[A-Za-z\u0600-\u06FF]/);return m&&/[A-Za-z]/.test(m[0])?'ltr':'rtl'};
 const qLine=(t,num)=>{let d=qDir(t);return `<span class="qline ${d}" dir="${d}">${num!=null?`<span class="qnum" dir="ltr">${num}.</span> `:''}<bdi class="qtext" dir="${d}">${esc(t)}</bdi></span>`};
-const optBtn=(op,onclick,cls='',attrs='',suffix='')=>{let d=qDir(op);return `<button class="opt pressable${cls}" dir="${d}" ${attrs} onclick="${onclick}"><bdi class="qtext" dir="${d}">${esc(op)}</bdi>${suffix}</button>`};
+const optBtn=(op,onclick,cls='',attrs='',suffix='')=>{let d=qDir(op);return `<button class="opt pressable${cls}" dir="${d}" ${attrs} onclick="${onclick}">${optRender(op)}${suffix}</button>`};
+/* --- code-in-question rendering: code part goes in a dark editor block, short fragments as dark chips --- */
+const CODE_RE=/(?:\bconst\s+(?:int|double|float|decimal|string|bool|char)\s+\w+\s*(?=[=;])|\b(?:int|double|float|decimal|string|bool|char|var)\s*(?:\[\])?\s+\w+\s*(?=[=;,)\[])|\b(?:int|double|float|decimal|string|bool|char)\s*\[\]\s*\w+|\bConsole\.\w+|\bConvert\.\w+|\b(?:for|foreach|while|switch)\s*\(|\bif\s*\([^)]*(?:==|!=|>=|<=|>|<|=)[^)]*\)|\bstatic\s+(?:void|int|double|string|bool|float|char)\s+\w+\s*\(|\b[a-z_]\w*\s*(?:\+\+|--|\+=|-=|\*=|\/=|%=)|\+\+[a-z_]\w*|\b\w+\.\w+\([^)]*\)\s*;|\([^\n()]*?(?:==|!=|>=|<=|>|<)[^\n()]*?\)\s*(?:&&|\|\|)\s*\([^\n()]*?\)|\b[A-Z]\w*\s*\((?:(?:int|double|string|bool|char|float)\s+\w+\s*,?\s*)+\)|\b\w+\[\w+\s*[-+]\s*\d+\])/;
+function splitCode(t){
+ t=String(t??'');let m=CODE_RE.exec(t);if(!m)return null;
+ let start=m.index,rest=t.slice(start),end=rest.length;
+ let masked=rest.replace(/"[^"]*"|'[^']*'/g,s=>' '.repeat(s.length));
+ const stops=[/\s+—\s+/,/\s+(?=[\u0600-\u06FF])/,/(?<=[;})])\s+(?=(?:What|Which|How|After|results|prints|print|can|are|equals|have|has)\b)/,/\s+(?=(?:What is|After execution|results in|prints|can be written|are:|have:)\b)/];
+ for(const re of stops){let mm=re.exec(masked);if(mm&&mm.index>0)end=Math.min(end,mm.index)}
+ let code=rest.slice(0,end).trim(),after=t.slice(start+end).trim();
+ let cm=/^and\s+(?=\S)/.exec(after);
+ if(cm){let sub=splitCode(after.slice(cm[0].length));if(sub&&sub.before===''){code+=' and '+sub.code;after=sub.after}}
+ let tm=/([?؟])$/.exec(code);if(tm){code=code.slice(0,-1).trim();after=(tm[1]+' '+after).trim()}
+ if(code.endsWith('.')&&!/\.\w+\([^)]*\)$/.test(code)){code=code.slice(0,-1).trim();after=after.replace(/^\.\s+/,'')}
+ after=after.replace(/^\.\s+(?=[\u0600-\u06FF])/,'');
+ return{before:t.slice(0,start).trim(),code,after};
+}
+function fmtCode(code){
+ code=String(code||'').trim();if(!code||code.includes('\n'))return code;
+ let out='',pd=0,inS=null;
+ for(let i=0;i<code.length;i++){let c=code[i];
+  if(inS){out+=c;if(c===inS&&code[i-1]!=='\\')inS=null;continue}
+  if(c==='"'||c==="'"){inS=c;out+=c;continue}
+  if(c==='(')pd++;if(c===')')pd--;
+  if(c===';'&&pd===0){out+=';\n';while(code[i+1]===' ')i++;continue}
+  if(c==='{'&&!/[=,(]\s*$/.test(out)){out=out.replace(/\s+$/,'')+' {\n';while(code[i+1]===' ')i++;continue}
+  if(c==='}'&&!/\{\s*[\d\s,]*$/.test(out)){out=out.replace(/\s+$/,'')+'\n}\n';while(code[i+1]===' ')i++;continue}
+  out+=c;
+ }
+ out=out.replace(/;\s+(else\b|case\b|default\s*:)/g,';\n$1').replace(/\}\s*(else\b)/g,'}\n$1');
+ let lines=[];
+ for(let ln of out.split('\n').map(s=>s.trim()).filter(Boolean)){
+   let cm=/^(case\b[^:]*:|default\s*:)\s+(.+)$/.exec(ln);
+   if(cm){lines.push(cm[1]);lines.push(cm[2])}else lines.push(ln);
+ }
+ let depth=0,inCase=false,res=[];
+ for(let ln of lines){
+   if(ln.startsWith('}')){depth=Math.max(0,depth-1);inCase=false}
+   let isCase=/^(case\b|default\s*:)/.test(ln);
+   let ind=isCase?depth:(inCase&&depth>0?depth+1:depth);
+   res.push('    '.repeat(ind)+ln);
+   if(isCase)inCase=true;
+   if(ln.endsWith('{')){depth++;inCase=false}
+ }
+ return res.join('\n');
+}
+const CHIP_RE=/((?:const\s+)?(?:int|double|float|decimal|string|bool|char)\s+\w+\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^;،\s]+);?|Console\.\w+\([^)]*\)|Convert\.\w+\([^)]*\)|\b\w+\.\w+\([^)]*\)|\b(?:if|for|while|foreach|switch)\s*\([^)]*\)|\b[A-Z]\w*\s*\((?:(?:int|double|string|bool|char|float)\s+\w+\s*,?\s*)+\)|\b[A-Z]\w*\(\)|\+\+[a-z_]\w*|\b[a-z_]\w*(?:\+\+|--|\+=|-=|\*=|\/=)|\b\w+\s*(?:==|!=|>=|<=)\s*\w+|&&|\|\||![a-z_]\w*)/g;
+function qRich(t){
+ t=String(t??'');let out='',last=0,m;CHIP_RE.lastIndex=0;
+ while((m=CHIP_RE.exec(t))){out+=esc(t.slice(last,m.index))+'<code class="codechip" dir="ltr">'+esc(m[0])+'</code>';last=m.index+m[0].length}
+ return out+esc(t.slice(last));
+}
+function qRender(t,num){
+ let r=splitCode(t);
+ if(!r)return qLine(t,num);
+ let isBlock=r.code.length>=20||(/[;{]/.test(r.code)&&r.code.length>=14);
+ if(!isBlock){
+   let d=qDir(t);
+   return `<span class="qline ${d}" dir="${d}">${num!=null?`<span class="qnum" dir="ltr">${num}.</span> `:''}<bdi class="qtext" dir="${d}">${qRich([r.before,r.code,r.after].filter(Boolean).join(' '))}</bdi></span>`;
+ }
+ let before=r.before,after=r.after;
+ if(/^[؟?.]$/.test(after)){before=(before+after).trim();after=''}
+ let head=before?qLine(before,num):(num!=null?`<span class="qnum" dir="ltr">${num}.</span>`:'');
+ return `${head?`<div>${head}</div>`:''}<div class="qcodeblock">${codeBlock(r.code,'code')}</div>${after?`<div style="margin-top:8px">${qLine(after)}</div>`:''}`;
+}
+function isOptCode(s){
+ s=String(s).trim();if(!s||/[\u0600-\u06FF]/.test(s)||/^C\+\+/.test(s))return false;
+ if(/\b(?:checks|stops|then|is an|assigns|error)\b/.test(s)&&!/;\s*$/.test(s))return false;
+ return /^(?:const\s+)?(?:int|double|float|decimal|string|bool|char|var|long)\b/.test(s)||/^Console\./.test(s)||/^(?:if|for|while|foreach|switch)\s*\(/.test(s)||/^[A-Za-z_]\w*\([^)]*\)\s*;?$/.test(s)||/^[a-z_]\w*\s*(?:\+\+|--|\+=|-=|\*=|\/=|==|!=|>=|<=)/.test(s)||/^!?\w+\s*(?:&&|\|\|)/.test(s)||/^\(.*\)\s*(?:&&|\|\|)/.test(s)||/^(?:==|!=|&&|\|\|)$/.test(s)||(/;\s*$/.test(s)&&/[=()]/.test(s));
+}
+function optRender(op){
+ let d=qDir(op);
+ if(isOptCode(op))return `<code class="optcode" dir="ltr">${esc(op)}</code>`;
+ return `<bdi class="qtext" dir="${d}">${qRich(op)}</bdi>`;
+}
 const shuf=(opts,seed)=>{if(!opts||opts.length<3)return opts;let h=2166136261;for(let ch of String(seed))h=Math.imul(h^ch.charCodeAt(0),16777619);let a=[...opts];for(let i=a.length-1;i>0;i--){h=Math.imul(h^h>>>13,16777619);let j=(h>>>0)%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 function qNorm(q){let opts,ans,ex;if(Array.isArray(q.answer)){opts=q.answer;ans=String(q.explain_ar||'');ex=String(q.options||'')}else{opts=Array.isArray(q.choices)?q.choices:Array.isArray(q.options)?q.options:[];ans=String(q.answer_text||q.answer||q.a||'');ex=String(q.explain_ar||'')}if(opts.length&&!opts.some(o=>String(o).trim()===ans.trim())){let m=opts.find(o=>ans.trim().startsWith(String(o).trim()));if(m!==undefined){ex=(ex?ex+' ':'')+ans;ans=String(m)}}return{opts,ans,ex}}
 function questionCard(x,o,j){let q=o.q,{opts,ans,ex}=qNorm(q),st=store();opts=shuf(opts,x.id+'q'+j+(q.q||q.question)),key=x.id+'q'+j,saved=st.ans[key],picked=st.pick[key];
 return `<article id="q-${key}" class="glass anim-rise" style="padding:20px;position:relative"><div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
 <span class="badge" style="background:${x.soft};color:${x.hue}">${esc(o.unit)}</span><span class="badge" style="background:var(--surface2)">${TYPE_AR[q.type]||(opts.length?'🔘 اختيار من متعدد':'✍️ سؤال مفتوح')}</span></div>
-<p style="margin-top:12px;font-size:18px;font-weight:800" class="rel">${qLine(q.q||q.question,j>=10000?j-9999:j+1)}</p>
+<div style="margin-top:12px;font-size:18px;font-weight:800" class="rel">${qRender(q.q||q.question,j>=10000?j-9999:j+1)}</div>
 ${opts.length?opts.map(op=>{let done=saved!==undefined,isAns=op.trim()===ans.trim(),isPick=picked!==undefined&&op.trim()===String(picked).trim();return optBtn(op,`pick(this,'${esc(ans).replace(/'/g,"\\'")}','${key}','${x.id}',${j})`,done&&isAns?' right':done&&isPick?' wrong':'',done?'disabled':'',done&&isPick?' <span dir="rtl">👈 إجابتك</span>':'')}).join('')
 :`<button class="pill pressable" style="background:${x.hue};color:#fff" onclick="this.nextElementSibling.style.display='block';let e=this.closest('article').querySelector('.explain');if(e)e.style.display='block'">اكشف الإجابة</button>
-<div style="display:none;margin-top:12px;padding:12px 16px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${qLine(ans)}</div>`}
+<div style="display:none;margin-top:12px;padding:12px 16px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${qRender(ans)}</div>`}
 <div class="ex" style="display:${saved!==undefined?'block':'none'};margin-top:12px;padding:12px 16px;border-radius:12px;${saved!==undefined?`background:${saved?'var(--goodbg)':'var(--badbg)'};color:${saved?'var(--good)':'var(--bad)'}`:''}">${saved!==undefined?(saved?'✅ إجابتك محفوظة — صح':'❌ إجابتك محفوظة — الصح متعلّم بالأخضر'):''}</div>
-${ex?`<p class="dim explain" style="font-size:14px;display:${saved!==undefined?'block':'none'}">💡 ${qLine(ex)}</p>`:''}</article>`}
+${ex?`<p class="dim explain" style="font-size:14px;display:${saved!==undefined?'block':'none'}">💡 ${qRich(ex)}</p>`:''}</article>`}
 function pick(b,ans,key,sid,j){let ok=b.textContent.trim()===ans.trim(),card=b.closest('article');
 [...card.querySelectorAll('.opt')].forEach(o=>{o.disabled=true;if(o.textContent.trim()===ans.trim())o.classList.add('right','anim-pop')});
 if(!ok)b.classList.add('wrong','anim-shake');
@@ -562,11 +639,11 @@ function codeCard(x,c){let types={output:'ما الناتج؟',modify:'عدّل 
 return `<article class="glass anim-rise" style="padding:20px;position:relative"><div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
 <span class="badge" style="background:${x.hue};color:#fff">${types[c.type]||c.type}</span><span class="badge" style="background:${x.soft};color:${x.hue}">${esc(c.unit)}</span>
 ${c.sheet?'<span class="badge" style="background:#fef3c7;color:#92400e">⭐ من الشيت</span>':''}</div>
-<p style="font-size:18px;font-weight:800" class="rel">${qLine(c.q)}</p>${c.code&&(c.type==='output'||c.type==='write')?codeBlock(c.code,'code'):''}
+<div style="font-size:18px;font-weight:800" class="rel">${qRender(c.q)}</div>${c.code&&(c.type==='output'||c.type==='write')?codeBlock(c.code,c.subject==='cs'?'C++':'C#'):''}
 ${['modify','fix','write'].includes(c.type)?codeEditor(c):''}
 ${c.choices?shuf(c.choices,c.subject+c.unit+c.q+(c.code||'')).map(o=>optBtn(o,`pick(this,'${esc(c.answer).replace(/'/g,"\\'")}','')`)).join(''):''}
 <button class="pill pressable" style="margin-top:12px" onclick="this.nextElementSibling.style.display='block'">شوف الإجابة النموذجية</button>
 <div class="modelbox" style="display:none;margin-top:12px"><div dir="ltr" style="background:#101828;border-radius:12px;padding:12px"><div style="color:#8b98b8;font-size:12px">▶ OUTPUT / ANSWER</div><pre style="background:transparent;color:#fde68a;font-weight:700;margin:0;padding:6px 0">${esc(c.answer)}</pre></div>
-<p class="dim">${qLine(c.explain)}</p></div><div class="ex" style="display:none;margin-top:12px;padding:12px;border-radius:12px"></div></article>`}
+<p class="dim">${qRich(c.explain)}</p></div><div class="ex" style="display:none;margin-top:12px;padding:12px;border-radius:12px"></div></article>`}
 render();
 </script></body></html>
