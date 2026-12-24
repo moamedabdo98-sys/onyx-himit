@@ -113,7 +113,7 @@ math:{ar:'مبادئ رياضيات',en:'Principles of Mathematics',icon:'∑',h
 is:{ar:'مقدمة نظم معلومات',en:'Introduction to Information Systems',icon:'🗂️',hue:'#EA580C',soft:'#FFEDD5',exam:'الامتحان الخميس 31 ديسمبر'}};
 const ORDER=['cs','programming','physics','calculus','english','math','is'];
 DATA.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));DATA.forEach(x=>Object.assign(x,META[x.id]));
-let user=localStorage.getItem('onyx_user'),isAdmin=false,adminUsers=[],adminCode='',adminCodeName='',adminOpen=false,confirmReset=-1,confirmDelMsg=-1,adminMsgs=[],pinnedCol=true,curTab='lectures',sumMode='start',trainMode='all',trainShow=20,bankFilter='all',bankShow=20,trigFilter='all',hideTrig=false,openUnit=0;
+let user=localStorage.getItem('onyx_user'),isAdmin=false,adminUsers=[],adminCode='',adminCodeName='',adminOpen=false,confirmReset=-1,confirmDelMsg=-1,adminMsgs=[],pinnedCol=true,curTab='lectures',sumMode='start',trainMode='all',trainPage=0,bankFilter='all',bankPage=0,codePage=0,codeSheet=false,restoredPos={},trigFilter='all',hideTrig=false,openUnit=0;
 const store=()=>{let s;try{s=JSON.parse(localStorage.getItem('onyx_'+user)||'{}')}catch(e){s={}}s.done=s.done||{};s.ans=s.ans||{};s.pick=s.pick||{};s.pos=s.pos||{};return s},save=s=>{localStorage.setItem('onyx_'+user,JSON.stringify(s));sbSaveProgress()};
 async function hash(t){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
 const SB_URL='https://wdsycgbabnnksdcifqwb.supabase.co',SB_KEY='sb_publishable_3pigDHtxGKHcKHXmIKt4lQ_G6RzgSy-';
@@ -173,9 +173,9 @@ addEventListener('scroll',()=>{if(lastView&&!navRestoring)lastView.scroll=scroll
 function navEnter(view,id){let key=view+':'+(id||'')+':'+(view==='subject'?curTab:'');
 if(!navRestoring&&lastView&&lastView.key!==key){navStack.push(lastView);if(navStack.length>60)navStack.shift();
 if(view==='subject'&&(curTab==='bank'||curTab==='training'))pendingQScroll=id+':'+curTab}
-lastView={key,view,id:id||'',curTab,sumMode,trainMode,trainShow,bankFilter,bankShow,trigFilter,hideTrig,openUnit,scroll:0}}
+lastView={key,view,id:id||'',curTab,sumMode,trainMode,trainPage,bankFilter,bankPage,codePage,codeSheet,trigFilter,hideTrig,openUnit,scroll:0}}
 function goBack(){let st=navStack.pop();if(!st)return render();
-navRestoring=true;({curTab,sumMode,trainMode,trainShow,bankFilter,bankShow,trigFilter,hideTrig,openUnit}=st);
+navRestoring=true;({curTab,sumMode,trainMode,trainPage,bankFilter,bankPage,codePage,codeSheet,trigFilter,hideTrig,openUnit}=st);trainPage=trainPage||0;bankPage=bankPage||0;codePage=codePage||0;
 if(st.view==='subject')subject(st.id);else if(st.view==='search'){window.__sq=st.searchQ||'';showSearch()}else if(st.view==='admin')adminPanel();else render();
 navRestoring=false;if(lastView)lastView.scroll=st.scroll||0;
 requestAnimationFrame(()=>scrollTo(0,st.scroll||0));setTimeout(()=>scrollTo(0,st.scroll||0),350)}
@@ -393,9 +393,29 @@ let ex=card.querySelector('.ex');ex.style.display='block';ex.style.background=ok
 ex.innerHTML=pickEnc(ok?ENC_OK:ENC_NO);let expl=card.querySelector('.explain');if(expl)expl.style.display='block';
 if(ok&&!card.querySelector('.confetti'))card.insertAdjacentHTML('afterbegin',`<div class="confetti">${['🎉','⭐','✨','🎊','💛'].map((e,i)=>`<span style="animation-delay:${i*.07}s">${e}</span>`).join('')}</div>`);
 if(key){let s=store();s.ans[key]=ok;s.pick[key]=b.textContent.trim();
-if(sid!==undefined)s.pos[sid+':'+curTab+':'+(curTab==='bank'?bankFilter:trainMode)]={j,show:curTab==='bank'?bankShow:trainShow,at:Date.now()};
+if(sid!==undefined)s.pos[sid+':'+curTab+':'+(curTab==='bank'?bankFilter:trainMode)]={j,page:curTab==='bank'?bankPage:trainPage,at:Date.now()};
 save(s)}}
 function toggleDone(id,i,back){let s=store();s.done[id+i]=!s.done[id+i];if(!s.done[id+i])delete s.done[id+i];save(s);subject(id)}
+const PAGE=20;
+const pageCount=n=>Math.max(1,Math.ceil(n/PAGE));
+const clampPage=(pg,n)=>Math.min(Math.max(0,pg|0),pageCount(n)-1);
+function pager(id,tab,page,total,hue){let pages=pageCount(total),from=total?page*PAGE+1:0,to=Math.min(total,(page+1)*PAGE);
+let nums=[...new Set([0,page-1,page,page+1,pages-1].filter(n=>n>=0&&n<pages))].sort((a,b)=>a-b),out='',prev=-2;
+for(let n of nums){if(n-prev>1)out+='<span class="dim" style="font-weight:900">…</span>';prev=n;
+out+=`<button class="pill pressable" ${n===page?'aria-current="page"':''} style="${n===page?'background:'+hue+';color:#fff;font-weight:900':''}" onclick="gotoPage('${tab}','${id}',${n})">${n+1}</button>`}
+return `<nav aria-label="صفحات الأسئلة" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0">
+<button class="pill pressable" ${page<=0?'disabled style="opacity:.45"':''} onclick="gotoPage('${tab}','${id}',${page-1})">→ السابق</button>${out}
+<button class="pill pressable" ${page>=pages-1?'disabled style="opacity:.45"':`style="background:${hue};color:#fff;font-weight:900"`} onclick="gotoPage('${tab}','${id}',${page+1})">التالي 20 ←</button>
+<span class="dim" style="font-weight:800">صفحة ${page+1} من ${pages} • أسئلة ${from}–${to} من ${total}</span></nav>`}
+function gotoPage(tab,id,pg){if(tab==='bank')bankPage=pg;else if(tab==='training')trainPage=pg;else codePage=pg;
+let s=store(),k=id+':'+tab+':'+(tab==='bank'?bankFilter:tab==='training'?trainMode:codeSheet?'sheet':'all');
+s.pos[k]={...(s.pos[k]||{}),page:pg,at:Date.now()};save(s);subject(id);
+let el=document.getElementById('qlist');if(el)el.scrollIntoView({block:'start'})}
+function restorePage(id,tab,filter,filtered,indexOf){let k=id+':'+tab+':'+filter,pos=store().pos[k];
+if(restoredPos[k]||!pos)return null;restoredPos[k]=1;
+if(pos.page!=null)return clampPage(pos.page,filtered.length);
+let pi=pos.j!=null?filtered.findIndex(o=>indexOf(o)===pos.j):-1;
+return pi>=0?Math.floor(pi/PAGE):null}
 function subject(id){adminOpen=false;navEnter('subject',id);paintChrome();let x=DATA.find(v=>v.id===id),s=store(),qs=allQ(x),done=x.units.filter((u,i)=>s.done[id+i]).length,code=CODEQ.filter(c=>c.subject===id).length;
 let doneQ=Object.keys(s.ans).filter(k=>k.startsWith(id+'q')).length,rightQ=Object.keys(s.ans).filter(k=>k.startsWith(id+'q')&&s.ans[k]).length,body='';
 if(curTab==='lectures'){body=`<p class="dim" style="font-weight:700">${x.units.length} محاضرة/وحدة، كل واحدة بملخصها ونقاطها الجوهرية وأسئلتها من صلبها — لأن سؤال الامتحان بييجي من كل محاضرة 🎯 دوس على أي محاضرة عشان تفتحها 👇</p>
@@ -414,7 +434,7 @@ ${s.done[id+i]?'<span class="badge" style="background:var(--goodbg);color:var(--
 ${keypts(u)[0]?`<p><b style="color:${x.hue}">⭐ أهم نقطة:</b> ${esc(keypts(u)[0])}</p>`:''}</div>
 <button class="pressable" style="border-radius:16px;padding:12px 16px;font-weight:900;background:${s.done[id+i]?'var(--goodbg)':' '+x.soft};color:${s.done[id+i]?'var(--good)':x.hue}" onclick="toggleDone('${id}',${i})">${s.done[id+i]?'✅ خلصتها — دوس لو لسه':'علّم عليها إنك خلصتها ✓ عشان تظهر في خريطة المسار'}</button>
 <div class="actions"><button class="action pressable" onclick="curTab='summaries';sumMode='full';subject('${id}')"><b>📝 الملخص الكامل</b><br><span class="dim" style="font-size:14px">نقاط وأمثلة المحاضرة</span></button>
-<button class="action pressable" onclick="curTab='bank';bankFilter='${i}';bankShow=20;subject('${id}')"><b>❓ أسئلة المحاضرة</b><br><span class="dim" style="font-size:14px">${bankUnitCount(x,i)} سؤال بنك من صلبها</span></button>
+<button class="action pressable" onclick="curTab='bank';bankFilter='${i}';bankPage=0;subject('${id}')"><b>❓ أسئلة المحاضرة</b><br><span class="dim" style="font-size:14px">${bankUnitCount(x,i)} سؤال بنك من صلبها</span></button>
 <button class="action pressable" onclick="curTab='training';subject('${id}')"><b>🏋️ تدريب تفاعلي</b><br><span class="dim" style="font-size:14px">استرجاع ومطابقة</span></button>
 ${code?`<button class="action dark pressable" onclick="curTab='code';subject('${id}')"><b>💻 أسئلة أكواد</b><br><span style="color:#a7b4cc;font-size:14px">Output وتعديل وكتابة</span></button>`:''}</div>
 </div></div></div></article>`}).join('')}</div>`}
@@ -465,31 +485,33 @@ else if(curTab==='training'){let tq=trainQ(x),groups=[['all','🌈 الكل',nul
 let grp=groups.find(g=>g[0]===trainMode)||groups[0],filtered=grp[2]?tq.filter(o=>grp[2].includes(o.q.type)):tq;
 body=`<div style="border-radius:18px;padding:16px;background:${x.soft}"><b style="color:${x.hue}">🏋️ تدريبات ${x.ar} — ${tq.length} سؤال تدريب</b><p class="dim">أسئلة تدريب مختلفة تمامًا عن بنك الأسئلة في الصياغة والنوع: سيناريو، أكمل، الغريب، اكتشف الخطأ، عكسي، قارن وتطبيق.</p>
 ${code?`<button class="pressable" style="width:100%;background:#0d1526;color:#fff;border-radius:16px;padding:12px;font-weight:900" onclick="curTab='code';subject('${id}')">💻 أسئلة أكواد: Output وتعديل وكتابة وتصليح</button>`:''}</div>
-<div class="modes" style="margin-top:12px">${groups.map(([k,n])=>`<button class="mode pressable ${trainMode===k?'on':''}" style="${trainMode===k?'background:'+x.hue:''}" onclick="trainMode='${k}';trainShow=20;subject('${id}')"><b>${n}</b></button>`).join('')}</div>
+<div class="modes" style="margin-top:12px">${groups.map(([k,n])=>`<button class="mode pressable ${trainMode===k?'on':''}" style="${trainMode===k?'background:'+x.hue:''}" onclick="trainMode='${k}';trainPage=0;subject('${id}')"><b>${n}</b></button>`).join('')}</div>
 <div class="list" style="margin-top:16px">`;
 if(trainMode==='match'){let t=allTrig(x).slice(0,8);body+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="list">${t.map((v,i)=>`<button class="card pressable matchL" data-i="${i}" onclick="matchPick(this)"><b>👀 ${esc(trigSee(v))}</b></button>`).join('')}</div>
 <div class="list">${[...t].reverse().map((v,i)=>`<button class="tile pressable matchR" data-i="${t.length-1-i}" onclick="matchPick(this)"><b>💡 ${esc(trigRem(v))}</b></button>`).join('')}</div></div><div id="matchmsg"></div>`}
-else if(trainMode==='recall')body+=x.units.flatMap(u=>keypts(u).slice(0,3).map(k=>({u,k}))).slice(0,24).map(o=>`<article class="glass" style="padding:20px"><b>استرجع: أهم فكرة في ${esc(title(o.u))}؟</b><br>
+else if(trainMode==='recall'){let rec=x.units.flatMap(u=>keypts(u).slice(0,3).map(k=>({u,k})));trainPage=clampPage(trainPage,rec.length);body+=pager(id,'training',trainPage,rec.length,x.hue)+'<div id="qlist" class="list">'+rec.slice(trainPage*PAGE,(trainPage+1)*PAGE).map(o=>`<article class="glass" style="padding:20px"><b>استرجع: أهم فكرة في ${esc(title(o.u))}؟</b><br>
 <button class="pill pressable" style="margin-top:8px" onclick="this.nextElementSibling.style.display='block'">اكشف 🙈</button>
-<p style="display:none;padding:12px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${esc(o.k)}</p></article>`).join('');
-else{let pos=s.pos[id+':training:'+trainMode];if(pos){let pi=filtered.findIndex(o=>10000+tq.indexOf(o)===pos.j);if(pi>=0)trainShow=Math.max(trainShow,pi+1,pos.show||0)}
-body+=`<p class="dim">بيعرض ${Math.min(trainShow,filtered.length)} من ${filtered.length} سؤال تدريب</p>`+filtered.slice(0,trainShow).map((o,j)=>questionCard(x,o,10000+tq.indexOf(o))).join('');
-if(trainShow<filtered.length)body+=`<button class="pressable" style="width:100%;margin-top:16px;background:${x.hue};color:#fff;border-radius:16px;padding:14px;font-weight:900" onclick="trainShow+=20;subject('${id}')">عرض 20 تدريب كمان ⬇️</button>`}
+<p style="display:none;padding:12px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${esc(o.k)}</p></article>`).join('')+'</div>'+pager(id,'training',trainPage,rec.length,x.hue)}
+else{let rp=restorePage(id,'training',trainMode,filtered,o=>10000+tq.indexOf(o));if(rp!=null)trainPage=rp;trainPage=clampPage(trainPage,filtered.length);
+body+=pager(id,'training',trainPage,filtered.length,x.hue)+'<div id="qlist" class="list">'+filtered.slice(trainPage*PAGE,(trainPage+1)*PAGE).map(o=>questionCard(x,o,10000+tq.indexOf(o))).join('')+'</div>'+pager(id,'training',trainPage,filtered.length,x.hue)}
 body+='</div>'}
 else if(curTab==='bank'){let filtered=bankFilter==='all'?qs:qs.filter(o=>o.ui==bankFilter),pos=s.pos[id+':bank:'+bankFilter];
-if(pos){let pi=filtered.findIndex(o=>qs.indexOf(o)===pos.j);if(pi>=0)bankShow=Math.max(bankShow,pi+1,pos.show||0)}
+let rp=restorePage(id,'bank',bankFilter,filtered,o=>qs.indexOf(o));if(rp!=null)bankPage=rp;bankPage=clampPage(bankPage,filtered.length);
 body=`<div style="border-radius:18px;padding:20px;text-align:center;background:${x.soft}"><b style="font-size:30px;font-weight:900;color:${x.hue}">${qs.length} سؤال جوهري</b></div>
 ${code?`<button class="pressable" style="width:100%;margin-top:12px;background:#0d1526;color:#fff;border-radius:16px;padding:12px;font-weight:900" onclick="curTab='code';subject('${id}')">💻 ${code} سؤال كود: Output وتعديل وكتابة وتصليح — اللي الدكتورة بتحبه 🎯</button>`:''}
-<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px"><button class="pill pressable ${bankFilter==='all'?'on':''}" style="${bankFilter==='all'?'background:'+x.hue:''}" onclick="bankFilter='all';bankShow=20;subject('${id}')">الكل (${qs.length})</button>
-${x.units.map((u,i)=>`<button class="pill pressable ${bankFilter==i?'on':''}" style="${bankFilter==i?'background:'+x.hue:''}" onclick="bankFilter='${i}';bankShow=20;subject('${id}')">${esc(title(u))} (${bankUnitCount(x,i)})</button>`).join('')}</div>
-<p class="dim">بيعرض ${Math.min(bankShow,filtered.length)} من ${filtered.length}</p>
-${pos?`<p style="font-weight:900;color:${x.hue}">📌 آخر سؤال وقفت عنده محفوظ — هنرجعك عنده على طول</p>`:''}
-<div class="list">${filtered.slice(0,bankShow).map(o=>questionCard(x,o,qs.indexOf(o))).join('')}</div>
-${bankShow<filtered.length?`<button class="pressable" style="width:100%;margin-top:16px;background:${x.hue};color:#fff;border-radius:16px;padding:14px;font-weight:900" onclick="bankShow+=20;subject('${id}')">عرض 20 سؤال كمان ⬇️</button>`:''}`}
-else if(curTab==='code'){let cs=CODEQ.map((c,i)=>({...c,i})).filter(c=>c.subject===id);
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px"><button class="pill pressable ${bankFilter==='all'?'on':''}" style="${bankFilter==='all'?'background:'+x.hue:''}" onclick="bankFilter='all';bankPage=0;subject('${id}')">الكل (${qs.length})</button>
+${x.units.map((u,i)=>`<button class="pill pressable ${bankFilter==i?'on':''}" style="${bankFilter==i?'background:'+x.hue:''}" onclick="bankFilter='${i}';bankPage=0;subject('${id}')">${esc(title(u))} (${bankUnitCount(x,i)})</button>`).join('')}</div>
+${pos?`<p style="font-weight:900;color:${x.hue}">📌 آخر مكان وقفت عنده محفوظ — هنرجعك عنده على طول</p>`:''}
+${pager(id,'bank',bankPage,filtered.length,x.hue)}
+<div id="qlist" class="list">${filtered.slice(bankPage*PAGE,(bankPage+1)*PAGE).map(o=>questionCard(x,o,qs.indexOf(o))).join('')}</div>
+${pager(id,'bank',bankPage,filtered.length,x.hue)}`}
+else if(curTab==='code'){let csAll=CODEQ.map((c,i)=>({...c,i})).filter(c=>c.subject===id),cs=codeSheet&&id==='programming'?csAll.filter(c=>c.sheet):csAll;
+let rp=restorePage(id,'code',codeSheet?'sheet':'all',cs,c=>c.i);if(rp!=null)codePage=rp;codePage=clampPage(codePage,cs.length);
 body=`<div style="border-radius:18px;padding:20px;text-align:center;background:#0d1526;color:#fff"><b style="font-size:26px;font-weight:900">💻 ${cs.length} سؤال كود</b><p style="color:#a7b4cc">Output وتعديل وكتابة وتصليح — اللي الدكتورة بتحبه 🎯</p>
-${id==='programming'?`<button class="pill pressable" onclick="codeList(true)">أسئلة الشيت بس (36)</button> <button class="pill pressable" onclick="codeList(false)">الكل</button>`:''}</div>
-<div id="codelist" class="list" style="margin-top:16px">${cs.map(c=>codeCard(x,c)).join('')}</div>`}
+${id==='programming'?`<button class="pill pressable" style="${codeSheet?'background:#e3c04a;color:#2e2203;font-weight:900':''}" onclick="codeSheet=true;codePage=0;subject('${id}')">أسئلة الشيت بس (36)</button> <button class="pill pressable" style="${!codeSheet?'background:#e3c04a;color:#2e2203;font-weight:900':''}" onclick="codeSheet=false;codePage=0;subject('${id}')">الكل</button>`:''}</div>
+${pager(id,'code',codePage,cs.length,x.hue)}
+<div id="qlist" class="list">${cs.slice(codePage*PAGE,(codePage+1)*PAGE).map(c=>codeCard(x,c)).join('')}</div>
+${pager(id,'code',codePage,cs.length,x.hue)}`}
 else if(curTab==='triggers'){let t=allTrig(x),filtered=trigFilter==='all'?t:t.filter(v=>v.unit===trigFilter);
 body=`<div class="row" style="flex-wrap:wrap"><p class="dim" style="font-weight:700">👀 لو شفت… افتكر 💡 (${t.length} صف)</p>
 <button class="pill pressable" style="background:${x.hue};color:#fff" onclick="hideTrig=!hideTrig;subject('${id}')">${hideTrig?'اظهر الكل 👁️':'اختبر نفسك: اخفي الإجابات 🙈'}</button></div>
