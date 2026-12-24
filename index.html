@@ -73,6 +73,8 @@ textarea.codeedit:focus{outline:3px solid var(--gold);border-color:var(--gold)}
 code,.code-run{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:6px;padding:.05em .32em;font-weight:700;unicode-bidi:isolate}
 table{width:100%;border-collapse:collapse;min-width:420px}td,th{padding:10px 12px;border-top:1px solid var(--border);text-align:right;vertical-align:top}.tblwrap{overflow-x:auto}
 .opt{display:block;width:100%;text-align:start;margin-top:8px;padding:12px 16px;border-radius:12px;background:var(--surface2);font-weight:700}.opt.right{background:var(--goodbg);color:var(--good)}.opt.wrong{background:var(--badbg);color:var(--bad)}
+.encourage{margin-top:18px;padding:18px 20px;text-align:center;border:2px solid color-mix(in srgb,var(--gold) 55%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 14%,var(--surface)),color-mix(in srgb,var(--accent) 12%,var(--surface)))}
+.encourage .enc-ico{font-size:28px}.encourage .enc-txt{font-size:20px;font-weight:900;margin-top:4px;transition:opacity .35s}.encourage .enc-sub{color:var(--dim);font-size:13px;font-weight:700;margin-top:4px}
 .pill{border-radius:999px;padding:6px 14px;font-size:14px;font-weight:800;background:var(--surface);box-shadow:var(--shadow)}.pill.on{color:#fff}
 .timeline{position:relative;display:grid;gap:12px}.tnode{display:flex;gap:12px}.node{height:44px;width:44px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:900;z-index:1;background:var(--surface);border:2px solid var(--border);color:var(--dim)}
 bdi{unicode-bidi:isolate}.confetti{position:absolute;top:-4px;inset-inline-start:24px;display:flex;gap:4px}.confetti span{animation:conf .9s ease-out both}
@@ -141,6 +143,14 @@ const trainQ=x=>extraQ(x,'training');
 const bankUnitCount=(x,i)=>allQ(x).filter(o=>o.ui===i).length;
 const allTrig=x=>[...(x.subject_triggers||[]),...x.units.flatMap(u=>(u.triggers||[]).map(t=>({...t,unit:title(u)})))];
 const trigSee=t=>t.see||t.if_you_see||'',trigRem=t=>t.remember||t.recall||t.recall_ar||'';
+
+const ENC=['خطوة صغيرة كل يوم توصلك لهدفك 💪','كمل، انت أقرب مما تتخيل 🌟','غلطت؟ عادي، الغلط أول خطوة للفهم 📚','بالتوفيق للجميع 🎓','كل سؤال بتحله بيقربك خطوة من النجاح 🚀','المذاكرة القليلة المستمرة أحسن من الكتير المتقطعة ⏳','انت تقدر، بس ابدأ دلوقتي 🔥','بالتوفيق يا شباب، النجاح بيحب اللي بيحاول 💛'];
+const ENC_OK=['برافو! إجابة صح 🎉','أحسنت! كده تمام 👏','صح يا بطل، كمل كده 💪','ممتاز! خطوة كمان لقدام 🌟','إجابة صحيحة، بالتوفيق دايمًا 🎓'];
+const ENC_NO=['مش دي الإجابة، بس هتتعلم منها 💪','غلطت؟ عادي، الغلط أول خطوة للفهم 📚','قريب! راجع الفكرة وحاول تاني 🔁','متزعلش، كل محاولة بتقربك من الصح 🌟','لسه مش صح، بس انت على الطريق الصح كمل 🚀'];
+const pickEnc=a=>a[Math.floor(Math.random()*a.length)];
+let encIdx=Math.floor(Math.random()*ENC.length),encTimer=null;
+function encourageCard(){return `<section class="glass encourage anim-rise" aria-label="كلمة تشجيع"><div class="enc-ico">💛</div><div class="enc-txt" id="encTxt">${ENC[encIdx]}</div><div class="enc-sub">رسالة من فريق ONYX — بالتوفيق للجميع</div></section>`}
+function startEnc(){clearInterval(encTimer);encTimer=setInterval(()=>{let el=document.getElementById('encTxt');if(!el){clearInterval(encTimer);return}el.style.opacity=0;setTimeout(()=>{if(!document.body.contains(el))return;encIdx=(encIdx+1)%ENC.length;el.textContent=ENC[encIdx];el.style.opacity=1},350)},6000)}
 function prepared(){let rows=[[56,['El-Samahy']],[80,['El-Halawany','Kiro']],[90,['Taher','Mazen']],[100,['Yousef','Mohammed','Reem']]];
 return `<section class="prepared anim-rise"><div class="pb" dir="ltr">Prepared by</div><div class="team grad" dir="ltr">Team: ONYX</div><div class="divider"><i></i><b></b><i></i></div>
 <div class="pyr">${rows.map(([w,r],ri)=>`<div class="pyrrow" style="width:${w}%">${r.map((n,i)=>`<span dir="ltr" class="anim-pop ${ri===0?'apex':'glass'}" style="animation-delay:${.08*(ri*2+i)}s"><span class="eng">Eng.</span> ${n}${adminBadge(n)}</span>`).join('')}</div>`).join('')}</div></section>`}
@@ -199,11 +209,11 @@ if(!user){app.innerHTML=`<section class="login anim-rise"><div class="anim-float
 <button class="submit pressable" id="submitBtn">يلا نبدأ 🚀</button>
 <div class="row" style="flex-wrap:wrap;margin-top:12px;font-size:14px"><button type="button" style="text-decoration:underline;color:var(--dim)" onclick="recover()">معاك كود استرجاع من الفريق؟</button>
 <button type="button" style="color:var(--good);font-weight:700;text-decoration:underline" onclick="wa('MjAxMDYwOTU5MjMx')">نسيت كلمة السر؟ كلّم Eng. El-Halawany${adminBadge('El-Halawany')} واتساب 💬</button></div></form>
-<div class="chips">${DATA.map((x,i)=>`<span class="chip anim-pop" style="background:${x.soft};color:${x.hue};animation-delay:${.15+i*.06}s">${x.icon} ${x.ar}</span>`).join('')}</div></section>${prepared()}`;return}
+<div class="chips">${DATA.map((x,i)=>`<span class="chip anim-pop" style="background:${x.soft};color:${x.hue};animation-delay:${.15+i*.06}s">${x.icon} ${x.ar}</span>`).join('')}</div></section>${encourageCard()}${prepared()}`;startEnc();return}
 let s=store();
 app.innerHTML=`<section class="anim-rise" style="padding-top:24px"><h1 style="font-size:30px;font-weight:900;margin:0">أهلًا ${esc(user)}${isAdmin?adminBadge(user):''} 👋 اختار المادة</h1>
 <p class="dim" style="margin-top:4px">7 مواد • 73 محاضرة ووحدة • 1101 بنك + 611 تدريب مختلف • 162 سؤال كود 💻 • 461 صف «لو شفت افتكر» • تقدمك محفوظ باسمك</p>
-<button class="searchbar pressable" onclick="showSearch()">🔍 ابحث في أي مكان في المنهج… فصل، سؤال، كلمة مفتاحية</button>
+<button class="searchbar pressable" onclick="showSearch()">🔍 ابحث في أي مكان في المنهج… فصل، سؤال، كلمة مفتاحية</button>${encourageCard()}
 <div class="grid">${DATA.map((x,i)=>{let done=x.units.filter((u,j)=>s.done[x.id+j]).length,qs=allQ(x),ans=qs.filter((_,j)=>s.ans[x.id+'q'+j]!==undefined),right=ans.filter((o,j)=>s.ans[x.id+'q'+qs.indexOf(o)]).length;
 let doneQ=Object.keys(s.ans).filter(k=>k.startsWith(x.id+'q')).length,rightQ=Object.keys(s.ans).filter(k=>k.startsWith(x.id+'q')&&s.ans[k]).length,pct=qs.length?Math.round(doneQ/qs.length*100):0;
 let code=CODEQ.filter(c=>c.subject===x.id).length;
@@ -217,7 +227,7 @@ ${code?`<span class="darkpill">💻 ${code} سؤال كود: Output وتعديل
 <div class="row" style="font-size:12px;font-weight:700;color:var(--dim);margin-top:12px"><span>${doneQ?`حلّيت ${doneQ} من ${qs.length} • صح ${rightQ}`:'لسه ما بدأتش أسئلة البنك'}</span><span>${pct}%</span></div>
 <div class="progress"><i style="width:${pct}%;background:linear-gradient(90deg,${x.hue},var(--gold))"></i></div></button></div>`}).join('')}</div></section>
 ${prepared()}${feedback()}
-<p style="text-align:center;margin-top:24px"><button class="pill pressable" onclick="logout()">تسجيل خروج</button></p>`}
+<p style="text-align:center;margin-top:24px"><button class="pill pressable" onclick="logout()">تسجيل خروج</button></p>`;startEnc()}
 function tilt(e,el){if(e.pointerType==='touch')return;let r=el.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;
 el.style.transform=`rotateY(${px*-10}deg) rotateX(${py*10}deg) translateY(-4px)`}
 function showSearch(){adminOpen=false;paintChrome();app.innerHTML=`<section class="anim-rise" style="padding-top:20px"><button class="pressable" style="font-weight:800;color:var(--accent)" onclick="render()">→ رجوع للمواد</button>
@@ -369,7 +379,7 @@ function pick(b,ans,key){let ok=b.textContent.trim()===ans.trim(),card=b.closest
 [...card.querySelectorAll('.opt')].forEach(o=>{o.disabled=true;if(o.textContent.trim()===ans.trim())o.classList.add('right','anim-pop')});
 if(!ok)b.classList.add('wrong','anim-shake');
 let ex=card.querySelector('.ex');ex.style.display='block';ex.style.background=ok?'var(--goodbg)':'var(--badbg)';ex.style.color=ok?'var(--good)':'var(--bad)';
-ex.innerHTML=ok?'برافو! إجابة صح 🎉':'مش دي الإجابة، بس هتتعلم منها 💪';
+ex.innerHTML=pickEnc(ok?ENC_OK:ENC_NO);
 if(ok&&!card.querySelector('.confetti'))card.insertAdjacentHTML('afterbegin',`<div class="confetti">${['🎉','⭐','✨','🎊','💛'].map((e,i)=>`<span style="animation-delay:${i*.07}s">${e}</span>`).join('')}</div>`);
 if(key){let s=store();s.ans[key]=ok;save(s)}}
 function toggleDone(id,i,back){let s=store();s.done[id+i]=!s.done[id+i];if(!s.done[id+i])delete s.done[id+i];save(s);subject(id)}
@@ -502,7 +512,7 @@ function normCode(s){return String(s||'').replace(/\/\/[^\n]*/g,'').replace(/[�
 function checkCode(btn,i){let art=btn.closest('article'),ta=art.querySelector('textarea.codeedit'),res=art.querySelector('.coderesult'),model=art.querySelector('.modelbox'),c=CODEQ[i];if(!ta||!c)return;let u=normCode(ta.value),a=normCode(c.answer),ok=false;
 if(u&&a){if(u.includes(a))ok=true;else{let toks=String(c.answer).toLowerCase().match(/[a-z_][a-z0-9_]*|\d+|==|!=|<=|>=|\+=|-=|\+\+|--|[+\-*\/%<>=()\[\]{}.,"]/g)||[];if(toks.length>=8){let hit=toks.filter(t=>u.includes(normCode(t))).length;ok=hit/toks.length>=0.92}}}
 res.style.display='block';res.style.background=ok?'var(--goodbg)':'var(--badbg)';res.style.color=ok?'var(--good)':'var(--bad)';
-res.innerHTML=ok?'✅ صح! تعديلك مطابق للإجابة النموذجية، أحسنت يا بطل 💪':'❌ لسه مش صح — قارن كودك بالإجابة النموذجية اللي تحت، وعدّل وحاول تاني. خطوة صغيرة كل يوم توصلك لهدفك 💪';
+res.innerHTML=ok?'✅ صح! تعديلك مطابق للإجابة النموذجية — '+pickEnc(ENC_OK):'❌ لسه مش صح — قارن كودك بالإجابة النموذجية اللي تحت، وعدّل وحاول تاني. '+pickEnc(ENC_NO);
 if(model)model.style.display='block';res.scrollIntoView({behavior:'smooth',block:'nearest'})}
 function codeCard(x,c){let types={output:'ما الناتج؟',modify:'عدّل الكود',write:'اكتب كود',fix:'صلّح الخطأ'};
 return `<article class="glass anim-rise" style="padding:20px;position:relative"><div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
