@@ -83,7 +83,7 @@ bdi{unicode-bidi:isolate}.confetti{position:absolute;top:-4px;inset-inline-start
 </div><div id="adminbar" style="max-width:1024px;margin:auto;padding:0 16px"></div></header>
 <main id="app"></main>
 <footer>كل مواد الكلية في مكان واحد 🎓<div id="adminlink"></div></footer>
-<script src="data.js?v=1798129054"></script><script src="code-data.js?v=1798129054"></script>
+<script src="data.js?v=1798129487"></script><script src="code-data.js?v=1798129487"></script>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 seal.innerHTML=`<svg class="seal anim-seal" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="35%" cy="30%"><stop offset="0" stop-color="#f2dc8a"/><stop offset=".55" stop-color="#c9a227"/><stop offset="1" stop-color="#8a6d14"/></radialGradient><path id="tp" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs><circle cx="50" cy="50" r="48" fill="url(#g)" stroke="#fff8e1" stroke-width="2"/><circle cx="50" cy="50" r="44.5" fill="none" stroke="rgba(90,68,8,.65)" stroke-dasharray="2.5"/><circle cx="50" cy="50" r="29" fill="rgba(138,109,20,.35)" stroke="rgba(255,248,225,.85)" stroke-width="1.4"/><text font-family="Georgia" font-size="10.5" font-weight="800" letter-spacing="2.2" fill="#4a3806"><textPath href="#tp">ABDELRAHMAN ELSAMAHY ★ AE ★</textPath></text><text x="50" y="60" text-anchor="middle" font-family="Georgia" font-size="27" font-weight="900" fill="#fff8e1">AE</text></svg>`;
@@ -191,7 +191,8 @@ function resetUser(u){if(!confirm('تصفير حساب '+u+'؟'))return;let user
 const TABS=[['lectures','🎙️ المحاضرات'],['summaries','📝 تلخيصات'],['map','🗺️ خريطة ومسار'],['tables','🖼️ جداول واسكيمات'],['training','🏋️ تدريبات'],['bank','🏦 بنك الأسئلة'],['code','💻 أسئلة أكواد'],['triggers','👀 لو شفت افتكر'],['book','📖 الكتاب مبسط']];
 function list(a){return Array.isArray(a)?`<ul>${a.map(v=>`<li>${esc(typeof v==='object'?JSON.stringify(v):v)}</li>`).join('')}</ul>`:a?`<p class="rel">${esc(a)}</p>`:''}
 function codeBlock(code,label){return `<div dir="ltr" style="background:#0d1526;border-radius:12px;overflow:hidden"><div style="display:flex;gap:6px;align-items:center;padding:8px 12px"><i style="height:10px;width:10px;border-radius:50%;background:#f87171"></i><i style="height:10px;width:10px;border-radius:50%;background:#fbbf24"></i><i style="height:10px;width:10px;border-radius:50%;background:#34d399"></i><span style="color:#8b98b8;font-size:12px;margin-left:6px">${esc(label||'code')}</span></div><pre style="margin:0;border-radius:0">${esc(code)}</pre></div>`}
-function questionCard(x,o,j){let q=o.q,opts=q.choices||q.options||[],ans=String(q.answer_text||q.answer||'');
+function qNorm(q){if(Array.isArray(q.answer))return{opts:q.answer,ans:String(q.explain_ar||''),ex:String(q.options||'')};return{opts:Array.isArray(q.choices)?q.choices:Array.isArray(q.options)?q.options:[],ans:String(q.answer_text||q.answer||''),ex:String(q.explain_ar||'')}}
+function questionCard(x,o,j){let q=o.q,{opts,ans,ex}=qNorm(q);
 return `<article class="glass anim-rise" style="padding:20px;position:relative"><div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
 <span class="badge" style="background:${x.soft};color:${x.hue}">${esc(o.unit)}</span><span class="badge" style="background:var(--surface2)">${opts.length?'🔘 اختيار من متعدد':'✍️ سؤال مفتوح'}</span></div>
 <p style="margin-top:12px;font-size:18px;font-weight:800" class="rel">${j+1}. ${esc(q.q||q.question)}</p>
@@ -199,7 +200,7 @@ ${opts.length?opts.map(op=>`<button class="opt pressable" onclick="pick(this,'${
 :`<button class="pill pressable" style="background:${x.hue};color:#fff" onclick="this.nextElementSibling.style.display='block'">اكشف الإجابة</button>
 <div style="display:none;margin-top:12px;padding:12px 16px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${esc(ans)}</div>`}
 <div class="ex" style="display:none;margin-top:12px;padding:12px 16px;border-radius:12px"></div>
-${q.explain_ar?`<p class="dim" style="font-size:14px">${esc(q.explain_ar)}</p>`:''}</article>`}
+${ex?`<p class="dim" style="font-size:14px">${esc(ex)}</p>`:''}</article>`}
 function pick(b,ans,key){let ok=b.textContent.trim()===ans.trim(),card=b.closest('article');
 [...card.querySelectorAll('.opt')].forEach(o=>{o.disabled=true;if(o.textContent.trim()===ans.trim())o.classList.add('right','anim-pop')});
 if(!ok)b.classList.add('wrong','anim-shake');
@@ -247,7 +248,7 @@ else if(sumMode==='exam')body+=`<article style="background:#14102e;color:#f2f4fb
 x.units.map(u=>`<article class="glass" style="padding:16px;border-inline-start:5px solid ${x.hue}"><b>${esc(title(u))}</b>${list(keypts(u).slice(0,4))}</article>`).join('');
 else if(sumMode==='qa')body+=x.units.map(u=>`<article class="glass" style="padding:20px"><h3 style="font-weight:900;margin-top:0">${esc(title(u))}</h3>
 ${(u.core_questions||[]).map(q=>`<div class="tile" style="margin-top:8px;padding:14px"><b>${esc(q.q||q.question)}</b><br><button class="pill pressable" style="background:${x.hue};color:#fff;margin-top:8px" onclick="this.nextElementSibling.style.display='block'">اكشف</button>
-<div style="display:none;margin-top:8px;padding:10px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${esc(q.answer_text||q.answer||'')}</div></div>`).join('')||'<p class="dim">لا أسئلة</p>'}</article>`).join('');
+<div style="display:none;margin-top:8px;padding:10px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${esc(qNorm(q).ans)}</div></div>`).join('')||'<p class="dim">لا أسئلة</p>'}</article>`).join('');
 else body+=x.units.map((u,i)=>`<article class="glass" style="padding:20px"><div style="max-width:448px;margin:auto;text-align:center;border-radius:999px;padding:10px 20px;background:${x.hue};color:#fff;font-weight:900">${esc(title(u))}</div>
 <div style="display:grid;gap:8px;margin-top:16px" class="mindgrid">${keypts(u).map((k,j)=>`<div class="anim-pop" style="border-radius:16px;padding:12px;font-size:14px;background:${j%2?'var(--surface2)':x.soft};animation-delay:${j*.05}s">🌿 ${esc(k)}</div>`).join('')}</div></article>`).join('');
 body+='</div>'}
