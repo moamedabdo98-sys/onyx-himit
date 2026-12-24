@@ -83,7 +83,7 @@ bdi{unicode-bidi:isolate}.confetti{position:absolute;top:-4px;inset-inline-start
 </div><div id="adminbar" style="max-width:1024px;margin:auto;padding:0 16px"></div></header>
 <main id="app"></main>
 <footer>كل مواد الكلية في مكان واحد 🎓<div id="adminlink"></div></footer>
-<script src="data.js?v=1798129487"></script><script src="code-data.js?v=1798129487"></script>
+<script src="data.js?v=1798130179"></script><script src="code-data.js?v=1798130179"></script>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 seal.innerHTML=`<svg class="seal anim-seal" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="35%" cy="30%"><stop offset="0" stop-color="#f2dc8a"/><stop offset=".55" stop-color="#c9a227"/><stop offset="1" stop-color="#8a6d14"/></radialGradient><path id="tp" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs><circle cx="50" cy="50" r="48" fill="url(#g)" stroke="#fff8e1" stroke-width="2"/><circle cx="50" cy="50" r="44.5" fill="none" stroke="rgba(90,68,8,.65)" stroke-dasharray="2.5"/><circle cx="50" cy="50" r="29" fill="rgba(138,109,20,.35)" stroke="rgba(255,248,225,.85)" stroke-width="1.4"/><text font-family="Georgia" font-size="10.5" font-weight="800" letter-spacing="2.2" fill="#4a3806"><textPath href="#tp">ABDELRAHMAN ELSAMAHY ★ AE ★</textPath></text><text x="50" y="60" text-anchor="middle" font-family="Georgia" font-size="27" font-weight="900" fill="#fff8e1">AE</text></svg>`;
@@ -109,12 +109,13 @@ math:{ar:'مبادئ رياضيات',en:'Principles of Mathematics',icon:'∑',h
 is:{ar:'مقدمة نظم معلومات',en:'Introduction to Information Systems',icon:'🗂️',hue:'#EA580C',soft:'#FFEDD5',exam:'الامتحان الخميس 31 ديسمبر'}};
 const ORDER=['cs','programming','physics','calculus','english','math','is'];
 DATA.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));DATA.forEach(x=>Object.assign(x,META[x.id]));
-let user=localStorage.getItem('onyx_user'),isAdmin=sessionStorage.getItem('onyx_admin')==='1',curTab='lectures',sumMode='start',trainMode='challenge',bankFilter='all',bankShow=20,trigFilter='all',hideTrig=false,openUnit=0;
+let user=localStorage.getItem('onyx_user'),isAdmin=false,adminUsers=[],adminCode='',adminCodeName='',adminOpen=false,confirmReset=-1,curTab='lectures',sumMode='start',trainMode='challenge',bankFilter='all',bankShow=20,trigFilter='all',hideTrig=false,openUnit=0;
 const store=()=>JSON.parse(localStorage.getItem('onyx_'+user)||'{"done":{},"ans":{}}'),save=s=>localStorage.setItem('onyx_'+user,JSON.stringify(s));
 async function hash(t){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
 const ADMINS={'yassmen':'31e1eec536024bce2862c23aca6f13df83a23dec9f238a61bc5a38fe8aa772ae','elsamahy':'257d5f9345b0556949dae1d4f2e152f9388833162b88f44e0cabbada88b3d049','elhalawany':'4b8ccf33788612c6b6455c22e2be994e615dae5c39c4d1c826d931da5738d917'};
 const AN={yassmen:['yassmen','yassmen atiya','yasmen','ياسمين','ياسمين عطية','eng yassmen atiya'],elsamahy:['elsamahy','el-samahy','el samahy','السماحي','eng el-samahy'],elhalawany:['elhalawany','el-halawany','el halawany','الحلواني','eng el-halawany']};
-function adminId(n){n=n.trim().toLowerCase().replace(/\s+/g,' ');for(let k in AN)if(AN[k].includes(n))return k;return null}
+function adminId(n){n=String(n||'').trim().toLowerCase().replace(/\s+/g,' ');for(let k in AN)if(AN[k].includes(n))return k;return null}
+isAdmin=!!(user&&adminId(user)&&adminId(user)===sessionStorage.getItem('onyx_admin'));if(!isAdmin)sessionStorage.removeItem('onyx_admin');
 function wa(n){open('https://wa.me/'+atob(n)+'?text='+encodeURIComponent('أهلًا، عندي استفسار عن موقع ONYX'))}
 const title=u=>u.title_ar||u.title||u.title_en||'محاضرة',summary=u=>u.summary_ar||u.summary||'',keypts=u=>u.key_points||u.key_ideas||[];
 const allQ=x=>x.units.flatMap((u,i)=>(u.core_questions||[]).map(q=>({q,unit:title(u),ui:i})));
@@ -129,25 +130,34 @@ function feedback(){return `<section class="glass feedback anim-rise"><h2 style=
 <textarea id="fbmsg" rows="3" placeholder="اكتب رأيك أو استفسارك..."></textarea><button class="submit pressable" style="width:auto;padding:12px 24px" onclick="sendFb()">ابعت الرسالة 📩</button></section>`}
 function sendFb(){let m=$('#fbmsg').value.trim();if(!m)return alert('اكتب الرسالة الأول');let f=JSON.parse(localStorage.getItem('onyx_feedback')||'[]');f.push({user,msg:m,at:Date.now()});localStorage.setItem('onyx_feedback',JSON.stringify(f));$('#fbmsg').value='';alert('وصلت رسالتك ✅')}
 function paintChrome(){searchBtn.style.display=user?'':'none';
-adminbar.innerHTML=isAdmin&&user?`<button class="goldbar pressable" onclick="adminPanel()">🛠️ لوحة الإدارة — الرسائل وتصفير الحسابات وكود الاسترجاع</button>`:'';
-adminlink.innerHTML=user&&!isAdmin?`<br><button style="font-size:12px;font-weight:700;text-decoration:underline;color:var(--dim)" onclick="alert('لوحة الإدارة للأدمن بس: ياسمين، السماحي، الحلواني')">🛠️ لوحة الإدارة</button>`:''}
+adminbar.innerHTML=isAdmin&&user&&!adminOpen?`<button class="goldbar pressable anim-pop" aria-label="فتح لوحة الإدارة" onclick="adminPanel()">🛠️ لوحة الإدارة — الرسائل وتصفير الحسابات وكود الاسترجاع</button>`:'';
+adminlink.innerHTML=!isAdmin&&!adminOpen?`<br><button style="font-size:12px;font-weight:700;text-decoration:underline;color:var(--dim)" onclick="adminPanel()">🛠️ لوحة الإدارة</button>`:''}
 function goHome(){if(user)render()}
 async function login(){let n=$('#n').value.trim(),p=$('#p').value;if(!n||p.length<6)return alert('اكتب الاسم وكلمة سر 6 حروف أو أرقام على الأقل');
-let aid=adminId(n);if(aid){if(await hash('onyx-admin:'+aid+':'+p)!==ADMINS[aid])return alert('كلمة سر الأدمن غلط');user=n;isAdmin=true;sessionStorage.setItem('onyx_admin','1')}
+let aid=adminId(n),ownerReset=document.querySelector('#ownerReset')?.checked;
+if(ownerReset&&!aid)return alert('الاختيار ده للأدمن بس');
+if(aid){if(await hash('onyx-admin:'+aid+':'+p)!==ADMINS[aid])return alert('كلمة سر الأدمن غلط');
+if(ownerReset)localStorage.removeItem('onyx_'+n);
+user=n;isAdmin=true;sessionStorage.setItem('onyx_admin',aid)}
 else{isAdmin=false;sessionStorage.removeItem('onyx_admin');let users=JSON.parse(localStorage.getItem('onyx_users')||'{}'),h=await hash(p);
-if(users[n]&&users[n]!==h)return alert('كلمة السر غلط');users[n]=h;localStorage.setItem('onyx_users',JSON.stringify(users));user=n}
+if(n in users&&users[n]!==h)return alert(users[n]===null?'كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق':'كلمة السر غلط');
+if(!(n in users)){let d=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');d[n]=Date.now();localStorage.setItem('onyx_user_dates',JSON.stringify(d))}
+users[n]=h;localStorage.setItem('onyx_users',JSON.stringify(users));user=n}
 localStorage.setItem('onyx_user',user);render()}
 function logout(){localStorage.removeItem('onyx_user');sessionStorage.removeItem('onyx_admin');user=null;isAdmin=false;render()}
-function render(){paintChrome();scrollTo(0,0);
+function render(){adminOpen=false;paintChrome();scrollTo(0,0);
 if(!user){app.innerHTML=`<section class="login anim-rise"><div class="anim-floaty" style="font-size:60px">🎓</div><h1 class="grad">أهلًا بيك 👋</h1>
 <p class="dim rel" style="margin-top:8px">كل مواد الكلية في مكان واحد: 73 محاضرة ووحدة بتلخيصاتها، 704 سؤال تفاعلي، 162 سؤال كود 💻، و461 صف «لو شفت افتكر».</p>
 <form class="glass anim-pop" style="animation-delay:.1s" onsubmit="event.preventDefault();login()"><label>اسمك</label>
 <p class="dim" style="font-size:14px;margin:4px 0 0">أول مرة؟ اكتب اسمك واختار كلمة سر لحسابك الخاص. بعد كده ادخل بنفس الاسم وكلمة السر، وتقدمك هيتحفظ ومحدش يدخل حسابك غيرك.</p>
-<input id="n" placeholder="اكتب اسمك هنا…"><label style="margin-top:16px">كلمة السر 🔐</label>
+<input id="n" placeholder="اكتب اسمك هنا…" oninput="ownerBox.style.display=adminId(this.value)?'block':'none'"><label style="margin-top:16px">كلمة السر 🔐</label>
 <div style="position:relative"><input id="p" type="password" placeholder="6 حروف أو أرقام على الأقل…" style="padding-inline-start:48px">
 <button type="button" class="pressable" style="position:absolute;inset-inline-start:6px;top:50%;transform:translateY(-38%);height:40px;width:40px;border-radius:50%" onclick="p.type=p.type==='password'?'text':'password';this.textContent=p.type==='password'?'👁️':'🙈'">👁️</button></div>
-<button class="submit pressable">يلا نبدأ 🚀</button>
-<div class="row" style="flex-wrap:wrap;margin-top:12px;font-size:14px"><button type="button" style="text-decoration:underline;color:var(--dim)" onclick="alert('كلّم الفريق واتساب يبعتلك كود استرجاع')">معاك كود استرجاع من الفريق؟</button>
+<div id="ownerBox" style="display:none;margin-top:16px;border:2px dashed var(--gold);border-radius:16px;padding:14px;background:rgba(201,162,39,.1);text-align:start">
+<label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="ownerReset" style="width:auto;margin-top:4px" onchange="submitBtn.textContent=this.checked?'صفّر وسجّل من جديد 🗑️🚀':'يلا نبدأ 🚀'"><span>🛠️ أنا صاحب الموقع — صفّر حسابي وسجّلني من أول وجديد</span></label>
+<p class="dim" style="font-size:14px;margin:8px 0 0">علّم هنا واكتب اسمك وكلمة سر جديدة ودوس «يلا نبدأ»: الحساب القديم بالاسم ده هيتمسح بتقدمه، وهيتعمل حساب جديد من الصفر في نفس الخطوة.</p></div>
+<button class="submit pressable" id="submitBtn">يلا نبدأ 🚀</button>
+<div class="row" style="flex-wrap:wrap;margin-top:12px;font-size:14px"><button type="button" style="text-decoration:underline;color:var(--dim)" onclick="recover()">معاك كود استرجاع من الفريق؟</button>
 <button type="button" style="color:var(--good);font-weight:700;text-decoration:underline" onclick="wa('MjAxMDYwOTU5MjMx')">نسيت كلمة السر؟ كلّم Eng. El-Halawany واتساب 💬</button></div></form>
 <div class="chips">${DATA.map((x,i)=>`<span class="chip anim-pop" style="background:${x.soft};color:${x.hue};animation-delay:${.15+i*.06}s">${x.icon} ${x.ar}</span>`).join('')}</div></section>${prepared()}`;return}
 let s=store();
@@ -170,7 +180,7 @@ ${prepared()}${feedback()}
 <p style="text-align:center;margin-top:24px"><button class="pill pressable" onclick="logout()">تسجيل خروج</button></p>`}
 function tilt(e,el){if(e.pointerType==='touch')return;let r=el.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;
 el.style.transform=`rotateY(${px*-10}deg) rotateX(${py*10}deg) translateY(-4px)`}
-function showSearch(){paintChrome();app.innerHTML=`<section class="anim-rise" style="padding-top:20px"><button class="pressable" style="font-weight:800;color:var(--accent)" onclick="render()">→ رجوع للمواد</button>
+function showSearch(){adminOpen=false;paintChrome();app.innerHTML=`<section class="anim-rise" style="padding-top:20px"><button class="pressable" style="font-weight:800;color:var(--accent)" onclick="render()">→ رجوع للمواد</button>
 <h1 style="font-size:24px;font-weight:900">🔍 ابحث في المنهج كله</h1><p class="dim">فصل، سؤال، كلمة مفتاحية…</p>
 <input id="sq" autofocus placeholder="اكتب كلمة البحث…" oninput="doSearch(this.value)" style="background:var(--surface);box-shadow:var(--shadow)">
 <div id="sr" class="list" style="margin-top:16px"></div>
@@ -180,14 +190,73 @@ DATA.forEach(x=>x.units.forEach((u,i)=>{if(JSON.stringify(u).toLowerCase().inclu
 CODEQ.forEach((c,i)=>{if(JSON.stringify(c).toLowerCase().includes(q)){let x=DATA.find(v=>v.id===c.subject);r.push({x,label:c.q,detail:'💻 '+c.unit,fn:`curTab='code';subject('${c.subject}')`})}});
 sr.innerHTML=r.slice(0,30).map((o,i)=>`<button class="card pressable anim-rise" style="display:flex;gap:12px;text-align:start;animation-delay:${Math.min(i,10)*.03}s" onclick="${o.fn}">
 <span class="icontile" style="height:44px;width:44px;font-size:20px;background:${o.x.soft}">${o.x.icon}</span><span><b>${esc(o.label)}</b><br><span style="font-size:14px;font-weight:700;color:${o.x.hue}">${esc(o.detail)}</span></span></button>`).join('')||'<p class="dim">مفيش نتيجة</p>'}
-function adminPanel(){let users=Object.keys(JSON.parse(localStorage.getItem('onyx_users')||'{}')),fb=JSON.parse(localStorage.getItem('onyx_feedback')||'[]');
-app.innerHTML=`<section class="anim-rise" style="padding-top:20px"><button class="pressable" style="font-weight:800" onclick="render()">→ رجوع</button>
-<div class="glass" style="padding:20px;margin-top:12px"><h2 style="font-weight:900">🛠️ لوحة الإدارة</h2>
-<p>المواد: 7 • المحاضرات: 73 • الأسئلة: 704 • أسئلة أكواد: 162 • صفوف افتكر: 461</p><p>حسابات على الجهاز ده: ${users.length} • رسائل: ${fb.length}</p>
-${users.map(u=>`<p>${esc(u)} <button class="pill pressable" onclick="resetUser('${esc(u).replace(/'/g,"\\'")}')">تصفير الحساب</button></p>`).join('')||'<p class="dim">مفيش حسابات لسه على الجهاز ده</p>'}
-<h3>💬 الرسائل</h3>${fb.map(f=>`<div class="tile" style="margin-top:8px"><b>${esc(f.user)}</b><br>${esc(f.msg)}</div>`).join('')||'<p class="dim">مفيش رسائل</p>'}
-<p class="dim" style="font-size:14px">نسخة GitHub: الحسابات والتقدم والرسائل على جهاز كل طالب، فاللوحة بتشوف جهازك بس — التواصل الأساسي واتساب.</p></div></section>`;scrollTo(0,0)}
-function resetUser(u){if(!confirm('تصفير حساب '+u+'؟'))return;let users=JSON.parse(localStorage.getItem('onyx_users')||'{}');delete users[u];localStorage.setItem('onyx_users',JSON.stringify(users));localStorage.removeItem('onyx_'+u);adminPanel()}
+function adminGuard(){return !!(isAdmin&&user&&adminId(user)===sessionStorage.getItem('onyx_admin'))}
+async function recover(){let n=(prompt('اسم الحساب بالظبط:')||'').trim();if(!n)return;let c=(prompt('كود الاسترجاع اللي الفريق بعتهولك:')||'').trim();if(!c)return;
+let codes=JSON.parse(localStorage.getItem('onyx_reset_codes')||'{}'),rec=codes[n];
+if(!rec||rec.exp<Date.now()||await hash('onyx-reset:'+n+':'+c)!==rec.h)return alert('الكود غلط أو انتهى، كلّم الفريق واتساب');
+let np=prompt('كلمة السر الجديدة (6 حروف أو أرقام على الأقل):')||'';if(np.length<6)return alert('كلمة السر قصيرة');
+let users=JSON.parse(localStorage.getItem('onyx_users')||'{}');users[n]=await hash(np);localStorage.setItem('onyx_users',JSON.stringify(users));
+delete codes[n];localStorage.setItem('onyx_reset_codes',JSON.stringify(codes));alert('اتغيرت كلمة السر ✅ ادخل بيها دلوقتي')}
+const fmtDate=t=>t?new Date(t).toLocaleString('ar-EG-u-nu-latn',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+function adminPanel(){adminOpen=true;paintChrome();scrollTo(0,0);
+let back=`<button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-weight:900" onclick="render()">→ رجوع</button>
+<h1 style="margin:16px 0 0;font-size:30px;font-weight:900">🛠️ لوحة الإدارة</h1>`;
+if(!adminGuard()){app.innerHTML=`<section class="anim-rise" style="max-width:672px;margin:auto;padding-top:24px">${back}
+<div class="glass" style="padding:20px;margin-top:20px"><div style="font-size:18px;font-weight:800">اللوحة دي للأدمن بس 🔐</div>
+<p class="dim" style="margin:8px 0 0">رسائل «قول رأيك» وأكواد استرجاع كلمة السر بتظهر هنا للأدمن فقط: ياسمين، السماحي، الحلواني. لو انت أدمن، سجّل خروج وادخل باسمك وكلمة سر الأدمن وهتظهرلك اللوحة.</p></div></section>`;return}
+let usersObj=JSON.parse(localStorage.getItem('onyx_users')||'{}'),dates=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');
+adminUsers=Object.keys(usersObj).sort((a,b)=>(dates[b]||0)-(dates[a]||0));
+let fb=[...JSON.parse(localStorage.getItem('onyx_feedback')||'[]')].reverse();
+let stat=(n,label)=>`<div class="glass anim-pop" style="padding:16px;text-align:center"><div style="font-size:30px;font-weight:900">${n}</div><div class="dim" style="font-size:14px;font-weight:700">${label}</div></div>`;
+app.innerHTML=`<section class="anim-rise" style="max-width:672px;margin:auto;padding-top:24px">${back}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px">${stat(adminUsers.length,'طالب مسجّل 👥')}${stat(fb.length,'رسالة من «قول رأيك» 💬')}</div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px"><h2 style="margin:0;font-size:20px;font-weight:900">📩 رسائل الطلاب</h2>
+<button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-size:14px" onclick="adminPanel()">🔄 تحديث</button></div>
+<div class="list" style="margin-top:12px">${fb.map(f=>`<div class="glass anim-pop" style="padding:16px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-weight:900">👤 ${esc(f.user)}</b>
+<span class="dim" style="font-size:12px;font-weight:700">${fmtDate(f.at)}</span></div>
+<p class="rel" style="margin:8px 0 0;white-space:pre-wrap;line-height:1.8">${esc(f.msg)}</p></div>`).join('')
+||'<div class="glass" style="padding:20px;font-weight:700"><span class="dim">لسه مفيش رسائل وصلت. أول ما طالب يكتب في «قول رأيك» ويدوس إرسال، رسالته هتظهر هنا على طول.</span></div>'}</div>
+<div style="margin-top:32px;border:2px dashed var(--gold);border-radius:16px;padding:16px">
+<div style="font-weight:800">🔐 كود استرجاع كلمة سر طالب</div>
+<p class="dim" style="font-size:14px;margin:6px 0 0">لو طالب نسي كلمة سره، اكتب اسمه زي ما سجّله بالظبط واصدر له كود، وابعتهوله. الكود صالح 48 ساعة ومرة واحدة، والطالب هيكتبه في صفحة الدخول مع كلمة سر جديدة.</p>
+<form style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px" onsubmit="event.preventDefault();issueReset()">
+<input id="resetName" list="studentNames" placeholder="اسم الطالب…" style="flex:1;min-width:0;margin:0;padding:10px 16px;font-size:16px">
+<datalist id="studentNames">${adminUsers.map(u=>`<option value="${esc(u)}">`).join('')}</datalist>
+<button class="pressable" style="background:var(--gold);color:#2e2203;border-radius:12px;padding:10px 20px;font-weight:900">إصدار الكود</button></form>
+<div id="resetErr" style="color:var(--bad);font-size:14px;font-weight:700;margin-top:8px"></div>
+${adminCode?`<div class="anim-pop" style="margin-top:12px;border-radius:16px;padding:12px 16px;font-weight:700;background:var(--goodbg);color:var(--good)">كود استرجاع «${esc(adminCodeName)}»: <span dir="ltr" style="font-size:24px;font-weight:900;letter-spacing:.3em">${esc(adminCode)}</span></div>`:''}
+</div>
+<h2 style="margin:32px 0 0;font-size:20px;font-weight:900">👥 الطلاب المسجّلين</h2>
+<p class="dim" style="font-size:14px;margin:6px 0 0">«تصفير الحساب» بيمسح الحساب وكلمة سره وتقدمه كله، وصاحبه يقدر يسجّل من أول وجديد بنفس الاسم.</p>
+<div class="list" style="margin-top:12px">${adminUsers.map((u,i)=>`<div class="glass" style="padding:12px 16px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+<span><b style="font-weight:900">👤 ${esc(u)}</b>${dates[u]?` <span class="dim" style="font-size:12px;font-weight:700">من ${fmtDate(dates[u])}</span>`:''}</span>
+<button class="pill pressable" style="background:var(--badbg);color:var(--bad);padding:8px 16px;font-size:14px" onclick="confirmReset=${i};adminPanel()">🗑️ تصفير الحساب</button></div>
+${confirmReset===i?`<div class="anim-pop" style="margin-top:12px;border-radius:16px;padding:12px;background:var(--badbg)">
+<b style="color:var(--bad)">متأكد؟ حساب «${esc(u)}» هيتمسح بكلمة سره وتقدمه كله، ويقدر يسجّل من أول وجديد.</b>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+<button class="pill pressable" style="background:var(--bad);color:#fff;padding:8px 16px" onclick="resetUser(${i})">أيوه، صفّره 🗑️</button>
+<button class="pill pressable" style="background:var(--surface);padding:8px 16px" onclick="confirmReset=-1;adminPanel()">لأ، خليه</button></div></div>`:''}
+</div>`).join('')||'<p class="dim" style="font-weight:700">لسه مفيش حد سجّل.</p>'}</div>
+<p class="dim" style="font-size:13px;margin-top:20px">نسخة GitHub: الحسابات والتقدم والرسائل على جهاز كل طالب، فاللوحة بتشوف حسابات ورسائل الجهاز ده بس.</p>
+</section>`}
+async function issueReset(){if(!adminGuard())return;let n=$('#resetName').value.trim(),err=$('#resetErr');
+if(!n)return err.textContent='اكتب اسم الطالب الأول ✍️';
+let users=JSON.parse(localStorage.getItem('onyx_users')||'{}');
+if(!(n in users))return err.textContent='مفيش حساب بالاسم ده';
+let code=String(Math.floor(Math.random()*1000000)).padStart(6,'0');
+let codes=JSON.parse(localStorage.getItem('onyx_reset_codes')||'{}');
+codes[n]={h:await hash('onyx-reset:'+n+':'+code),exp:Date.now()+48*3600*1000};
+localStorage.setItem('onyx_reset_codes',JSON.stringify(codes));
+users[n]=null;localStorage.setItem('onyx_users',JSON.stringify(users));
+adminCode=code;adminCodeName=n;adminPanel()}
+function resetUser(i){if(!adminGuard())return;let u=adminUsers[i];if(!u)return;
+let users=JSON.parse(localStorage.getItem('onyx_users')||'{}');delete users[u];localStorage.setItem('onyx_users',JSON.stringify(users));
+let dates=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');delete dates[u];localStorage.setItem('onyx_user_dates',JSON.stringify(dates));
+localStorage.removeItem('onyx_'+u);
+let codes=JSON.parse(localStorage.getItem('onyx_reset_codes')||'{}');delete codes[u];localStorage.setItem('onyx_reset_codes',JSON.stringify(codes));
+confirmReset=-1;adminCode='';adminPanel()}
 const TABS=[['lectures','🎙️ المحاضرات'],['summaries','📝 تلخيصات'],['map','🗺️ خريطة ومسار'],['tables','🖼️ جداول واسكيمات'],['training','🏋️ تدريبات'],['bank','🏦 بنك الأسئلة'],['code','💻 أسئلة أكواد'],['triggers','👀 لو شفت افتكر'],['book','📖 الكتاب مبسط']];
 function list(a){return Array.isArray(a)?`<ul>${a.map(v=>`<li>${esc(typeof v==='object'?JSON.stringify(v):v)}</li>`).join('')}</ul>`:a?`<p class="rel">${esc(a)}</p>`:''}
 function codeBlock(code,label){return `<div dir="ltr" style="background:#0d1526;border-radius:12px;overflow:hidden"><div style="display:flex;gap:6px;align-items:center;padding:8px 12px"><i style="height:10px;width:10px;border-radius:50%;background:#f87171"></i><i style="height:10px;width:10px;border-radius:50%;background:#fbbf24"></i><i style="height:10px;width:10px;border-radius:50%;background:#34d399"></i><span style="color:#8b98b8;font-size:12px;margin-left:6px">${esc(label||'code')}</span></div><pre style="margin:0;border-radius:0">${esc(code)}</pre></div>`}
@@ -209,7 +278,7 @@ ex.innerHTML=ok?'برافو! إجابة صح 🎉':'مش دي الإجابة، �
 if(ok&&!card.querySelector('.confetti'))card.insertAdjacentHTML('afterbegin',`<div class="confetti">${['🎉','⭐','✨','🎊','💛'].map((e,i)=>`<span style="animation-delay:${i*.07}s">${e}</span>`).join('')}</div>`);
 if(key){let s=store();s.ans[key]=ok;save(s)}}
 function toggleDone(id,i,back){let s=store();s.done[id+i]=!s.done[id+i];if(!s.done[id+i])delete s.done[id+i];save(s);subject(id)}
-function subject(id){paintChrome();let x=DATA.find(v=>v.id===id),s=store(),qs=allQ(x),done=x.units.filter((u,i)=>s.done[id+i]).length,code=CODEQ.filter(c=>c.subject===id).length;
+function subject(id){adminOpen=false;paintChrome();let x=DATA.find(v=>v.id===id),s=store(),qs=allQ(x),done=x.units.filter((u,i)=>s.done[id+i]).length,code=CODEQ.filter(c=>c.subject===id).length;
 let doneQ=Object.keys(s.ans).filter(k=>k.startsWith(id+'q')).length,rightQ=Object.keys(s.ans).filter(k=>k.startsWith(id+'q')&&s.ans[k]).length,body='';
 if(curTab==='lectures'){body=`<p class="dim" style="font-weight:700">${x.units.length} محاضرة/وحدة، كل واحدة بملخصها ونقاطها الجوهرية وأسئلتها من صلبها — لأن سؤال الامتحان بييجي من كل محاضرة 🎯 دوس على أي محاضرة عشان تفتحها 👇</p>
 <div class="list">${x.units.map((u,i)=>{let open=openUnit===i;return `<article class="glass acc anim-rise" style="animation-delay:${Math.min(i,10)*.04}s">
