@@ -226,7 +226,7 @@ window.login=async function(){
  }
 };
 
-/* ---------- presence heartbeat (online dots for PRIMARY ADMIN) ---------- */
+/* ---------- presence heartbeat (online dots: PRIMARY ADMIN + Elhalwany, edit 97) ---------- */
 function heartbeat(){if(!user)return;
  try{let p=JSON.parse(localStorage.getItem('onyx_presence')||'{}');p[user]=Date.now();localStorage.setItem('onyx_presence',JSON.stringify(p))}catch(e){}
  try{let tok=isAdmin?localStorage.getItem('onyx_admin_token'):localStorage.getItem('onyx_token');
@@ -241,10 +241,10 @@ async function presenceMap(){
 /* Edit 52: the dots never showed for the PRIMARY ADMIN because his student
    names render as <button> (edit 43), not <b>, so the old '#app .glass b'
    selector matched nothing in the list. Rows now carry a placeholder
-   [data-presence] dot + label rendered in index.html (primary only), and
+   [data-presence] dot + label rendered in index.html (primary + Elhalwany), and
    this paints them by exact name; fallback creates them if missing. */
 async function paintOnlineDots(){
- if(!(isAdmin&&adminId(user)==='elsamahy'))return; /* primary admin only */
+ if(!(typeof canSeePresence==='function'?canSeePresence():(isAdmin&&adminId(user)==='elsamahy')))return; /* edit 97: primary + Elhalwany only; Yassmen no */
  let rows=$$q('#app .admin-user-row');
  let map=await presenceMap(),now=Date.now(),onCount=0;
  rows.forEach(row=>{let name=row.dataset.name;if(!name)return;
