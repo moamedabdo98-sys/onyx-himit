@@ -180,7 +180,7 @@ if(view==='subject'&&(curTab==='bank'||curTab==='training'))pendingQScroll=id+':
 lastView={key,view,id:id||'',curTab,sumMode,trainMode,trainPage,bankFilter,bankPage,codePage,codeSheet,trigFilter,hideTrig,openUnit,scroll:0}}
 function goBack(){let st=navStack.pop();if(!st)return render();
 navRestoring=true;({curTab,sumMode,trainMode,trainPage,bankFilter,bankPage,codePage,codeSheet,trigFilter,hideTrig,openUnit}=st);trainPage=trainPage||0;bankPage=bankPage||0;codePage=codePage||0;
-if(st.view==='subject')subject(st.id);else if(st.view==='search'){window.__sq=st.searchQ||'';showSearch()}else if(st.view==='admin')adminPanel();else render();
+if(st.view==='subject')subject(st.id);else if(st.view==='search'){window.__sq=st.searchQ||'';showSearch()}else if(st.view==='admin')adminPanel();else if(st.view==='exams')showExams();else render();
 navRestoring=false;if(lastView)lastView.scroll=st.scroll||0;
 requestAnimationFrame(()=>scrollTo(0,st.scroll||0));setTimeout(()=>scrollTo(0,st.scroll||0),350)}
 function goHome(){if(!user)return;navStack=[];lastView=null;pendingQScroll=null;render()}
@@ -228,7 +228,7 @@ if(!user){app.innerHTML=`<section class="login anim-rise"><div class="anim-float
 let s=store();
 app.innerHTML=`<section class="anim-rise" style="padding-top:24px"><h1 style="font-size:30px;font-weight:900;margin:0">أهلًا ${esc(user)}${isAdmin?adminBadge(user):''} 👋 اختار المادة</h1>
 <p class="dim" style="margin-top:4px">7 مواد • 73 محاضرة ووحدة • 1101 بنك + 611 تدريب مختلف • 162 سؤال كود 💻 • 461 صف «لو شفت افتكر» • تقدمك محفوظ باسمك</p>
-<button class="searchbar pressable" onclick="showSearch()">🔍 ابحث في أي مكان في المنهج… فصل، سؤال، كلمة مفتاحية</button>${encourageCard()}
+<button class="searchbar pressable" onclick="showSearch()">🔍 ابحث في أي مكان في المنهج… فصل، سؤال، كلمة مفتاحية</button><button class="pressable" style="width:100%;margin-top:12px;border-radius:16px;padding:18px;background:linear-gradient(135deg,var(--accent),var(--gold));color:#fff;font-size:20px;font-weight:900;box-shadow:var(--shadow)" onclick="showExams()">📝 الامتحانات — أنواع وأنظمة مختلفة وأسئلة جديدة كل مرة 🎯</button>${encourageCard()}
 <div class="grid">${DATA.map((x,i)=>{let done=x.units.filter((u,j)=>s.done[x.id+j]).length,qs=allQ(x),ans=qs.filter((_,j)=>s.ans[x.id+'q'+j]!==undefined),right=ans.filter((o,j)=>s.ans[x.id+'q'+qs.indexOf(o)]).length;
 let doneQ=Object.keys(s.ans).filter(k=>k.startsWith(x.id+'q')).length,rightQ=Object.keys(s.ans).filter(k=>k.startsWith(x.id+'q')&&s.ans[k]).length,pct=qs.length?Math.round(doneQ/qs.length*100):0;
 let code=CODEQ.filter(c=>c.subject===x.id).length;
@@ -377,7 +377,7 @@ let dates=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');delete dates
 localStorage.removeItem('onyx_'+u);
 let codes=JSON.parse(localStorage.getItem('onyx_reset_codes')||'{}');delete codes[u];localStorage.setItem('onyx_reset_codes',JSON.stringify(codes));
 confirmReset=-1;adminCode='';adminPanel()}
-const TABS=[['lectures','🎙️ المحاضرات'],['summaries','📝 تلخيصات'],['map','🗺️ خريطة ومسار'],['tables','🖼️ جداول واسكيمات'],['training','🏋️ تدريبات'],['bank','🏦 بنك الأسئلة'],['code','💻 أسئلة أكواد'],['triggers','👀 لو شفت افتكر'],['book','📖 الكتاب مبسط']];
+const TABS=[['lectures','🎙️ المحاضرات'],['summaries','📝 تلخيصات'],['map','🗺️ خريطة ومسار'],['tables','🖼️ جداول واسكيمات'],['training','🏋️ تدريبات'],['bank','🏦 بنك الأسئلة'],['exams','📝 امتحانات'],['code','💻 أسئلة أكواد'],['triggers','👀 لو شفت افتكر'],['book','📖 الكتاب مبسط']];
 function list(a){return Array.isArray(a)?`<ul>${a.map(v=>`<li>${esc(typeof v==='object'?JSON.stringify(v):v)}</li>`).join('')}</ul>`:a?`<p class="rel">${esc(a)}</p>`:''}
 function codeBlock(code,label){return `<div dir="ltr" style="background:#0d1526;border-radius:12px;overflow:hidden"><div style="display:flex;gap:6px;align-items:center;padding:8px 12px"><i style="height:10px;width:10px;border-radius:50%;background:#f87171"></i><i style="height:10px;width:10px;border-radius:50%;background:#fbbf24"></i><i style="height:10px;width:10px;border-radius:50%;background:#34d399"></i><span style="color:#8b98b8;font-size:12px;margin-left:6px">${esc(label||'code')}</span></div><pre style="margin:0;border-radius:0">${esc(fmtCode(code))}</pre></div>`}
 const qDir=t=>{let m=String(t??'').match(/[A-Za-z\u0600-\u06FF]/);return m&&/[A-Za-z]/.test(m[0])?'ltr':'rtl'};
@@ -594,6 +594,7 @@ ${id==='programming'?`<button class="pill pressable" style="${codeSheet?'backgro
 ${pager(id,'code',codePage,cs.length,x.hue)}
 <div id="qlist" class="list">${cs.slice(codePage*PAGE,(codePage+1)*PAGE).map(c=>codeCard(x,c)).join('')}</div>
 ${pager(id,'code',codePage,cs.length,x.hue)}`}
+else if(curTab==='exams'){body=examTab(x)}
 else if(curTab==='triggers'){let t=allTrig(x),filtered=trigFilter==='all'?t:t.filter(v=>v.unit===trigFilter);
 body=`<div class="row" style="flex-wrap:wrap"><p class="dim" style="font-weight:700">👀 لو شفت… افتكر 💡 (${t.length} صف)</p>
 <button class="pill pressable" style="background:${x.hue};color:#fff" onclick="hideTrig=!hideTrig;subject('${id}')">${hideTrig?'اظهر الكل 👁️':'اختبر نفسك: اخفي الإجابات 🙈'}</button></div>
@@ -646,5 +647,231 @@ ${c.choices?shuf(c.choices,c.subject+c.unit+c.q+(c.code||'')).map(o=>optBtn(o,`p
 <button class="pill pressable" style="margin-top:12px" onclick="this.nextElementSibling.style.display='block'">شوف الإجابة النموذجية</button>
 <div class="modelbox" style="display:none;margin-top:12px"><div dir="ltr" style="background:#101828;border-radius:12px;padding:12px"><div style="color:#8b98b8;font-size:12px">▶ OUTPUT / ANSWER</div><pre style="background:transparent;color:#fde68a;font-weight:700;margin:0;padding:6px 0">${esc(c.answer)}</pre></div>
 <p class="dim">${qRich(c.explain)}</p></div><div class="ex" style="display:none;margin-top:12px;padding:12px;border-radius:12px"></div></article>`}
+/* ===== 📝 الامتحانات ===== */
+let EX=null,exTimerInt=null,exCfg={preset:'mixed',count:20,timed:'none',hints:true,instant:false,diff:'mixed',mix:'mixed',neg:false,unit:'all'};
+const EX_PRESETS=[
+ ['lastyear','🎓 زي امتحان السنة اللي فاتت','60 درجة: صح/غلط + اختياري + أسئلة كود/مفتوحة، زي ورقة الامتحان بالظبط'],
+ ['mixed','🌈 امتحان شامل','خليط من البنك والتدريبات والأكواد من المادة كلها'],
+ ['quick','⚡ امتحان سريع','10 أسئلة على السريع قبل المحاضرة'],
+ ['marathon','🏃 ماراثون','50 سؤال — امتحان طويل للي عايز يتحدى نفسه'],
+ ['tf','✅ صح ولا غلط','أسئلة صح/غلط بس، زي سؤال الامتحان الأول'],
+ ['mcq','🔘 اختياري بس','اختيار من متعدد بس'],
+ ['code','💻 أكواد بس','ناتج كود وتعديل وكتابة وتصليح (برمجة وCS)'],
+ ['open','✍️ أسئلة مفتوحة','اكتب الإجابة بنفسك واتقارن بالنموذجية'],
+ ['lecture','🎙️ محاضرة واحدة','ركّز على محاضرة/وحدة واحدة تختارها'],
+ ['mistakes','🩹 غلطاتي','الأسئلة اللي غلطت فيها قبل كده بس']];
+function exShuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function exIsTF(q){return q.type==='true-false'||(q.opts.length===2&&q.opts.every(o=>/^(صح|غلط|true|false)$/i.test(String(o).trim())))}
+function exDiff(q){let t=q.type||'';if(exIsTF(q)||['definition'].includes(t))return'easy';if(q.src==='code'||['scenario','spot-error','compare','numeric','compute','numeric-application','application-calc','reverse'].includes(t))return'hard';return'medium'}
+function exPool(x){
+ let pool=[],seen=new Set();
+ const add=(q,unit,ui,src,code,codeType)=>{let text=q.q||q.question||'';if(!text)return;let{opts,ans,ex}=qNorm(q);if(!ans)return;
+  let key=(text+'|'+(code||'')).toLowerCase().replace(/\s+/g,' ').slice(0,220);if(seen.has(key))return;seen.add(key);
+  pool.push({q:text,opts:opts.map(String),ans:String(ans),ex:ex||'',type:q.type||'',unit:unit||'',ui:ui,src,code:code||'',codeType:codeType||''})};
+ allQ(x).forEach(o=>add(o.q,o.unit,o.ui,'bank'));
+ trainQ(x).forEach(o=>add(o.q,o.unit,o.ui,'training'));
+ CODEQ.filter(c=>c.subject===x.id).forEach(c=>add({q:c.q,choices:c.choices||[],answer:c.answer,explain_ar:c.explain,type:'code'},c.unit,-1,'code',c.code,c.type));
+ let trigs=allTrig(x).filter(t=>trigSee(t)&&trigRem(t));
+ trigs.forEach((t,i)=>{let see=trigSee(t),rem=trigRem(t);
+  add({q:'صح ولا غلط: «'+see+'» — تفتكر: '+rem,choices:['صح','غلط'],answer:'صح',explain_ar:rem,type:'true-false'},t.unit||'لو شفت افتكر',-1,'trigger');
+  let other=trigs[(i+7)%trigs.length];if(other&&trigRem(other)!==rem)
+   add({q:'صح ولا غلط: «'+see+'» — تفتكر: '+trigRem(other),choices:['صح','غلط'],answer:'غلط',explain_ar:'الصح: '+rem,type:'true-false'},t.unit||'لو شفت افتكر',-1,'trigger')});
+ return pool}
+function exSample(pool,n,avoid){let fresh=pool.filter(q=>!avoid.has(q.q)),old=pool.filter(q=>avoid.has(q.q));
+ return [...exShuffle(fresh),...exShuffle(old)].slice(0,n)}
+function exBuild(x,cfg){
+ let pool=exPool(x),s=store(),avoid=new Set((s.lastExamQ||{})[x.id]||[]);
+ if(cfg.unit!=='all'&&cfg.preset==='lecture')pool=pool.filter(q=>q.ui==cfg.unit);
+ if(cfg.preset==='mistakes'){let wrong=new Set((s.examWrong||{})[x.id]||[]);let qs=allQ(x);
+  qs.forEach((o,j)=>{if(s.ans[x.id+'q'+j]===false)wrong.add(o.q.q||o.q.question)});
+  pool=pool.filter(q=>wrong.has(q.q))}
+ let tf=pool.filter(exIsTF),mcq=pool.filter(q=>q.opts.length>2&&q.src!=='code'),
+     code=pool.filter(q=>q.src==='code'),open=pool.filter(q=>!q.opts.length);
+ let picked=[];
+ if(cfg.preset==='lastyear'){
+  picked=[...exSample(tf,15,avoid),...exSample(mcq,10,avoid)];
+  let rest=exSample([...code,...open].filter(q=>!picked.includes(q)),22,avoid);
+  picked=[...picked,...rest];
+  if(picked.length<47)picked=[...picked,...exSample(pool.filter(q=>!picked.includes(q)),47-picked.length,avoid)];
+  let w=picked.map((q,i)=>i<15?1:i<25?1.5:0),rem=60-w.reduce((a,b)=>a+b,0),n=Math.max(1,picked.length-25);
+  picked.forEach((q,i)=>q.marks=+(i<25?w[i]:rem/n).toFixed(2));
+  let diff=+(60-picked.reduce((a,q)=>a+q.marks,0)).toFixed(2);if(picked.length)picked[picked.length-1].marks=+(picked[picked.length-1].marks+diff).toFixed(2);
+ }else{
+  let src=pool;
+  if(cfg.preset==='tf')src=tf;else if(cfg.preset==='mcq')src=mcq;else if(cfg.preset==='code')src=code;
+  else if(cfg.preset==='open')src=open;
+  else if(cfg.mix==='mcq')src=[...tf,...mcq];else if(cfg.mix==='code')src=code.length?[...code,...mcq]:mcq;
+  else if(cfg.mix==='open')src=[...open,...mcq];
+  if(cfg.diff!=='mixed'){let f=src.filter(q=>exDiff(q)===cfg.diff);if(f.length>=Math.min(cfg.count,5))src=f}
+  picked=exSample(src,cfg.count,avoid);
+  if(picked.length<cfg.count)picked=[...picked,...exSample(pool.filter(q=>!picked.includes(q)),cfg.count-picked.length,avoid)];
+  picked.forEach(q=>q.marks=1);
+ }
+ picked.forEach(q=>{if(q.opts.length)q.opts=exShuffle(q.opts)});
+ return picked}
+function examTab(x){
+ let s=store(),hist=(s.exams||[]).filter(e=>e.subject===x.id),draft=s.examDraft&&s.examDraft.subject===x.id?s.examDraft:null;
+ let pool=exPool(x),codeN=pool.filter(q=>q.src==='code').length;
+ return `<div style="border-radius:18px;padding:20px;text-align:center;background:linear-gradient(135deg,${x.soft},var(--surface))">
+ <b style="font-size:28px;font-weight:900;color:${x.hue}">📝 امتحانات ${x.ar}</b>
+ <p class="dim" style="font-weight:700">أسئلة جديدة كل مرة من ${pool.length} سؤال (بنك + تدريبات + لو شفت افتكر${codeN?' + أكواد':''}) — اختار النوع والخيارات وابدأ 🎯</p></div>
+ ${draft?`<div class="glass" style="padding:16px;margin-top:14px;border:2px dashed var(--gold)"><b>⏸️ عندك امتحان شغال ما خلصش</b>
+  <p class="dim" style="margin:6px 0">وصلت سؤال ${(draft.idx||0)+1} من ${draft.qs.length}</p>
+  <button class="pill pressable" style="background:${x.hue};color:#fff;font-weight:900" onclick="exResume()">▶️ كمّل الامتحان</button>
+  <button class="pill pressable" onclick="exDiscardDraft('${x.id}')">🗑️ امسحه وابدأ جديد</button></div>`:''}
+ <div class="modes" style="margin-top:16px">${EX_PRESETS.filter(([k])=>k!=='code'||codeN).map(([k,n,h])=>`
+  <button class="mode pressable ${exCfg.preset===k?'on':''}" style="${exCfg.preset===k?'background:'+x.hue:''}" onclick="exSetPreset('${k}','${x.id}')">
+  <b>${n}</b><div style="font-size:12px;color:${exCfg.preset===k?'#ffffffcc':'var(--dim)'}">${h}</div></button>`).join('')}</div>
+ <div class="glass" style="padding:18px;margin-top:16px">
+  <h3 style="margin-top:0;font-weight:900">⚙️ خيارات الامتحان — ظبطها على مزاجك قبل ما تبدأ</h3>
+  <div style="display:grid;gap:14px">
+  ${exCfg.preset==='lecture'?`<label>🎙️ المحاضرة<select id="exUnit" style="width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-weight:700">${x.units.map((u,i)=>`<option value="${i}" ${exCfg.unit==i?'selected':''}>${esc(title(u))}</option>`).join('')}</select></label>`:''}
+  <div><b>🔢 عدد الأسئلة</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${[10,20,30,47,60].map(n=>`<button class="pill pressable ${exCfg.count===n?'on':''}" style="${exCfg.count===n?'background:'+x.hue:''}" onclick="exCfg.count=${n};subject('${x.id}')">${n}</button>`).join('')}</div></div>
+  <div><b>⏱️ الوقت</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${[['none','من غير وقت 🕊️'],['60','دقيقة للسؤال'],['30','30 ثانية للسؤال 🔥'],['120','دقيقتين للسؤال']].map(([k,n])=>`<button class="pill pressable ${exCfg.timed===k?'on':''}" style="${exCfg.timed===k?'background:'+x.hue:''}" onclick="exCfg.timed='${k}';subject('${x.id}')">${n}</button>`).join('')}</div></div>
+  <div><b>🎚️ الصعوبة</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${[['mixed','مخلوطة 🌈'],['easy','سهل 🌱'],['medium','متوسط 💪'],['hard','صعب 🔥']].map(([k,n])=>`<button class="pill pressable ${exCfg.diff===k?'on':''}" style="${exCfg.diff===k?'background:'+x.hue:''}" onclick="exCfg.diff='${k}';subject('${x.id}')">${n}</button>`).join('')}</div></div>
+  <div><b>🧩 نوع الأسئلة</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${[['mixed','كله مخلوط'],['mcq','اختياري وصح/غلط'],['code','أكواد أكتر 💻'],['open','مفتوحة أكتر ✍️']].map(([k,n])=>`<button class="pill pressable ${exCfg.mix===k?'on':''}" style="${exCfg.mix===k?'background:'+x.hue:''}" onclick="exCfg.mix='${k}';subject('${x.id}')">${n}</button>`).join('')}</div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">
+   <button class="pill pressable ${exCfg.hints?'on':''}" style="${exCfg.hints?'background:'+x.hue:''}" onclick="exCfg.hints=!exCfg.hints;subject('${x.id}')">💡 التلميحات: ${exCfg.hints?'شغالة':'مقفولة'}</button>
+   <button class="pill pressable ${exCfg.instant?'on':''}" style="${exCfg.instant?'background:'+x.hue:''}" onclick="exCfg.instant=!exCfg.instant;subject('${x.id}')">⚡ تصحيح فوري: ${exCfg.instant?'شغال':'في الآخر بس'}</button>
+   <button class="pill pressable ${exCfg.neg?'on':''}" style="${exCfg.neg?'background:#dc2626':''}" onclick="exCfg.neg=!exCfg.neg;subject('${x.id}')">➖ خصم على الغلط: ${exCfg.neg?'ربع درجة':'مفيش'}</button>
+  </div>
+  <button class="submit pressable" style="background:${x.hue}" onclick="exStart('${x.id}')">🚀 ابدأ الامتحان — أسئلة جديدة</button>
+  <p class="dim" style="margin:0;font-size:14px">كل محاولة أسئلة مختلفة وترتيب اختيارات مختلف، ومفيش سؤال بيتكرر جوه نفس الامتحان.</p>
+  </div></div>
+ ${hist.length?`<div class="glass" style="padding:18px;margin-top:16px"><h3 style="margin-top:0;font-weight:900">🏆 محاولاتك اللي فاتت في المادة دي</h3>
+  <div class="list">${hist.slice(0,10).map(e=>`<div class="tile" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between"><span><b>${esc(e.label)}</b><br><span class="dim" style="font-size:13px">${new Date(e.at).toLocaleString('ar-EG')}</span></span>
+  <b style="color:${e.pct>=85?'var(--good)':e.pct>=50?'var(--golddeep)':'var(--bad)'}">${e.score}/${e.total} (${e.pct}%)</b></div>`).join('')}</div></div>`:''}`}
+function exSetPreset(k,id){exCfg.preset=k;if(k==='quick')exCfg.count=10;if(k==='marathon')exCfg.count=50;if(k==='lastyear'){exCfg.count=47;exCfg.timed='120'}subject(id)}
+function exDiscardDraft(id){let s=store();delete s.examDraft;save(s);subject(id)}
+function exSaveDraft(){if(!EX)return;let s=store();s.examDraft={...EX};save(s)}
+function exStart(id){let x=DATA.find(v=>v.id===id),cfg={...exCfg};
+ let u=document.getElementById('exUnit');if(u)cfg.unit=u.value;
+ let qs=exBuild(x,cfg);
+ if(!qs.length)return alert(cfg.preset==='mistakes'?'لسه ما عندكش غلطات محفوظة في المادة دي — حل امتحان الأول 🎯':'مفيش أسئلة كفاية للخيارات دي، جرّب خيارات تانية');
+ EX={subject:id,cfg,qs,idx:0,answers:{},flags:{},hintsUsed:0,started:Date.now(),
+     deadline:cfg.timed==='none'?null:Date.now()+qs.length*(+cfg.timed)*1000,label:(EX_PRESETS.find(p=>p[0]===cfg.preset)||[])[1]||'امتحان'};
+ exSaveDraft();exRender()}
+function exResume(){let s=store();if(!s.examDraft)return;EX=s.examDraft;exRender()}
+function exHint(q){let bits=[];if(q.unit)bits.push('من: '+q.unit);
+ if(q.ex)bits.push(q.ex.split(/[.!؟\n]/)[0].slice(0,90)+'…');
+ return bits.join(' • ')||'ركّز في كلمات السؤال الأساسية'}
+function exRender(){if(!EX)return;let x=DATA.find(v=>v.id===EX.subject),q=EX.qs[EX.idx],n=EX.qs.length;
+ adminOpen=false;paintChrome();
+ let answered=Object.keys(EX.answers).length;
+ app.innerHTML=`<section class="anim-rise" style="padding-top:20px">
+ <div class="row" style="flex-wrap:wrap"><button class="pressable" style="font-weight:800;color:${x.hue}" onclick="exExit()">→ خروج (هيتحفظ مكانك)</button>
+ <span class="pill" id="exTimer" style="font-weight:900">${EX.deadline?'⏱️ …':'🕊️ من غير وقت'}</span></div>
+ <h1 style="font-size:24px;font-weight:900;margin:12px 0 4px">${esc(EX.label)} — ${x.ar}</h1>
+ <p class="dim" style="font-weight:700;margin:0">سؤال ${EX.idx+1} من ${n} • جاوبت ${answered} • الدرجة الكلية ${EX.qs.reduce((a,v)=>a+(v.marks||1),0).toFixed(EX.cfg.preset==='lastyear'?0:0)}${EX.cfg.hints?' • 💡 تلميحات استخدمتها: '+EX.hintsUsed:''}</p>
+ <div class="progress" style="margin-top:10px"><i style="width:${answered/n*100}%;background:linear-gradient(90deg,${x.hue},var(--gold))"></i></div>
+ <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:14px">${EX.qs.map((v,i)=>`<button class="pill pressable" style="padding:4px 10px;${i===EX.idx?'background:'+x.hue+';color:#fff;font-weight:900':EX.answers[i]!==undefined?'background:var(--goodbg);color:var(--good)':''}" onclick="exGo(${i})">${EX.flags[i]?'🚩':''}${i+1}</button>`).join('')}</div>
+ <article class="glass anim-rise" style="padding:20px;margin-top:16px">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
+   <span class="badge" style="background:${x.soft};color:${x.hue}">${esc(q.unit||x.ar)}</span>
+   <span class="badge" style="background:var(--surface2)">${q.src==='code'?'💻 كود':exIsTF(q)?'✅ صح ولا غلط':q.opts.length?'🔘 اختيار من متعدد':'✍️ سؤال مفتوح'}</span>
+   <span class="badge" style="background:var(--surface2)">${{easy:'🌱 سهل',medium:'💪 متوسط',hard:'🔥 صعب'}[exDiff(q)]}</span>
+   <span class="badge" style="background:#fef3c7;color:#92400e">${q.marks||1} درجة</span></div>
+  <div style="margin-top:12px;font-size:19px;font-weight:800" class="rel">${qRender(q.q,EX.idx+1)}</div>
+  ${q.code&&q.codeType==='output'?codeBlock(q.code,x.id==='cs'?'C++':'C#'):''}
+  ${q.opts.length?q.opts.map((op,i)=>{let picked=EX.answers[EX.idx]===op,show=EX.cfg.instant&&EX.answers[EX.idx]!==undefined;
+    return optBtn(op,`exPick(${i})`,show&&op.trim()===q.ans.trim()?' right':show&&picked?' wrong':'','',picked?' <span dir="rtl">👈 إجابتك</span>':'')}).join('')
+   :`${q.code&&q.codeType!=='output'?`<textarea class="codeedit" id="exOpen" rows="7" dir="ltr" spellcheck="false" placeholder="// اكتب الكود هنا..." onkeydown="codeTab(event,this)">${esc(EX.answers[EX.idx]!==undefined?EX.answers[EX.idx]:(q.codeType==='write'?'':q.code||''))}</textarea>`
+     :`<textarea id="exOpen" rows="4" placeholder="اكتب إجابتك هنا...">${esc(EX.answers[EX.idx]||'')}</textarea>`}
+     <button class="pill pressable" style="margin-top:10px;background:${x.hue};color:#fff;font-weight:900" onclick="exSaveOpen()">💾 احفظ إجابتي</button>`}
+  ${EX.cfg.instant&&EX.answers[EX.idx]!==undefined?`<div style="margin-top:14px;padding:14px;border-radius:12px;background:${exCorrect(q,EX.answers[EX.idx])?'var(--goodbg)':'var(--badbg)'};color:${exCorrect(q,EX.answers[EX.idx])?'var(--good)':'var(--bad)'};font-weight:900">
+    ${exCorrect(q,EX.answers[EX.idx])?'✅ صح! '+pickEnc(ENC_OK):'❌ لسه مش صح — الصح: '+esc(q.ans)}
+    ${q.ex?`<div style="font-weight:700;margin-top:6px">💡 ${qRich(q.ex)}</div>`:''}</div>`:''}
+  <div id="exHintBox"></div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px">
+   ${EX.cfg.hints?`<button class="pill pressable" onclick="exShowHint()">💡 تلميح</button>`:''}
+   <button class="pill pressable" onclick="EX.flags[${EX.idx}]=!EX.flags[${EX.idx}];exSaveDraft();exRender()">${EX.flags[EX.idx]?'🚩 متعلّم للمراجعة':'🏳️ علّم للمراجعة'}</button>
+  </div></article>
+ <div class="row" style="margin-top:16px;flex-wrap:wrap">
+  <button class="pill pressable" ${EX.idx===0?'disabled style="opacity:.45"':''} onclick="exGo(${EX.idx-1})">→ اللي قبله</button>
+  ${EX.idx<n-1?`<button class="pill pressable" style="background:${x.hue};color:#fff;font-weight:900" onclick="exGo(${EX.idx+1})">اللي بعده ←</button>`
+   :`<button class="pill pressable" style="background:var(--good);color:#fff;font-weight:900" onclick="exSubmit()">🏁 سلّم الامتحان</button>`}
+ </div>
+ <button class="submit pressable" style="margin-top:14px" onclick="exSubmit()">🏁 تسليم الامتحان (${answered}/${n} متجاوب)</button>
+ </section>`;scrollTo(0,0);exTick()}
+function exGo(i){exCaptureOpen();EX.idx=Math.max(0,Math.min(EX.qs.length-1,i));exSaveDraft();exRender()}
+function exCaptureOpen(){let t=document.getElementById('exOpen');if(t&&EX&&t.value.trim())EX.answers[EX.idx]=t.value}
+function exSaveOpen(){exCaptureOpen();exSaveDraft();exRender()}
+function exPick(i){EX.answers[EX.idx]=EX.qs[EX.idx].opts[i];exSaveDraft();exRender()}
+function exShowHint(){EX.hintsUsed++;exSaveDraft();let b=document.getElementById('exHintBox');
+ if(b)b.innerHTML=`<div class="anim-pop" style="margin-top:14px;padding:14px;border-radius:12px;background:#fef3c7;color:#92400e;font-weight:800">💡 ${esc(exHint(EX.qs[EX.idx]))}</div>`}
+function exTick(){clearInterval(exTimerInt);if(!EX||!EX.deadline)return;
+ const upd=()=>{let el=document.getElementById('exTimer');if(!el){clearInterval(exTimerInt);return}
+  let left=Math.max(0,EX.deadline-Date.now()),m=Math.floor(left/60000),sec=Math.floor(left%60000/1000);
+  el.textContent='⏱️ '+m+':'+String(sec).padStart(2,'0');
+  el.style.color=left<60000?'var(--bad)':'';
+  if(left<=0){clearInterval(exTimerInt);alert('⏰ الوقت خلص! هيتم تسليم الامتحان دلوقتي');exSubmit(true)}};
+ upd();exTimerInt=setInterval(upd,1000)}
+function exExit(){exCaptureOpen();exSaveDraft();clearInterval(exTimerInt);let id=EX.subject;EX=null;curTab='exams';subject(id)}
+function exCorrect(q,a){if(a===undefined||a===null||String(a).trim()==='')return false;
+ if(q.opts.length)return String(a).trim()===q.ans.trim();
+ let u=normCode(a),m=normCode(q.ans);if(u&&m&&(u.includes(m)||m.includes(u)&&u.length>m.length*.6))return true;
+ let toks=String(q.ans).toLowerCase().match(/[a-z_][a-z0-9_]*|\d+|[\u0600-\u06FF]{3,}/g)||[];
+ if(!toks.length)return false;let hit=toks.filter(t=>String(a).toLowerCase().includes(t)).length;
+ return hit/toks.length>=0.6}
+function exSubmit(auto){if(!EX)return;exCaptureOpen();
+ let n=EX.qs.length,answered=Object.keys(EX.answers).length;
+ if(!auto&&answered<n&&!confirm('لسه فيه '+(n-answered)+' سؤال من غير إجابة. تسلّم برضه؟'))return;
+ clearInterval(exTimerInt);
+ let total=0,score=0,right=0,byType={};
+ EX.qs.forEach((q,i)=>{let w=q.marks||1;total+=w;let ok=exCorrect(q,EX.answers[i]);
+  if(ok){score+=w;right++}else if(EX.cfg.neg&&EX.answers[i]!==undefined)score-=w*0.25;
+  let k=q.src==='code'?'💻 أكواد':exIsTF(q)?'✅ صح/غلط':q.opts.length?'🔘 اختياري':'✍️ مفتوح';
+  byType[k]=byType[k]||{r:0,n:0};byType[k].n++;if(ok)byType[k].r++});
+ score=Math.max(0,+score.toFixed(2));total=+total.toFixed(2);
+ let pct=total?Math.round(score/total*100):0,secs=Math.round((Date.now()-EX.started)/1000);
+ let s=store();s.exams=s.exams||[];s.examWrong=s.examWrong||{};s.lastExamQ=s.lastExamQ||{};
+ s.exams.unshift({subject:EX.subject,label:EX.label,score,total,pct,secs,at:Date.now(),hints:EX.hintsUsed});
+ s.exams=s.exams.slice(0,60);
+ s.lastExamQ[EX.subject]=EX.qs.map(q=>q.q);
+ let wrongQs=EX.qs.filter((q,i)=>!exCorrect(q,EX.answers[i])).map(q=>q.q);
+ s.examWrong[EX.subject]=[...new Set([...(s.examWrong[EX.subject]||[]),...wrongQs])].slice(-200);
+ delete s.examDraft;save(s);
+ let done=EX;EX=null;exResult(done,{score,total,pct,right,secs,byType})}
+function exResult(ex,r){let x=DATA.find(v=>v.id===ex.subject);
+ let grade=r.pct>=90?'🏆 ممتاز! انت جاهز للامتحان':r.pct>=75?'🌟 جيد جدًا، كمّل كده':r.pct>=50?'💪 عدّيت، راجع الغلطات وهتطلع لفوق':'📚 لسه محتاج مراجعة — الغلطات تحت هي خريطتك';
+ app.innerHTML=`<section class="anim-rise" style="padding-top:20px">
+ <button class="pressable" style="font-weight:800;color:${x.hue}" onclick="curTab='exams';subject('${x.id}')">→ رجوع للامتحانات</button>
+ <div class="glass" style="padding:24px;margin-top:14px;text-align:center">
+  <div style="font-size:52px">${r.pct>=75?'🎉':'💪'}</div>
+  <h1 style="margin:6px 0;font-size:30px;font-weight:900">${esc(ex.label)} — ${x.ar}</h1>
+  <div style="font-size:44px;font-weight:900;color:${r.pct>=50?'var(--good)':'var(--bad)'}">${r.score} / ${r.total}</div>
+  <p style="font-weight:900;font-size:20px;margin:4px 0">${r.pct}% • صح ${r.right} من ${ex.qs.length} • ما يعادل ${(r.pct*0.6).toFixed(1)} من 60</p>
+  <p class="dim" style="font-weight:700">${grade}<br>⏱️ الوقت: ${Math.floor(r.secs/60)} دقيقة و${r.secs%60} ثانية${ex.hintsUsed?' • 💡 تلميحات: '+ex.hintsUsed:''} • نتيجتك اتحفظت في تقدمك ✅</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px">
+   ${Object.entries(r.byType).map(([k,v])=>`<span class="pill">${k}: ${v.r}/${v.n}</span>`).join('')}</div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px">
+   <button class="pill pressable" style="background:${x.hue};color:#fff;font-weight:900" onclick="exCfg={...exCfg,...${JSON.stringify(ex.cfg)}};exStart('${x.id}')">🔄 امتحان تاني بأسئلة مختلفة</button>
+   <button class="pill pressable" onclick="exCfg.preset='mistakes';exCfg.count=20;exStart('${x.id}')">🩹 امتحان غلطاتي</button>
+  </div></div>
+ <h2 style="font-weight:900;margin-top:24px">🔍 مراجعة الإجابات</h2>
+ <div class="list">${ex.qs.map((q,i)=>{let a=ex.answers[i],ok=exCorrect(q,a);return `<article class="glass" style="padding:18px;border-inline-start:6px solid ${ok?'var(--good)':'var(--bad)'}">
+  <div style="font-weight:800" class="rel">${qRender(q.q,i+1)}</div>
+  ${q.code?codeBlock(q.code,x.id==='cs'?'C++':'C#'):''}
+  <p style="margin:10px 0 4px;font-weight:800;color:${ok?'var(--good)':'var(--bad)'}">${ok?'✅ صح':'❌ غلط'} — إجابتك: ${a!==undefined?esc(String(a).slice(0,300)):'(من غير إجابة)'}</p>
+  ${!ok?`<p style="margin:4px 0;font-weight:800;color:var(--good)">✔️ الصح: ${esc(q.ans)}</p>`:''}
+  ${q.ex?`<p class="dim" style="margin:6px 0">💡 ${qRich(q.ex)}</p>`:''}
+  <span class="badge" style="background:${x.soft};color:${x.hue}">${esc(q.unit||'')}</span></article>`}).join('')}</div>
+ </section>`;scrollTo(0,0)}
+function showExams(){adminOpen=false;navEnter('exams');paintChrome();let s=store(),hist=s.exams||[];
+ app.innerHTML=`<section class="anim-rise" style="padding-top:20px">
+ <button class="pressable" style="font-weight:800;color:var(--accent)" onclick="goBack()">→ رجوع</button>
+ <h1 style="font-size:30px;font-weight:900;margin:10px 0 4px">📝 الامتحانات</h1>
+ <p class="dim" style="font-weight:700">امتحانات بأنواع وأنظمة مختلفة لكل مادة: بوقت أو من غير، بتلميحات أو من غير، وأسئلة جديدة كل محاولة 🎯</p>
+ ${encourageCard()}
+ <div class="grid">${DATA.map((x,i)=>{let h=hist.filter(e=>e.subject===x.id),best=h.length?Math.max(...h.map(e=>e.pct)):null;
+  return `<div class="tiltwrap"><button class="glass subj shine pressable anim-rise" style="animation-delay:${i*.06}s" onclick="curTab='exams';subject('${x.id}')" onmousemove="tilt(event,this)" onmouseleave="this.style.transform=''">
+  <div class="row tiltpop"><span class="icontile" style="background:${x.soft}">${x.icon}</span><span class="badge" style="background:${x.soft};color:${x.hue}">📝 امتحانات</span></div>
+  <div class="tiltpop" style="margin-top:12px;font-size:20px;font-weight:900">${x.ar}</div>
+  <div class="dim" style="margin-top:6px;font-size:14px">${h.length?'عملت '+h.length+' امتحان • أعلى نتيجة '+best+'%':'لسه ما امتحنتش المادة دي'}<br>${x.exam}</div>
+  </button></div>`}).join('')}</div>
+ ${hist.length?`<div class="glass" style="padding:18px;margin-top:20px"><h3 style="margin-top:0;font-weight:900">🏆 آخر امتحاناتك</h3>
+  <div class="list">${hist.slice(0,8).map(e=>{let x=DATA.find(v=>v.id===e.subject)||{};return `<div class="tile" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between"><span><b>${x.icon||''} ${esc(x.ar||e.subject)}</b> — ${esc(e.label)}<br><span class="dim" style="font-size:13px">${new Date(e.at).toLocaleString('ar-EG')}</span></span><b>${e.score}/${e.total} (${e.pct}%)</b></div>`}).join('')}</div></div>`:''}
+ </section>`;scrollTo(0,0);startEnc()}
+
 render();
 </script></body></html>
