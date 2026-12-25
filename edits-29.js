@@ -576,6 +576,7 @@ function dedupeRoomRows(rows){
   cur.member_count=cur.members.length||Math.max(cur.member_count||0,r.member_count||0);
   cur.average=cur.member_count?Math.round(cur.total/cur.member_count*10)/10:0;
   if(!cur.creator&&r.creator)cur.creator=r.creator;
+  if(!cur.avatar&&r.avatar)cur.avatar=r.avatar;
   if(cur.name===cur.code&&r.name!==r.code){cur.name=r.name;cur.code=r.code}
   else if(r.name===cur.code){/* keep real name/code pair */}
  }
@@ -588,10 +589,10 @@ async function roomLeaderboardRows(){
  names.forEach(name=>{if(!name)return;let d={};try{d=JSON.parse(localStorage.getItem('onyx_'+name)||'{}')}catch(e){}
   pts[name]=totalPoints(d);
   ((d.big&&d.big.rooms)||[]).forEach(r=>{if(!r||!r.code)return;
-   let cur=rooms.get(r.code)||{code:r.code,name:r.name,creator:r.creator||null,members:new Set()};
+   let cur=rooms.get(r.code)||{code:r.code,name:r.name,creator:r.creator||null,avatar:r.avatar||null,members:new Set()};
    (r.members||[]).forEach(m=>{if(!isTestName(m))cur.members.add(m)});rooms.set(r.code,cur)})});
  return dedupeRoomRows([...rooms.values()].map(r=>{let members=[...r.members],total=members.reduce((a,m)=>a+(pts[m]||0),0);
-  return{code:r.code,name:r.name,creator:r.creator||null,members,member_count:members.length,total,
+  return{code:r.code,name:r.name,creator:r.creator||null,avatar:r.avatar||null,members,member_count:members.length,total,
    average:members.length?Math.round(total/members.length*10)/10:0}}))}
 window.refreshLeaderboard=function(){let b=$q('#lbRefresh');
  if(b){b.disabled=true;b.textContent='⏳ بيحدّث…'}renderLeaderboard()};
@@ -671,7 +672,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closePublicProfile()
 function paintRoomLbRows(){let el=$q('#roomLbRows');if(!el)return;let rows=roomLbCache,off=roomLbPage*LB_PAGE;
  el.innerHTML=rows.length?rows.slice(off,off+LB_PAGE).map((r,j)=>{let i=off+j;return `<div class="lbrow ${(r.members||[]).includes(user)?'me':''}">
    <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
-   <span>👥 <b>${escH(r.name)}</b><br><span class="dim" style="font-size:13px;font-weight:700">${r.member_count} عضو • مجموع ${r.total} ⭐${(r.members||[]).length?' • '+r.members.map(escH).join('، '):''}</span></span>
+   ${r.avatar&&/^data:image\//.test(r.avatar)?`<img class="avatarImg" src="${escH(r.avatar)}" alt="">`:'<span style="font-size:28px">👥</span>'}
+   <span><b>${escH(r.name)}</b><br><span class="dim" style="font-size:13px;font-weight:700">${r.member_count} عضو • مجموع ${r.total} ⭐${(r.members||[]).length?' • '+r.members.map(escH).join('، '):''}</span></span>
    <span style="margin-inline-start:auto;font-weight:900">متوسط ⭐ ${(+r.average).toFixed(1).replace(/\.0$/,'')}</span></div>`}).join('')
    +lbPagerHtml('room',roomLbPage,rows.length)
    :'<p class="dim">لسه مفيش غرف — اعمل غرفة من «الأصدقاء والغرف» وشارك الكود مع صحابك 👥</p>'}
@@ -1163,6 +1165,110 @@ function visibleRooms(b){let del=b.deletedRooms||{};
   &&!(del[r.code]&&del[r.code]>=(r.joinedAt||0)))}
 function roomLimitMsg(){return 'وصلت لحد الغرف: 3 غرف بس لكل واحد، الإنشاء والدخول مع بعض 👥 مش هتقدر تعمل أو تدخل غرفة جديدة غير لما عدد غرفك يقل عن 3.'}
 function canDeleteRoom(r){return !!r&&(isPrimary()||(!!r.creator&&r.creator===user))}
+/* Edit 75: room settings -- the room CREATOR or the PRIMARY ADMIN only
+   (other admins manage only rooms they created, like delete). Change the
+   room avatar (preset picker or uploaded photo) and remove members.
+   Server enforces the same rule (v75 SQL); pre-SQL the change is local
+   to this device and the note in the panel says so. A removed member is
+   blocked from rejoining (server room_removed list + local tombstone). */
+function canManageRoom(r){return canDeleteRoom(r)}
+function roomAvatarHtml(r,size){let px=size||42;
+ return r&&r.avatar&&/^data:image\//.test(r.avatar)
+  ?`<img src="${escH(r.avatar)}" alt="" style="width:${px}px;height:${px}px;border-radius:50%;object-fit:cover;border:3px solid var(--gold);vertical-align:middle">`
+  :`<span style="font-size:${Math.round(px*.72)}px;line-height:1">👥</span>`}
+function findRoomAny(code){let[,b]=B();
+ return (b.rooms||[]).find(x=>x.code===code)
+  ||primaryRoomsCache.find(x=>x.code===code)
+  ||(primaryViewRoom&&primaryViewRoom.code===code?primaryViewRoom:null)}
+function roomAvatarPickerHtml(code,cur){
+ return AVATAR_GROUPS.map((g,gi)=>{
+  let items=Array.from({length:15},(_,i)=>{let src=g.make(i),sel=cur===src;
+   return `<button type="button" class="pressable" aria-label="أفاتار غرفة ${g.label} ${i+1}" onclick="chooseRoomAvatar('${code}','${g.id}',${i})" style="padding:3px;border-radius:50%;border:3px solid ${sel?'var(--gold)':'transparent'};background:${sel?'var(--gold)':'transparent'};cursor:pointer;line-height:0"><img loading="lazy" src="${src}" alt="" style="width:100%;aspect-ratio:1;border-radius:50%;display:block"></button>`}).join('');
+  return `<details ${gi===0?'open':''} style="margin:12px 0;text-align:right"><summary class="pill pressable" style="cursor:pointer;font-weight:900;padding:10px 16px">${g.label} — 15 أفاتار</summary><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0">${items}</div></details>`}).join('')}
+window.closeRoomSettings=function(){let w=$q('#roomSettings');if(w)w.remove();
+ if($q('#roomName'))renderRooms();else if($q('#chatBox')&&chatCode)renderRoomChat()};
+window.roomSettings=function(code){let r=findRoomAny(code);if(!r)return;
+ if(!canManageRoom(r))return alert('إعدادات الغرفة للي عملها أو البرايمري أدمن بس 🔒');
+ closeRoomSettingsSilent();
+ let members=[...new Set(r.members||[])];
+ let w=document.createElement('div');w.id='roomSettings';w.setAttribute('role','dialog');
+ w.setAttribute('aria-label','إعدادات غرفة '+r.name);
+ w.style.cssText='position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,5,20,.6);backdrop-filter:blur(3px)';
+ w.innerHTML=`<section class="glass anim-pop" style="max-width:560px;width:100%;padding:26px;max-height:92vh;overflow:auto;text-align:center;border-radius:24px">
+  <h2 style="margin:6px 0;font-size:24px;font-weight:900">⚙️ إعدادات الغرفة</h2>
+  <div>${roomAvatarHtml(r,110)}</div>
+  <p style="font-weight:900;font-size:19px;margin:8px 0 0">${escH(r.name)}</p>
+  <p class="dim" style="font-weight:700;margin:4px 0">كود: <code dir="ltr">${escH(r.code)}</code>${r.creator?' • اللي عملها: '+escH(r.creator):''} • ${members.length}/${ROOM_MAX} عضو</p>
+  <p class="dim" style="font-size:13px;font-weight:700">الإعدادات دي للي عمل الغرفة أو البرايمري أدمن بس 🔒</p>
+  <h3 style="font-weight:900;margin:18px 0 0">🎭 أفاتار الغرفة</h3>
+  ${roomAvatarPickerHtml(code,r.avatar||'')}
+  <label class="submit pressable" style="display:block;cursor:pointer;margin-top:14px">📷 ارفع صورة للغرفة
+   <input type="file" accept="image/*" style="display:none" onchange="pickRoomAvatar(this,'${code}')"></label>
+  ${r.avatar?`<button type="button" class="pill pressable" style="margin-top:12px;padding:10px 22px;font-weight:900" onclick="setRoomAvatar('${code}',null)">🗑️ شيل أفاتار الغرفة</button>`:''}
+  <h3 style="font-weight:900;margin:22px 0 8px">👥 الأعضاء (${members.length}/${ROOM_MAX})</h3>
+  <div style="display:grid;gap:8px;text-align:right">${members.map(m=>{
+   let isCreator=r.creator&&m===r.creator,isSelf=m===user;
+   let canRemove=!isSelf&&(!isCreator||isPrimary());
+   return `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <b style="flex:1;min-width:120px">${escH(m)}${isCreator?' 👑 اللي عمل الغرفة':''}${isSelf?' (انت)':''}</b>
+    ${canRemove?`<button type="button" class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900;padding:8px 16px" onclick="removeRoomMember('${code}','${escH(m).replace(/'/g,"\\'")}')">🚫 شيله من الغرفة</button>`:''}
+   </div>`}).join('')||'<p class="dim">لسه مفيش أعضاء.</p>'}</div>
+  <p class="dim" style="font-size:13px;font-weight:700">اللي يتشال من الغرفة مش هيقدر يدخلها تاني بالكود.</p>
+  <p class="dim" id="roomSettingsNote" style="font-size:13px;font-weight:800"></p>
+  <button type="button" class="pill pressable" style="margin-top:14px;padding:12px 28px;font-weight:900" onclick="closeRoomSettings()">اقفل ✖️</button>
+ </section>`;
+ w.addEventListener('click',e=>{if(e.target===w)closeRoomSettings()});
+ document.body.appendChild(w)};
+function closeRoomSettingsSilent(){let w=$q('#roomSettings');if(w)w.remove()}
+async function applyRoomAvatar(code,avatar){
+ let[s,b]=B(),local=(b.rooms||[]).find(x=>x.code===code);
+ if(local){local.avatar=avatar;save(s)}
+ [primaryRoomsCache.find(x=>x.code===code),
+  primaryViewRoom&&primaryViewRoom.code===code?primaryViewRoom:null]
+  .forEach(r=>{if(r)r.avatar=avatar});
+ let res=await rpc('onyx_room_set_avatar',{...roomAuth(code),p_avatar:avatar},10000);
+ let status=res.v&&typeof res.v==='object'?res.v.status:res.v;
+ if(!res.err&&status==='forbidden'){alert('إعدادات الغرفة للي عملها أو البرايمري أدمن بس 🔒');return}
+ roomSettings(code);
+ let note=$q('#roomSettingsNote');
+ if(note)note.textContent=(!res.err&&status==='ok')
+  ?'✅ اتحفظ أفاتار الغرفة عند كل الأعضاء.'
+  :'📴 اتحفظ على الجهاز ده بس دلوقتي — هيبقى عند الكل بعد تشغيل ملف SQL الجديد (v75) مرة واحدة.'}
+window.chooseRoomAvatar=function(code,kind,i){applyRoomAvatar(code,avatarPreset(kind,i))};
+window.setRoomAvatar=function(code,avatar){applyRoomAvatar(code,avatar)};
+window.pickRoomAvatar=function(input,code){let f=input.files&&input.files[0];if(!f)return;
+ let img=new Image(),url=URL.createObjectURL(f);
+ img.onload=()=>{let c=document.createElement('canvas');c.width=c.height=256;let x=c.getContext('2d');
+  let m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,256,256);
+  URL.revokeObjectURL(url);applyRoomAvatar(code,c.toDataURL('image/jpeg',.82))};
+ img.onerror=()=>{URL.revokeObjectURL(url);alert('الصورة دي ما اتقرتش، جرّب صورة تانية 📷')};
+ img.src=url};
+window.removeRoomMember=async function(code,name){let r=findRoomAny(code);if(!r)return;
+ if(!canManageRoom(r))return alert('إعدادات الغرفة للي عملها أو البرايمري أدمن بس 🔒');
+ if(name===user)return alert('مش هتقدر تشيل نفسك من الغرفة.');
+ if(r.creator&&name===r.creator&&!isPrimary())
+  return alert('مش هتقدر تشيل اللي عمل الغرفة 👑');
+ if(!confirm('متأكد؟ «'+name+'» هيتشال من غرفة «'+r.name+'» ومش هيقدر يدخلها تاني بالكود.'))return;
+ let res=await rpc('onyx_room_remove_member',{...roomAuth(code),p_member:name},10000);
+ let status=res.v&&typeof res.v==='object'?res.v.status:res.v;
+ if(!res.err&&status==='forbidden')
+  return alert('إعدادات الغرفة للي عملها أو البرايمري أدمن بس 🔒');
+ if(!res.err&&status==='creator')
+  return alert('مش هتقدر تشيل اللي عمل الغرفة 👑');
+ let[s,b]=B(),local=(b.rooms||[]).find(x=>x.code===code);
+ if(local){local.members=(local.members||[]).filter(m=>m!==name);save(s)}
+ [primaryRoomsCache.find(x=>x.code===code),
+  primaryViewRoom&&primaryViewRoom.code===code?primaryViewRoom:null]
+  .forEach(x=>{if(x){x.members=(x.members||[]).filter(m=>m!==name);
+   if(x.member_count!=null)x.member_count=Math.max(0,x.member_count-1)}});
+ paintRoomMembers();roomSettings(code);
+ let note=$q('#roomSettingsNote');
+ if(note)note.textContent=(!res.err&&['ok','notfound'].includes(status))
+  ?'✅ اتشال «'+name+'» من الغرفة ومش هيقدر يدخلها تاني بالكود.'
+  :'📴 اتشال من عندك على الجهاز ده بس دلوقتي — الإزالة المركزية ومنع الرجوع هيشتغلوا بعد تشغيل ملف SQL الجديد (v75) مرة واحدة.'};
+function markRoomRemoved(code){let[s,b]=B();
+ b.deletedRooms=b.deletedRooms||{};b.deletedRooms[code]=Date.now();
+ b.rooms=(b.rooms||[]).filter(x=>x.code!==code);save(s)}
 function markRoomDeleted(code){
  let[s,b]=B();b.deletedRooms=b.deletedRooms||{};b.deletedRooms[code]=Date.now();
  b.rooms=(b.rooms||[]).filter(x=>x.code!==code);save(s)}
@@ -1176,6 +1282,7 @@ function applyRoomRpc(code,v){
  let[s,b]=B(),r=(b.rooms||[]).find(x=>x.code===code);if(!r)return;let ch=false;
  if(v.name&&r.name===code&&v.name!==code){r.name=v.name;ch=true}
  if(v.creator&&r.creator!==v.creator){r.creator=v.creator;ch=true}
+ if('avatar' in v&&r.avatar!==(v.avatar||null)){r.avatar=v.avatar||null;ch=true}
  if(Array.isArray(v.members)&&v.members.length){
   let m=[...new Set([...(r.members||[]),...v.members])];
   if(m.length!==(r.members||[]).length){r.members=m;ch=true}}
@@ -1222,6 +1329,8 @@ async function joinRoomByCode(name,code,direct,isCreate){
   let{res,status}=await roomJoinRpc(name,code);
   if(!res.err&&status==='deleted'){markRoomDeleted(code);
    alert('الغرفة دي اتمسحت من اللي عملها أو الإدارة الرئيسية 🗑️');return renderRooms()}
+  if(!res.err&&status==='removed'){markRoomRemoved(code);
+   alert('انت اتشلت من الغرفة دي من اللي عملها أو البرايمري أدمن 🚫 ومش هتقدر تدخلها تاني.');return renderRooms()}
   if(!res.err&&status==='full')return alert('الغرفة دي لسه كاملة ('+ROOM_MAX+'/'+ROOM_MAX+' أعضاء) 👥');
   if(!res.err&&status==='room_limit')return alert(roomLimitMsg());
   if(!res.err&&status==='ok'){let[s2,b2]=B(),r2=b2.rooms.find(x=>x.code===code);
@@ -1241,6 +1350,9 @@ async function joinRoomByCode(name,code,direct,isCreate){
  applyRoomRpc(code,res.v);
  if(!res.err&&status==='deleted'){markRoomDeleted(code);
   alert('الغرفة دي اتمسحت من اللي عملها أو الإدارة الرئيسية 🗑️');return renderRooms()}
+ if(!res.err&&status==='removed'){markRoomRemoved(code);
+  alert('انت اتشلت من الغرفة دي من اللي عملها أو البرايمري أدمن 🚫 ومش هتقدر تدخلها تاني.');
+  return renderRooms()}
  if(!res.err&&status==='name_taken'){
   let[s2,b2]=B();b2.rooms=(b2.rooms||[]).filter(x=>x.code!==code);save(s2);
   alert('في غرفة بنفس الاسم «'+name+'» أصلًا 👥 أسماء الغرف لازم تبقى فريدة — جرّب اسم مختلف زي «'+name+' 2»');
@@ -1297,11 +1409,12 @@ window.paintPrimaryRooms=async function(){
  el.innerHTML=card('👑 كل الغرف ('+res.v.length+') — برايمري أدمن بس',
   (res.v.map((r,i)=>`<div class="planDay">
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
-     <b style="font-size:18px">👥 ${escH(r.name)}</b>
+     <b style="font-size:18px">${roomAvatarHtml(r,42)} ${escH(r.name)}</b>
      <span class="badge" style="background:var(--goodbg);color:var(--good)">${r.member_count}/${ROOM_MAX} عضو</span></div>
     <p class="dim" style="font-weight:700;margin:8px 0">كود: <code dir="ltr">${escH(r.code)}</code> • اللي عملها: ${escH(r.creator||'—')} • الأعضاء: ${(r.members||[]).map(escH).join('، ')||'—'}${r.last_activity?' • آخر نشاط: '+fmtDate(new Date(r.last_activity).getTime()):''}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
      <button class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900;padding:10px 20px" onclick="primaryOpenRoom(${i})">👁️ افتح الشات للمراقبة</button>
+     <button class="pill pressable" style="font-weight:900;padding:10px 20px" onclick="roomSettings('${r.code}')">⚙️ إعدادات الغرفة</button>
      <button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900;padding:10px 20px" onclick="deleteRoom('${r.code}',true)">🗑️ امسح الغرفة</button>
     </div></div>`).join('')
    ||'<p class="dim" style="font-weight:800">لسه مفيش غرف.</p>')
@@ -1335,10 +1448,14 @@ async function syncRoomMembers(force){
   rows.forEach(o=>{
    let room=b2.rooms.find(x=>x.code===o.code||x.name===o.code||o.name===x.code);
    if(!room)return;
-   let merged=[...new Set([...(room.members||[]),...(o.members||[])].filter(m=>m&&!isTestName(m)))];
-   if(merged.length!==(room.members||[]).length||merged.some(m=>!(room.members||[]).includes(m))){
+   /* Edit 75: central member list is authoritative, so a removed
+      member disappears here too (union would resurrect them). */
+   let merged=[...new Set((o.members||[]).filter(m=>m&&!isTestName(m)))];
+   if(merged.length&&(merged.length!==(room.members||[]).length
+     ||merged.some(m=>!(room.members||[]).includes(m)))){
      room.members=merged;changed=true}
    if(o.creator&&room.creator!==o.creator){room.creator=o.creator;changed=true}
+   if('avatar' in o&&room.avatar!==(o.avatar||null)){room.avatar=o.avatar||null;changed=true}
    if(room.name===room.code&&o.name&&o.name!==o.code){room.name=o.name;changed=true}});
   if(changed)save(s2);
   return changed}catch(e){return false}}
@@ -1373,11 +1490,12 @@ function renderRooms(){
   <div style="display:grid;gap:12px;margin-top:16px">${mine.map(r=>`
    <div class="planDay">
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
-     <b style="font-size:18px">👥 ${escH(r.name)}</b>
+     <b style="font-size:18px">${roomAvatarHtml(r,42)} ${escH(r.name)}</b>
      <span class="badge" style="background:${(r.members||[]).length>=ROOM_MAX?'var(--badbg)':'var(--goodbg)'};color:${(r.members||[]).length>=ROOM_MAX?'var(--bad)':'var(--good)'}">${(r.members||[]).length}/${ROOM_MAX} عضو${(r.members||[]).length>=ROOM_MAX?' — كاملة':''}</span></div>
     <p class="dim" style="font-weight:700;margin:8px 0">كود: <code dir="ltr">${escH(r.code)}</code>${r.creator?' • اللي عملها: '+escH(r.creator):''} • الأعضاء: ${(r.members||[]).map(escH).join('، ')||'—'}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
      <button class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900;padding:10px 20px" onclick="openRoomChat('${r.code}')">💬 افتح شات الغرفة</button>
+     ${canManageRoom(r)?`<button class="pill pressable" style="font-weight:900;padding:10px 20px" onclick="roomSettings('${r.code}')">⚙️ إعدادات الغرفة</button>`:''}
      ${canDeleteRoom(r)?`<button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900;padding:10px 20px" onclick="deleteRoom('${r.code}')">🗑️ امسح الغرفة</button>`:''}
     </div>
    </div>`).join('')||'<p class="dim">لسه مفيش غرف — اعمل أول غرفة وشارك اسمها مع صحابك 👥</p>'}</div>`)+'</section>';
@@ -1528,7 +1646,7 @@ function renderRoomChat(){
  if(!r)return renderRooms();
  let viewOnly=viewing&&!(r.members||[]).includes(user);
  app.innerHTML=head('💬 شات غرفة '+escH(r.name))+
- card('👥 '+escH(r.name)+` — <span id="roomMemberCount">${r.member_count!=null?r.member_count:(r.members||[]).length}/${ROOM_MAX} عضو</span>`,
+ card(roomAvatarHtml(r,42)+' '+escH(r.name)+` — <span id="roomMemberCount">${r.member_count!=null?r.member_count:(r.members||[]).length}/${ROOM_MAX} عضو</span>`,
   `${viewOnly?'<p style="font-weight:900;background:var(--badbg);color:var(--bad);border-radius:12px;padding:10px 14px">👑 مراقبة برايمري أدمن: انت بتتفرج على الشات بس ومش عضو في الغرفة دي، فمش هتقدر تبعت. لو لقيت تجاوز امسح الغرفة من الزرار تحت.</p>':''}
    <p class="dim" id="roomMembersLine" style="font-weight:700;margin:0">الأعضاء: ${(r.members||[]).map(escH).join('، ')}</p>
    ${r.creator?`<p class="dim" style="font-weight:700;margin:4px 0 0">اللي عمل الغرفة: ${escH(r.creator)} • كود: <code dir="ltr">${escH(r.code)}</code></p>`:''}
@@ -1542,6 +1660,7 @@ function renderRoomChat(){
    </div>`}
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
     <button class="pill pressable" onclick="${viewing?'adminPanel()':"bigView('room')"}">→ ${viewing?'لوحة الإدارة':'كل الغرف'}</button>
+    ${canManageRoom(r)?`<button class="pill pressable" style="font-weight:900" onclick="roomSettings('${r.code}')">⚙️ إعدادات الغرفة</button>`:''}
     ${canDeleteRoom(r)?`<button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900" onclick="deleteRoom('${r.code}')">🗑️ امسح الغرفة</button>`:''}
    </div>`)+'</section>';
  scrollTo(0,0);loadRoomChat(true);syncRoomMembers(true).then(()=>paintRoomMembers());
@@ -1552,11 +1671,14 @@ async function loadRoomChat(first){
  let r=await rpc('onyx_room_chat_list',{...roomAuth(chatCode),p_after:first?0:chatLastId},10000);
  if(!r.err&&r.v&&r.v.status==='deleted'){markRoomDeleted(chatCode);
   primaryViewRoom=null;alert('الغرفة دي اتمسحت 🗑️');renderRooms();return}
+ if(!r.err&&r.v&&r.v.status==='removed'){markRoomRemoved(chatCode);
+  primaryViewRoom=null;alert('انت اتشلت من الغرفة دي من اللي عملها أو البرايمري أدمن 🚫');renderRooms();return}
  if(!r.err&&r.v&&Array.isArray(r.v.messages)){
   chatCentral=true;let note=$q('#chatNote');if(note)note.textContent='';
   if(primaryViewRoom&&primaryViewRoom.code===chatCode){
    if(r.v.name)primaryViewRoom.name=r.v.name;
    if(r.v.creator)primaryViewRoom.creator=r.v.creator;
+   if('avatar' in r.v)primaryViewRoom.avatar=r.v.avatar||null;
    if(Array.isArray(r.v.members))primaryViewRoom.members=r.v.members;
    if(r.v.member_count!=null)primaryViewRoom.member_count=r.v.member_count}
   applyRoomRpc(chatCode,r.v);paintRoomMembers();if(Array.isArray(r.v.reads))roomReads=r.v.reads;
@@ -1584,6 +1706,8 @@ window.sendRoomChat=async function(){
  let jstatus=jr.v&&typeof jr.v==='object'?jr.v.status:jr.v;
  if(!jr.err&&jstatus==='deleted'){markRoomDeleted(chatCode);
   alert('الغرفة دي اتمسحت 🗑️');return renderRooms()}
+ if(!jr.err&&jstatus==='removed'){markRoomRemoved(chatCode);
+  alert('انت اتشلت من الغرفة دي من اللي عملها أو البرايمري أدمن 🚫');return renderRooms()}
  if(!jr.err&&jstatus==='room_limit')return alert(roomLimitMsg());
  let r=await rpc('onyx_room_chat_send',{...roomAuth(chatCode),p_msg:encodeQuoteMsg(msg,reply),...(reply&&reply.id?{p_reply_id:reply.id}:{})},10000);
  if(r.err&&reply&&reply.id) /* pre-v61 SQL: resend without quote rather than lose the message */
