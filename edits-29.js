@@ -275,6 +275,50 @@ window.openDrawer=function(){let w=$q('#onyxDrawerWrap');
 window.closeDrawer=function(){let w=$q('#onyxDrawerWrap');if(w)w.classList.remove('open')};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 
+
+/* ---------- Edit 65: 15 diverse preset avatars ----------
+   Drawn as inline SVG (no external images): different skin tones, hair,
+   hijab, glasses, beard, cap and colours. Stored in b.avatar as a
+   data:image/svg+xml URI, so it syncs and displays everywhere a photo
+   does (drawer, profile, leaderboard, certificate, print). */
+const AVATAR_PRESETS=[
+ {bg:['#7c3aed','#312e81'],skin:'#f1c27d',hair:'#1f2937',style:'short',shirt:'#f59e0b'},
+ {bg:['#0ea5e9','#164e63'],skin:'#8d5524',hair:'#111827',style:'curly',shirt:'#22c55e'},
+ {bg:['#ec4899','#831843'],skin:'#ffdbac',hair:'#7c2d12',style:'long',shirt:'#38bdf8'},
+ {bg:['#f59e0b','#92400e'],skin:'#c68642',hair:'#111827',style:'hijab',shirt:'#7c3aed',hijab:'#f8fafc'},
+ {bg:['#22c55e','#14532d'],skin:'#e0ac69',hair:'#374151',style:'short',shirt:'#ef4444',glasses:1},
+ {bg:['#6366f1','#1e1b4b'],skin:'#5c3836',hair:'#000000',style:'bun',shirt:'#facc15'},
+ {bg:['#14b8a6','#134e4a'],skin:'#f1c27d',hair:'#92400e',style:'spiky',shirt:'#ffffff'},
+ {bg:['#e11d48','#4c0519'],skin:'#ffdbac',hair:'#111827',style:'ponytail',shirt:'#a78bfa'},
+ {bg:['#334155','#020617'],skin:'#c68642',hair:'#111827',style:'short',shirt:'#0ea5e9',beard:1},
+ {bg:['#a855f7','#581c87'],skin:'#8d5524',hair:'#1f2937',style:'hijab',shirt:'#f59e0b',hijab:'#312e81'},
+ {bg:['#f97316','#7c2d12'],skin:'#e0ac69',hair:'#78350f',style:'curly',shirt:'#164e63',glasses:1},
+ {bg:['#06b6d4','#155e75'],skin:'#ffdbac',hair:'#f59e0b',style:'long',shirt:'#e11d48'},
+ {bg:['#84cc16','#365314'],skin:'#5c3836',hair:'#111827',style:'cap',shirt:'#f8fafc',cap:'#dc2626'},
+ {bg:['#d946ef','#701a75'],skin:'#f1c27d',hair:'#4a044e',style:'bun',shirt:'#14b8a6'},
+ {bg:['#64748b','#0f172a'],skin:'#c68642',hair:'#9ca3af',style:'bald',shirt:'#7c3aed',beard:1,glasses:1}
+];
+function avatarPreset(i){let a=AVATAR_PRESETS[i];if(!a)return'';
+ let hair='';
+ if(a.style==='short')hair=`<path d="M68 112c-4-48 24-74 60-74s64 26 60 74c-10-30-24-42-60-42s-50 12-60 42z" fill="${a.hair}"/>`;
+ else if(a.style==='curly')hair=[78,102,128,154,178].map(x=>`<circle cx="${x}" cy="${x===128?48:62}" r="26" fill="${a.hair}"/>`).join('')+`<path d="M66 104c0-38 28-58 62-58s62 20 62 58c-16-24-34-32-62-32s-46 8-62 32z" fill="${a.hair}"/>`;
+ else if(a.style==='long')hair=`<path d="M58 218V112c0-48 30-78 70-78s70 30 70 78v106h-34V118c0-30-14-46-36-46s-36 16-36 46v100z" fill="${a.hair}"/>`;
+ else if(a.style==='ponytail')hair=`<path d="M66 116c-4-50 26-80 62-80s66 30 62 80c-12-32-28-44-62-44s-50 12-62 44z" fill="${a.hair}"/><path d="M184 62c34 22 36 78 14 118-16-34-20-78-14-118z" fill="${a.hair}"/>`;
+ else if(a.style==='bun')hair=`<circle cx="128" cy="34" r="26" fill="${a.hair}"/><path d="M66 114c-2-48 26-76 62-76s64 28 62 76c-12-30-28-42-62-42s-50 12-62 42z" fill="${a.hair}"/>`;
+ else if(a.style==='spiky')hair=`<path d="M64 108l12-48 20 28 14-44 22 34 18-40 20 42 18-24 6 52c-18-24-38-34-66-34s-48 10-64 34z" fill="${a.hair}"/>`;
+ else if(a.style==='hijab')hair=`<path d="M48 232V118c0-54 34-88 80-88s80 34 80 88v114h-38V122c0-34-16-54-42-54s-42 20-42 54v110z" fill="${a.hijab}"/>`;
+ else if(a.style==='cap')hair=`<path d="M62 96c4-38 30-58 66-58s62 20 66 58z" fill="${a.cap}"/><path d="M48 98h160c10 0 14 14 4 18H44c-10-4-6-18 4-18z" fill="${a.cap}"/>`;
+ let beard=a.beard?`<path d="M78 142c4 44 24 66 50 66s46-22 50-66c-12 22-28 32-50 32s-38-10-50-32z" fill="${a.hair}" opacity=".92"/>`:'';
+ let glasses=a.glasses?`<g fill="none" stroke="#111827" stroke-width="6"><circle cx="102" cy="126" r="20"/><circle cx="154" cy="126" r="20"/><path d="M122 126h12M82 122l-14-6M174 122l14-6"/></g>`:'';
+ let svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a.bg[0]}"/><stop offset="1" stop-color="${a.bg[1]}"/></linearGradient></defs><rect width="256" height="256" fill="url(#g)"/><circle cx="42" cy="42" r="5" fill="#fff" opacity=".55"/><circle cx="216" cy="58" r="7" fill="#fff" opacity=".4"/><circle cx="202" cy="202" r="4" fill="#fff" opacity=".5"/><path d="M28 256c8-48 46-72 100-72s92 24 100 72z" fill="${a.shirt}"/><path d="M104 176h48l-24 30z" fill="#fff" opacity=".85"/><rect x="112" y="158" width="32" height="38" rx="12" fill="${a.skin}"/><circle cx="66" cy="128" r="13" fill="${a.skin}"/><circle cx="190" cy="128" r="13" fill="${a.skin}"/><ellipse cx="128" cy="122" rx="62" ry="70" fill="${a.skin}"/>${hair}${beard}<circle cx="102" cy="126" r="6" fill="#111827"/><circle cx="154" cy="126" r="6" fill="#111827"/><path d="M88 108q14-8 28 0M140 108q14-8 28 0" fill="none" stroke="#111827" stroke-width="5" stroke-linecap="round"/><path d="M128 132q-6 16 4 20" fill="none" stroke="#00000055" stroke-width="5" stroke-linecap="round"/><path d="M106 164q22 18 44 0" fill="none" stroke="#7f1d1d" stroke-width="7" stroke-linecap="round"/><circle cx="84" cy="152" r="10" fill="#fb7185" opacity=".45"/><circle cx="172" cy="152" r="10" fill="#fb7185" opacity=".45"/>${glasses}</svg>`;
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
+function avatarPickerHtml(step){let cur='';try{cur=B()[1].avatar||''}catch(e){}
+ return `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0" role="group" aria-label="اختار أفاتار جاهز">`+
+ AVATAR_PRESETS.map((a,i)=>{let src=avatarPreset(i),sel=cur===src;
+  return `<button type="button" class="pressable" title="أفاتار ${i+1}" aria-label="اختيار أفاتار ${i+1}" onclick="chooseAvatar(${i},${step?'true':'false'})" style="padding:3px;border-radius:50%;border:3px solid ${sel?'var(--gold)':'transparent'};background:${sel?'var(--gold)':'transparent'};cursor:pointer;line-height:0"><img src="${src}" alt="" style="width:100%;aspect-ratio:1;border-radius:50%;display:block"></button>`}).join('')+'</div>'}
+window.chooseAvatar=function(i,step){let[s,b]=B();b.avatar=avatarPreset(i);b.avatarPrompted=true;save(s);paintChrome();
+ if(step){closeAvatarStep();render()}else bigView('account')};
+
 /* ---------- profile picture ---------- */
 function closeAvatarStep(){let w=$q('#avatarStep');if(w)w.remove()}
 window.skipAvatarStep=function(){let[s,b]=B();b.avatarPrompted=true;save(s);closeAvatarStep()};
@@ -286,10 +330,10 @@ window.avatarStep=function(){if(!user||$q('#avatarStep'))return;let[,b]=B();
  if(b.avatar||b.avatarPrompted)return;
  let w=document.createElement('div');w.id='avatarStep';w.setAttribute('role','dialog');w.setAttribute('aria-label','إضافة صورة شخصية اختيارية');
  w.style.cssText='position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,5,20,.6);backdrop-filter:blur(3px)';
- w.innerHTML=`<section class="glass anim-pop" style="max-width:420px;width:100%;padding:26px;text-align:center;border-radius:24px">
+ w.innerHTML=`<section class="glass anim-pop" style="max-width:560px;width:100%;padding:26px;max-height:92vh;overflow:auto;text-align:center;border-radius:24px">
   <div style="font-size:64px;line-height:1">🖼️</div>
   <h2 style="margin:12px 0 6px;font-size:24px;font-weight:900">أهلًا بيك في ONYX 🎉</h2>
-  <p style="margin:0;font-weight:800">تحب تضيف صورة شخصية لحسابك؟</p>
+  <p style="margin:0;font-weight:800">تحب تضيف صورة شخصية لحسابك؟ اختار أفاتار جاهز أو ارفع صورتك</p>${avatarPickerHtml(true)}
   <p class="dim" style="font-size:14px">اختيارية تمامًا — هتظهر في القائمة وملفك ولوحة الصدارة، وتقدر تضيفها أو تغيّرها في أي وقت من إعدادات الحساب.</p>
   <label class="submit pressable" style="display:block;cursor:pointer;margin-top:16px">📷 اختار صورة
    <input type="file" accept="image/*" style="display:none" onchange="pickAvatar(this,true)"></label>
@@ -596,7 +640,8 @@ function renderAccount(){
    <label class="submit pressable" style="display:inline-block;cursor:pointer;padding:12px 24px">📷 اختار صورة
     <input type="file" accept="image/*" style="display:none" onchange="pickAvatar(this)"></label>
    <button class="pill pressable" onclick="removeAvatar()">🗑️ شيل الصورة</button>
-   <p class="dim">الصورة بتتظبط مربعة وبتتحفظ مع حسابك وتظهر في القائمة وملفك والصدارة.</p></div>`)+
+   <p style="font-weight:900;margin:18px 0 0">🎭 أو اختار أفاتار جاهز من دول:</p>${avatarPickerHtml(false)}
+   <p class="dim">الصورة أو الأفاتار بيتحفظ مع حسابك ويظهر في القائمة وملفك والصدارة والشهادة.</p></div>`)+
  card('🔐 أمان الحساب والجهاز',
   `<p>👤 الاسم الفريد: <b>${escH(user)}</b></p>
    <p>📱 حسابات الجهاز ده: <b>${accs.length} من 2</b>${accs.length?' — '+accs.map(escH).join('، '):''}</p>
