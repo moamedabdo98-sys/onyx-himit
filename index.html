@@ -81,7 +81,7 @@ table{width:100%;border-collapse:collapse;min-width:420px}td,th{padding:10px 12p
 .encourage .enc-ico{font-size:28px}.encourage .enc-txt{font-size:20px;font-weight:900;margin-top:4px;transition:opacity .35s}.encourage .enc-sub{color:var(--dim);font-size:13px;font-weight:700;margin-top:4px}
 .pill{border-radius:999px;padding:6px 14px;font-size:14px;font-weight:800;background:var(--surface);box-shadow:var(--shadow)}.pill.on{color:#fff}
 .timeline{position:relative;display:grid;gap:12px}.tnode{display:flex;gap:12px}.node{height:44px;width:44px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:900;z-index:1;background:var(--surface);border:2px solid var(--border);color:var(--dim)}
-bdi{unicode-bidi:isolate}.qline{unicode-bidi:isolate}.qline.ltr{direction:ltr;text-align:left}.qline.rtl{direction:rtl;text-align:right}.qnum{unicode-bidi:isolate;direction:ltr}.qtext{unicode-bidi:isolate}.opt[dir=ltr]{text-align:left}.opt[dir=rtl]{text-align:right}.confetti{position:absolute;top:-4px;inset-inline-start:24px;display:flex;gap:4px}.confetti span{animation:conf .9s ease-out both}
+bdi{unicode-bidi:isolate}.qline{unicode-bidi:isolate}.qline.ltr{direction:ltr;text-align:left}.qline.rtl{direction:rtl;text-align:right}.qnum{unicode-bidi:isolate;direction:ltr}.qtext{unicode-bidi:isolate}.opt[dir=ltr]{direction:ltr;text-align:left}.opt[dir=rtl]{direction:rtl;text-align:right}.opt .optsuffix{float:inline-end;margin-inline-start:10px}.confetti{position:absolute;top:-4px;inset-inline-start:24px;display:flex;gap:4px}.confetti span{animation:conf .9s ease-out both}
 .trw{cursor:pointer;background:rgba(201,162,39,.07);border:1px solid rgba(201,162,39,.22);border-radius:999px;padding:.01em .3em;margin:0 .04em;box-decoration-break:clone;-webkit-box-decoration-break:clone;transition:background .15s,border-color .15s}.trw:hover{background:rgba(201,162,39,.16);border-color:rgba(201,162,39,.45)}.trw:active{background:rgba(201,162,39,.26)}
 </style></head><body>
 <canvas id="ambient"></canvas>
@@ -383,7 +383,7 @@ function list(a){return Array.isArray(a)?`<ul>${a.map(v=>`<li>${esc(typeof v==='
 function codeBlock(code,label){return `<div dir="ltr" style="background:#0d1526;border-radius:12px;overflow:hidden"><div style="display:flex;gap:6px;align-items:center;padding:8px 12px"><i style="height:10px;width:10px;border-radius:50%;background:#f87171"></i><i style="height:10px;width:10px;border-radius:50%;background:#fbbf24"></i><i style="height:10px;width:10px;border-radius:50%;background:#34d399"></i><span style="color:#8b98b8;font-size:12px;margin-left:6px">${esc(label||'code')}</span></div><pre style="margin:0;border-radius:0">${esc(fmtCode(code))}</pre></div>`}
 const qDir=t=>{let m=String(t??'').match(/[A-Za-z\u0600-\u06FF]/);return m&&/[A-Za-z]/.test(m[0])?'ltr':'rtl'};
 const qLine=(t,num)=>{let d=qDir(t);return `<span class="qline ${d}" dir="${d}">${num!=null?`<span class="qnum" dir="ltr">${num}.</span> `:''}<bdi class="qtext" dir="${d}">${qRich(t)}</bdi></span>`};
-const optBtn=(op,onclick,cls='',attrs='',suffix='')=>{let d=qDir(op);return `<button class="opt pressable${cls}" dir="${d}" ${attrs} onclick="${onclick}">${optRender(op)}${suffix}</button>`};
+const optDir=t=>{let s=String(t??'').trim();if(!/[\u0600-\u06FF]/.test(s))return 'ltr';let m=s.match(/[A-Za-z\u0600-\u06FF]/);return m&&/[A-Za-z]/.test(m[0])?'ltr':'rtl'}; const optBtn=(op,onclick,cls='',attrs='',suffix='')=>{let d=optDir(op);return `<button class="opt pressable${cls}" dir="${d}" ${attrs} onclick="${onclick}">${optRender(op)}${suffix?`<span class="optsuffix">${suffix}</span>`:''}</button>`};
 /* --- code-in-question rendering: code part goes in a dark editor block, short fragments as dark chips --- */
 const CODE_RE=/(?:\bconst\s+(?:int|double|float|decimal|string|bool|char)\s+\w+\s*(?=[=;])|\b(?:int|double|float|decimal|string|bool|char|var)\s*(?:\[\])?\s+\w+\s*(?=[=;,)\[])|\b(?:int|double|float|decimal|string|bool|char)\s*\[\]\s*\w+|\bConsole\.\w+|\bConvert\.\w+|\b(?:for|foreach|while|switch)\s*\(|\bif\s*\([^)]*(?:==|!=|>=|<=|>|<|=)[^)]*\)|\bstatic\s+(?:void|int|double|string|bool|float|char)\s+\w+\s*\(|\b[a-z_]\w*\s*(?:\+\+|--|\+=|-=|\*=|\/=|%=)|\+\+[a-z_]\w*|\b\w+\.\w+\([^)]*\)\s*;|\([^\n()]*?(?:==|!=|>=|<=|>|<)[^\n()]*?\)\s*(?:&&|\|\|)\s*\([^\n()]*?\)|\b[A-Z]\w*\s*\((?:(?:int|double|string|bool|char|float)\s+\w+\s*,?\s*)+\)|\b\w+\[\w+\s*[-+]\s*\d+\])/;
 function splitCode(t){
@@ -429,7 +429,7 @@ function fmtCode(code){
  }
  return res.join('\n');
 }
-const CHIP_RE=/((?:const\s+)?(?:int|double|float|decimal|string|bool|char)\s+\w+\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^;،\s]+);?|Console\.\w+\([^)]*\)|Convert\.\w+\([^)]*\)|\b\w+\.\w+\([^)]*\)|\b(?:if|for|while|foreach|switch)\s*\([^)]*\)|\b[A-Z]\w*\s*\((?:(?:int|double|string|bool|char|float)\s+\w+\s*,?\s*)+\)|\b[A-Z]\w*\(\)|\+\+[a-z_]\w*|\b[a-z_]\w*(?:\+\+|--|\+=|-=|\*=|\/=)|\b\w+\s*(?:==|!=|>=|<=)\s*\w+|&&|\|\||![a-z_]\w*)/g;
+const CHIP_RE=/((?:const\s+)?(?:int|double|float|decimal|string|bool|char)\s+\w+\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^;،\s]+);?|Console\.\w+\([^)]*\)|Convert\.\w+\([^)]*\)|\b\w+\.\w+\([^)]*\)|\b(?:if|for|while|foreach|switch)\s*\([^)]*\)|\b[A-Z]\w*\s*\((?:(?:int|double|string|bool|char|float)\s+\w+\s*,?\s*)+\)|\b[A-Z]\w*\(\)|\+\+[a-z_]\w*(?:\s*[-+]\s*\d+)?|\b[a-z_]\w*\s*(?:\+\+|--)(?![\w])|\b[a-z_]\w*\s*(?:\+=|-=|\*=|\/=|%=)\s*[\w.]+|\b\w+\s*(?:==|!=|>=|<=)\s*\w+|&&|\|\||![a-z_]\w*)/g;
 function qRich(t){
  t=String(t??'');let out='',last=0,m;CHIP_RE.lastIndex=0;
  while((m=CHIP_RE.exec(t))){out+=trWrap(t.slice(last,m.index))+'<code class="codechip" dir="ltr">'+esc(m[0])+'</code>';last=m.index+m[0].length}
@@ -454,7 +454,7 @@ function isOptCode(s){
  return /^(?:const\s+)?(?:int|double|float|decimal|string|bool|char|var|long)\b/.test(s)||/^Console\./.test(s)||/^(?:if|for|while|foreach|switch)\s*\(/.test(s)||/^[A-Za-z_]\w*\([^)]*\)\s*;?$/.test(s)||/^[a-z_]\w*\s*(?:\+\+|--|\+=|-=|\*=|\/=|==|!=|>=|<=)/.test(s)||/^!?\w+\s*(?:&&|\|\|)/.test(s)||/^\(.*\)\s*(?:&&|\|\|)/.test(s)||/^(?:==|!=|&&|\|\|)$/.test(s)||(/;\s*$/.test(s)&&/[=()]/.test(s));
 }
 function optRender(op){
- let d=qDir(op);
+ let d=optDir(op);
  if(isOptCode(op))return `<code class="optcode" dir="ltr">${esc(op)}</code>`;
  return `<bdi class="qtext" dir="${d}">${qRich(op)}</bdi>`;
 }
@@ -889,7 +889,7 @@ function trLookup(w){w=String(w||'').toLowerCase().replace(/[^a-z-]/g,'');
  for(let v of [w.replace(/ies$/,'y'),w.replace(/es$/,''),w.replace(/s$/,''),w.replace(/ing$/,''),w.replace(/ing$/,'e'),w.replace(/ed$/,''),w.replace(/ed$/,'e'),w.replace(/ly$/,''),w.replace(/er$/,''),w.replace(/est$/,'')])
   if(TR_DICT[v])return TR_DICT[v];
  return null}
-function trWrap(s){return esc(s).replace(/\b[A-Za-z][A-Za-z-]{2,}\b/g,w=>trLookup(w)?`<span class="trw" data-w="${w.toLowerCase()}" title="دوس للترجمة">${w}</span>`:w)}
+function trWrap(s){return esc(s).replace(/\b[A-Za-z][A-Za-z-]{2,}\b/g,w=>trLookup(w)?`<span class="trw" data-w="${w.toLowerCase()}" title="دوس للترجمة">${w}</span>`:w).replace(/-?\d+(?:\.\d+)?(?:\s+(?:\.\.\.|…)?\s*-?\d+(?:\.\d+)?)+/g,m=>`<bdi dir="ltr">${m}</bdi>`)}
 function trTerms(text){let t=' '+String(text||'').toLowerCase()+' ',found=[],seen=new Set();
  for(let p in TR_PHRASES)if(t.includes(p)){found.push([p,TR_PHRASES[p]]);seen.add(p)}
  for(let w of t.match(/[a-z][a-z-]{2,}/g)||[]){let m=trLookup(w);if(m&&!seen.has(w)){seen.add(w);found.push([w,m])}}
