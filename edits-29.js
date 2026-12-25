@@ -23,8 +23,9 @@ const css=document.createElement('style');css.textContent=`
 .dhead{font-size:13px;font-weight:900;color:var(--dim);margin:20px 4px 2px}
 .avatarImg{width:42px;height:42px;border-radius:50%;object-fit:cover;border:3px solid var(--gold);vertical-align:middle}
 .avatarBig{width:110px;height:110px;border-radius:50%;object-fit:cover;border:4px solid var(--gold);box-shadow:var(--shadow)}
-.dotOnline,.dotOffline{display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline-end:6px;vertical-align:middle}
-.dotOnline{background:#22c55e;box-shadow:0 0 8px #22c55e}.dotOffline{background:#ef4444;box-shadow:0 0 6px rgba(239,68,68,.6)}
+.dotOnline,.dotOffline{display:inline-block;width:13px;height:13px;border-radius:50%;margin-inline-end:5px;vertical-align:middle;border:2px solid rgba(255,255,255,.55)}
+.dotOnline{background:#22c55e;box-shadow:0 0 10px #22c55e}.dotOffline{background:#ef4444;box-shadow:0 0 8px rgba(239,68,68,.75)}
+.presenceLbl{font-size:12px;font-weight:900;vertical-align:middle;margin-inline-end:6px}.presenceLbl.on{color:#22c55e}.presenceLbl.off{color:#ef4444}
 .seg{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .seg button{padding:9px 16px;border-radius:999px;font-weight:900;background:var(--surface2);border:2px solid var(--border);cursor:pointer;color:inherit}
 .seg button.on{background:linear-gradient(135deg,var(--accent),var(--gold));color:#fff;border-color:transparent}
@@ -112,17 +113,26 @@ async function presenceMap(){
   if(tok){let r=await rpc('onyx_presence_list',{p_aid:adminId(user),p_token:tok});
    if(!r.err&&Array.isArray(r.v))r.v.forEach(o=>{map[o.name]=new Date(o.last_seen).getTime()})}}catch(e){}
  return map}
+/* Edit 52: the dots never showed for the PRIMARY ADMIN because his student
+   names render as <button> (edit 43), not <b>, so the old '#app .glass b'
+   selector matched nothing in the list. Rows now carry a placeholder
+   [data-presence] dot + label rendered in index.html (primary only), and
+   this paints them by exact name; fallback creates them if missing. */
 async function paintOnlineDots(){
  if(!(isAdmin&&adminId(user)==='elsamahy'))return; /* primary admin only */
- let heads=$$q('#app h2');let listHead=heads.find(h=>h.textContent.includes('الطلاب المسجّلين'));if(!listHead)return;
+ let rows=$$q('#app .admin-user-row');if(!rows.length)return;
  let map=await presenceMap(),now=Date.now();
- $$q('#app .glass b').forEach(b=>{let t=b.textContent.replace(/^👤\s*/,'').trim();
-  let name=(typeof adminUsers!=='undefined'?adminUsers:[]).find(u=>t.startsWith(u));if(!name)return;
-  let on=map[name]&&(now-map[name]<90000);
-  let dot=b.querySelector('.dotOnline,.dotOffline');
-  if(!dot){dot=document.createElement('span');b.prepend(dot)}
-  dot.className=on?'dotOnline':'dotOffline';dot.title=on?'متصل دلوقتي':'غير متصل'})}
-setInterval(paintOnlineDots,15000);
+ rows.forEach(row=>{let name=row.dataset.name;if(!name)return;
+  let on=!!(map[name]&&(now-map[name]<90000));
+  let dot=row.querySelector('[data-presence]'),lbl=row.querySelector('[data-presence-lbl]');
+  if(!dot){dot=document.createElement('span');dot.dataset.presence=name;
+   lbl=document.createElement('span');lbl.dataset.presenceLbl=name;
+   let anchor=row.querySelector('button,b');if(anchor){anchor.before(dot,lbl)}else row.prepend(dot,lbl)}
+  dot.className='presenceDot '+(on?'dotOnline':'dotOffline');
+  dot.title=on?'متصل دلوقتي 🟢':'غير متصل 🔴';
+  if(lbl){lbl.className='presenceLbl '+(on?'on':'off');lbl.textContent=on?'متصل':'غير متصل'}})}
+window.paintOnlineDots=paintOnlineDots;
+setInterval(paintOnlineDots,10000);
 
 /* ---------- points ledger (per subject, timestamped) ---------- */
 let snap=null;
