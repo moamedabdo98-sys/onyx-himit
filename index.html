@@ -310,7 +310,18 @@ async function pullStudentProgress(){if(!user||isAdmin)return;
 let lastSync=0;
 async function syncProgress(force){if(!user)return;let now=Date.now();
  if(!force&&now-lastSync<20000)return;lastSync=now;
- if(isAdmin)await pullAdminProgress();else await pullStudentProgress()}
+ if(isAdmin)await pullAdminProgress();else await pullStudentProgress();
+ syncRooms()}
+/* Edit 33: rooms were local-only. Register this account's rooms centrally
+   (once per session each) so the rooms leaderboard can average member
+   points across devices. Harmless before the v33 SQL: retries next sync. */
+let syncedRooms=new Set();
+async function syncRooms(){if(!user)return;
+ let tok=isAdmin?localStorage.getItem('onyx_admin_token'):localStorage.getItem('onyx_token');if(!tok)return;
+ let rooms=(store().big&&store().big.rooms)||[];
+ for(let r of rooms){if(!r||!r.code||syncedRooms.has(user+'|'+r.code))continue;
+  let res=await rpc('onyx_room_join',{p_name:user,p_aid:isAdmin?adminId(user):null,p_token:tok,p_room_name:r.name||r.code,p_code:r.code});
+  if(!res.err&&res.v)syncedRooms.add(user+'|'+r.code)}}
 setInterval(()=>{if(!document.hidden)syncProgress()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncProgress()});
 window.addEventListener('focus',()=>syncProgress());
@@ -1417,7 +1428,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=32;
+ const ONYX_BUILD=33;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -1447,4 +1458,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=31"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=31"></script></body></html>
+</script><script src="big-update.js?v=33"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=33"></script></body></html>

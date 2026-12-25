@@ -241,13 +241,37 @@ async function leaderboardRows(){
   let pts=led.filter(e=>e.t>=from&&(lbSubject==='all'||e.subject===lbSubject)).reduce((a,e)=>a+e.pts,0);
   rows.push({name,pts,avatar:d.big&&d.big.avatar})});
  return rows.sort((a,b)=>b.pts-a.pts)}
+async function roomLeaderboardRows(){
+ /* central first (after v33 SQL): average = total member points / count */
+ try{let r=await rpc('onyx_rooms_leaderboard',{});if(!r.err&&Array.isArray(r.v)&&r.v.length)return r.v}catch(e){}
+ /* local fallback: merge rooms from this device's accounts */
+ let rooms=new Map(),pts={},names=new Set([user]);
+ Object.keys(localStorage).forEach(k=>{if(k.startsWith('onyx_')&&!k.startsWith('onyx_backup_')&&!['onyx_user','onyx_users','onyx_token','onyx_admin_token','onyx_feedback','onyx_reset_codes','onyx_user_dates','onyx_pinned_msgs','onyx_dismissed_build','onyx_device_accounts','onyx_presence'].includes(k))names.add(k.slice(5))});
+ names.forEach(name=>{if(!name)return;let d={};try{d=JSON.parse(localStorage.getItem('onyx_'+name)||'{}')}catch(e){}
+  pts[name]=totalPoints(d);
+  ((d.big&&d.big.rooms)||[]).forEach(r=>{if(!r||!r.code)return;
+   let cur=rooms.get(r.code)||{code:r.code,name:r.name,members:new Set()};
+   (r.members||[]).forEach(m=>cur.members.add(m));rooms.set(r.code,cur)})});
+ return [...rooms.values()].map(r=>{let members=[...r.members],total=members.reduce((a,m)=>a+(pts[m]||0),0);
+  return{code:r.code,name:r.name,members,member_count:members.length,total,
+   average:members.length?Math.round(total/members.length*10)/10:0}})
+  .sort((a,b)=>b.average-a.average||b.total-a.total)}
 function renderLeaderboard(){
  navEnter('big-leaderboard');paintChrome();
  app.innerHTML=head('🏆 لوحة الصدارة')+card('🏆 صدارة '+(lbSubject==='all'?'كل المواد':DATA.find(x=>x.id===lbSubject).ar),
  `<div class="seg">${[['all','🌟 الكل'],...DATA.map(x=>[x.id,x.icon+' '+x.ar])].map(([id,l])=>`<button class="${lbSubject===id?'on':''}" onclick="lbSet('s','${id}')">${l}</button>`).join('')}</div>
   <div class="seg">${[['daily','📅 يومية'],['weekly','🗓️ أسبوعية'],['monthly','🌙 شهرية']].map(([id,l])=>`<button class="${lbPeriod===id?'on':''}" onclick="lbSet('p','${id}')">${l}</button>`).join('')}</div>
   <div id="lbRows"><p class="dim">بنجيب الترتيب…</p></div>
-  <p class="dim">النقاط بتتحسب من إجاباتك الصح والمحاضرات والامتحانات في كل مادة لوحدها.</p>`)+'</section>';scrollTo(0,0);
+  <p class="dim">النقاط بتتحسب من إجاباتك الصح والمحاضرات والامتحانات في كل مادة لوحدها.</p>`)+
+ card('👥 صدارة الغرف — متوسط نقاط الأعضاء',
+  `<div id="roomLbRows"><p class="dim">بنجيب ترتيب الغرف…</p></div>
+   <p class="dim">نقاط الغرفة = مجموع نقاط كل أعضائها ÷ عددهم، عشان الغرفة الصغيرة الشاطرة تنافس الكبيرة بعدل ⚖️</p>`)+'</section>';scrollTo(0,0);
+ roomLeaderboardRows().then(rows=>{let el=$q('#roomLbRows');if(!el)return;
+  el.innerHTML=rows.length?rows.map((r,i)=>`<div class="lbrow ${(r.members||[]).includes(user)?'me':''}">
+   <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
+   <span>👥 <b>${escH(r.name)}</b><br><span class="dim" style="font-size:13px;font-weight:700">${r.member_count} عضو • مجموع ${r.total} ⭐</span></span>
+   <span style="margin-inline-start:auto;font-weight:900">متوسط ⭐ ${(+r.average).toFixed(1).replace(/\.0$/,'')}</span></div>`).join('')
+   :'<p class="dim">لسه مفيش غرف — اعمل غرفة من «الأصدقاء والغرف» وشارك الكود مع صحابك 👥</p>'});
  leaderboardRows().then(rows=>{let el=$q('#lbRows');if(!el)return;
   el.innerHTML=rows.length?rows.map((r,i)=>`<div class="lbrow ${r.name===user?'me':''}">
    <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
