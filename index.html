@@ -930,28 +930,40 @@ function qRich(t){
 /* ===== 🔀 أسئلة فلوتشارت مرسومة SVG — زي امتحان السنة اللي فاتت ===== */
 const FLOW_SPECS={};
 function flowSVG(id){let f=FLOW_SPECS[id];if(!f)return'';
- const ink='currentColor',fill='var(--surface)',gold='#c9a227';
- const T=(x,y,t,b)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="15" font-weight="${b?900:700}" fill="${ink}">${esc(t)}</text>`;
- const oval=(x,y,t)=>`<ellipse cx="${x}" cy="${y}" rx="62" ry="24" fill="${fill}" stroke="${ink}" stroke-width="2.5"/>${T(x,y+5,t,1)}`;
- const rect=(x,y,w,t,hot)=>`<rect x="${x-w/2}" y="${y-23}" width="${w}" height="46" rx="8" fill="${hot?'#fef3c7':fill}" stroke="${hot?gold:ink}" stroke-width="${hot?3.5:2.5}" ${hot?'stroke-dasharray="7 5"':''}/>${T(x,y+5,t,hot)}`;
- const dia=(x,y,t,hot)=>`<path d="M${x} ${y-38} L${x+105} ${y} L${x} ${y+38} L${x-105} ${y} Z" fill="${hot?'#fef3c7':fill}" stroke="${hot?gold:ink}" stroke-width="${hot?3.5:2.5}" ${hot?'stroke-dasharray="7 5"':''}/>${T(x,y+5,t,1)}`;
- const par=(x,y,t)=>`<path d="M${x-78} ${y+22} L${x-58} ${y-22} L${x+82} ${y-22} L${x+62} ${y+22} Z" fill="${fill}" stroke="${ink}" stroke-width="2.5"/>${T(x,y+5,t)}`;
- const ar=(x1,y1,x2,y2,lab)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ink}" stroke-width="2.5" marker-end="url(#fqarr)"/>${lab?T((x1+x2)/2+16,(y1+y2)/2,lab,1):''}`;
- const defs=`<defs><marker id="fqarr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="${ink}"/></marker></defs>`;
+ const ink='currentColor',fill='var(--surface)',gold='#c9a227',mid='fqarr-'+String(id).replace(/[^a-zA-Z0-9_-]/g,'');
+ const T=(x,y,t,b,hot,anchor)=>`<text x="${x}" y="${y}" text-anchor="${anchor||'middle'}" direction="ltr" font-size="16" font-weight="${b?900:700}" fill="${hot?'#713f12':ink}">${esc(t)}</text>`;
+ const lab=(x,y,t,anchor)=>`<text x="${x}" y="${y}" text-anchor="${anchor||'middle'}" direction="ltr" font-size="15" font-weight="900" fill="${ink}" style="paint-order:stroke;stroke:var(--surface2);stroke-width:5px;stroke-linejoin:round">${esc(t)}</text>`;
+ const oval=(x,y,t)=>`<ellipse cx="${x}" cy="${y}" rx="64" ry="25" fill="${fill}" stroke="${ink}" stroke-width="2.5"/>${T(x,y+6,t,1)}`;
+ const rect=(x,y,w,t,hot)=>`<rect x="${x-w/2}" y="${y-24}" width="${w}" height="48" rx="9" fill="${hot?'#fef3c7':fill}" stroke="${hot?gold:ink}" stroke-width="${hot?3.5:2.5}" ${hot?'stroke-dasharray="7 5"':''}/>${T(x,y+6,t,hot,hot)}`;
+ const dia=(x,y,t,hot)=>`<path d="M${x} ${y-40} L${x+108} ${y} L${x} ${y+40} L${x-108} ${y} Z" fill="${hot?'#fef3c7':fill}" stroke="${hot?gold:ink}" stroke-width="${hot?3.5:2.5}" ${hot?'stroke-dasharray="7 5"':''}/>${T(x,y+6,t,1,hot)}`;
+ const par=(x,y,t)=>`<path d="M${x-82} ${y+23} L${x-60} ${y-23} L${x+86} ${y-23} L${x+64} ${y+23} Z" fill="${fill}" stroke="${ink}" stroke-width="2.5"/>${T(x,y+6,t)}`;
+ const ar=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ink}" stroke-width="2.5" marker-end="url(#${mid})"/>`;
+ const path=d=>`<path d="${d}" fill="none" stroke="${ink}" stroke-width="2.5" marker-end="url(#${mid})"/>`;
+ const defs=`<defs><marker id="${mid}" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="${ink}"/></marker></defs>`;
  let body='',H=430;
- if(f.kind==='chain'){H=120+f.steps.length*92+70;body=oval(210,34,'Start')+ar(210,58,210,78)+par(210,102,'Read '+f.var);
-  f.steps.forEach((st,i)=>{let y=185+i*92;body+=ar(210,y-83,210,y-38,'No')+dia(210,y,st[0],st[2])+ar(315,y,385,y,'Yes')+rect(455,y,130,'Print "'+st[1]+'"')});
-  let y=185+f.steps.length*92;body+=ar(210,y-83,210,y-30,'No')+rect(455,y-8,130,'Print "'+f.last+'"')+ar(275,y-8,385,y-8,'')+oval(210,y+42,'End')+ar(210,y+15,210,y+18)}
- else if(f.kind==='loop'){H=520;body=oval(280,34,'Start')+ar(280,58,280,78)+rect(280,102,210,f.init)+ar(280,125,280,147)+dia(280,185,f.cond,f.hotCond)
-  +ar(280,223,280,248,'Yes')+rect(280,272,230,f.body,f.hotBody)+ar(280,295,280,318)+rect(280,342,210,f.inc)
-  +`<path d="M175 342 L95 342 L95 185 L172 185" fill="none" stroke="${ink}" stroke-width="2.5" marker-end="url(#fqarr)"/>`
-  +ar(385,185,455,185,'No')+par(455,250,'Print '+f.out)+`<path d="M455 228 L455 185" stroke="${ink}" stroke-width="2.5"/>`
-  +ar(455,272,455,318)+oval(455,345,'End')}
- else if(f.kind==='ifelse'){H=400;body=oval(280,34,'Start')+ar(280,58,280,78)+par(280,102,'Read '+f.var)+ar(280,124,280,147)+dia(280,185,f.cond,f.hotCond)
-  +ar(175,185,140,235,'Yes')+rect(140,262,190,f.yes,f.hotYes)+ar(385,185,420,235,'No')+rect(420,262,190,f.no)
-  +`<path d="M140 285 L140 330 L255 330 M420 285 L420 330 L305 330" fill="none" stroke="${ink}" stroke-width="2.5"/>`+oval(280,360,'End')}
- else if(f.kind==='symbols'){H=240;body=oval(95,90,'A')+rect(245,90,120,'B')+dia(410,90,'C')+par(520,180,'D')+T(280,225,'A: Oval   B: Rectangle   C: Diamond   D: Parallelogram',1)}
- return `<figure class="flowq"><svg viewBox="0 0 560 ${H}" role="img" aria-label="Flowchart">${defs}${body}</svg><figcaption class="dim" style="font-weight:800">🔀 تتبّع الأسهم: Yes يعني الشرط صح، وNo يعني غلط</figcaption></figure>`}
+ if(f.kind==='chain'){let n=f.steps.length,lastY=214+n*128;H=lastY+124;
+  body=oval(200,38,'Start')+ar(200,63,200,86)+par(200,112,'Read '+f.var)+ar(200,135,200,172);
+  f.steps.forEach((st,i)=>{let y=214+i*128;
+   body+=dia(200,y,st[0],st[2])+ar(308,y,380,y)+lab(344,y-12,'Yes')+rect(455,y,140,'Print "'+st[1]+'"')
+    +ar(200,y+40,200,y+88)+lab(214,y+70,'No','start')});
+  body+=path(`M200 ${lastY-40} L200 ${lastY} L380 ${lastY}`)+rect(455,lastY,140,'Print "'+f.last+'"')
+   +ar(455,lastY+24,455,lastY+52)+oval(455,lastY+80,'End')}
+ else if(f.kind==='loop'){H=452;
+  body=oval(235,38,'Start')+ar(235,63,235,86)+rect(235,112,230,f.init)+ar(235,136,235,172)+dia(235,214,f.cond,f.hotCond)
+   +ar(235,254,235,292)+lab(249,280,'Yes','start')+rect(235,318,230,f.body,f.hotBody)+ar(235,342,235,376)+rect(235,402,230,f.inc,f.hotInc)
+   +path('M120 402 L68 402 L68 214 L125 214')
+   +ar(343,214,452,214)+lab(398,200,'No')+path('M452 214 L452 272')+par(452,298,'Print '+f.out)
+   +ar(452,321,452,356)+oval(452,384,'End')}
+ else if(f.kind==='ifelse'){H=512;
+  body=oval(280,38,'Start')+ar(280,63,280,86)+par(280,112,'Read '+f.var)+ar(280,135,280,172)+dia(280,214,f.cond,f.hotCond)
+   +path('M172 214 L150 214 L150 300')+lab(138,252,'Yes','end')+rect(150,326,220,f.yes,f.hotYes)
+   +path('M388 214 L410 214 L410 300')+lab(422,252,'No','start')+rect(410,326,220,f.no,f.hotNo)
+   +path('M150 350 L150 408 L248 408')+path('M410 350 L410 408 L312 408')+oval(280,448,'End')}
+ else if(f.kind==='symbols'){H=392;
+  body=oval(140,72,'A')+T(140,126,'Oval',1)+rect(420,72,190,'B')+T(420,126,'Rectangle',1)
+   +dia(140,208,'C')+T(140,276,'Diamond',1)+par(420,208,'D')+T(420,276,'Parallelogram',1)
+   +T(280,336,'A: Oval      B: Rectangle',1)+T(280,368,'C: Diamond      D: Parallelogram',1)}
+ return `<figure class="flowq"><svg viewBox="0 0 560 ${H}" dir="ltr" role="img" aria-label="Flowchart">${defs}${body}</svg><figcaption class="dim" style="font-weight:800">🔀 تتبّع الأسهم: Yes يعني الشرط صح، وNo يعني غلط</figcaption></figure>`}
 function flowStrip(t){return String(t??'').replace(/\[\[FLOW:[^\]]+\]\]/g,'').trim()}
 /* توليد أسئلة الفلوتشارت وحقنها في البنك والتدريبات (وبالتالي الامتحانات) */
 (function(){
@@ -1966,7 +1978,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=83;
+ const ONYX_BUILD=84;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
