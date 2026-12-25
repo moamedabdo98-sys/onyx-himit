@@ -300,7 +300,7 @@ function ledgerTick(){if(!user)return;let[s,b]=B(),cur=snapshot(s);
   seed('bonus',(s.big&&s.big.bonus)||0);
   if(JSON.stringify(b.ledger)!==before){save(s);syncLedger()}
   return}
- let changed=false,day=new Date().toLocaleDateString('en-CA');
+ let changed=false,day=cairoDayKey(); /* Edit 93: fixed Cairo day, same for everyone */
  DATA.forEach(x=>{let d=cur[x.id]-(snap[x.id]||0);
   if(d!==0){let id='d-'+x.id+'-'+(snap[x.id]||0)+'-'+cur[x.id]+'-'+day;
    if(!b.ledger.some(e=>e.id===id)){b.ledger.push({id,t:Date.now(),subject:x.id,pts:d});changed=true}}});
@@ -571,10 +571,38 @@ const origBigView=window.bigView;
 let lbSubject='all',lbPeriod='daily',flashSub='all',flashIdx=0,flashFlipped=false,flashDeck=[];
 let lbPage=0,roomLbPage=0,lbCache=[],roomLbCache=[];const LB_PAGE=10; /* Edit 54: 10 per page */
 window.lbSet=function(k,v){if(k==='s')lbSubject=v;else lbPeriod=v;lbPage=0;bigView('leaderboard')};
-function periodStart(p){let d=new Date();d.setHours(0,0,0,0);
- if(p==='daily')return d.getTime();
- if(p==='weekly'){let day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.getTime()}
- d.setDate(1);return d.getTime()}
+/* Edit 93: leaderboard periods run on ONE fixed clock for everyone --
+   Africa/Cairo (Egypt) time -- never the device timezone. A device set
+   to another zone used to start its "day" at a different instant than
+   the rest of the cohort (after Cairo midnight the daily board still
+   showed yesterday's points). Daily = 00:00 Cairo, weekly = Monday
+   00:00 Cairo, monthly = 1st 00:00 Cairo, DST-aware via Intl. Ledger
+   entries carry epoch timestamps and the server gets this same instant
+   as p_from, so local and central rankings cut at the identical
+   moment for every student. No SQL change needed. */
+const CAIRO_TZ='Africa/Cairo';
+function cairoParts(t){let o={};
+ new Intl.DateTimeFormat('en-CA',{timeZone:CAIRO_TZ,year:'numeric',month:'2-digit',day:'2-digit',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})
+  .formatToParts(new Date(t)).forEach(x=>o[x.type]=+x.value);return o}
+function cairoDayKey(t){let o=cairoParts(t==null?Date.now():t);
+ return o.year+'-'+String(o.month).padStart(2,'0')+'-'+String(o.day).padStart(2,'0')}
+function cairoMidnight(y,m,d){
+ /* First instant of that Cairo calendar day. Binary search on the
+    Cairo day key (monotonic in time) instead of offset arithmetic:
+    on the spring DST day Cairo midnight is skipped (00:00 -> 01:00),
+    and offset iteration lands an hour early, inside the previous day. */
+ let target=y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+ let lo=Date.UTC(y,m-1,d)-14*3600e3,hi=Date.UTC(y,m-1,d)+14*3600e3;
+ while(hi-lo>1000){let mid=lo+Math.floor((hi-lo)/2000)*1000;
+  if(cairoDayKey(mid)<target)lo=mid;else hi=mid}
+ return hi}
+function periodStart(p){let o=cairoParts(Date.now());
+ if(p==='daily')return cairoMidnight(o.year,o.month,o.day);
+ if(p==='weekly'){let dow=(new Date(Date.UTC(o.year,o.month-1,o.day)).getUTCDay()+6)%7;
+  let mon=new Date(Date.UTC(o.year,o.month-1,o.day-dow));
+  return cairoMidnight(mon.getUTCFullYear(),mon.getUTCMonth()+1,mon.getUTCDate())}
+ return cairoMidnight(o.year,o.month,1)}
 /* Edit 35: internal localStorage keys (onyx_code_draft_<n> code drafts etc.)
    are not students, and known test accounts never appear in rankings. */
 const LB_INTERNAL=new Set(['user','users','token','admin_token','feedback','reset_codes','user_dates','pinned_msgs','dismissed_build','device_accounts','presence','theme','build','group_announce_seen']);
@@ -803,7 +831,7 @@ function renderLeaderboard(){
  `<div class="seg">${[['all','🌟 الكل'],...DATA.map(x=>[x.id,x.icon+' '+x.ar])].map(([id,l])=>`<button class="${lbSubject===id?'on':''}" onclick="lbSet('s','${id}')">${l}</button>`).join('')}</div>
   <div class="seg">${[['daily','📅 يومية'],['weekly','🗓️ أسبوعية'],['monthly','🌙 شهرية']].map(([id,l])=>`<button class="${lbPeriod===id?'on':''}" onclick="lbSet('p','${id}')">${l}</button>`).join('')}</div>
   <div id="lbRows"><p class="dim">بنجيب الترتيب…</p></div>
-  <p class="dim">النقاط بتتحسب من إجاباتك الصح والمحاضرات والامتحانات في كل مادة لوحدها. وجنب اسمك نجمة مستواك: كل 200 نقطة لون جديد، و2000 ذهبية برّاقة، وفوقها النجوم بتتجمع (جدول الألوان كله في الإعدادات ⚙️).</p>`)+
+  <p class="dim">النقاط بتتحسب من إجاباتك الصح والمحاضرات والامتحانات في كل مادة لوحدها. والفترات (يومية/أسبوعية/شهرية) بتتحسب بتوقيت مصر الثابت للكل — اليومية بتبدأ 12 بالليل بتوقيت مصر مهما كان توقيت جهازك 🕛. وجنب اسمك نجمة مستواك: كل 200 نقطة لون جديد، و2000 ذهبية برّاقة، وفوقها النجوم بتتجمع (جدول الألوان كله في الإعدادات ⚙️).</p>`)+
  card('👥 صدارة الغرف — متوسط نقاط الأعضاء',
   `<div id="roomLbRows"><p class="dim">بنجيب ترتيب الغرف…</p></div>
    <p class="dim">نقاط الغرفة = مجموع نقاط كل أعضائها ÷ عددهم، عشان الغرفة الصغيرة الشاطرة تنافس الكبيرة بعدل ⚖️</p>`)+'</section>';scrollTo(0,0);
@@ -1260,7 +1288,7 @@ window.bigView=function(v){
  if(v==='pomo')return renderPomo();
  if(v==='room')return renderRooms();
  if(v==='roomchat')return renderRoomChat();
- if(v==='daily'){navEnter('big-daily');paintChrome();let dk='daily-'+new Date().toLocaleDateString('en-CA');return myQuizStart('🎯 تحدي اليوم — 10 أسئلة',seededSample(dk,10),null,dk)}
+ if(v==='daily'){navEnter('big-daily');paintChrome();let dk='daily-'+cairoDayKey(); /* Edit 93: fixed Cairo day */return myQuizStart('🎯 تحدي اليوم — 10 أسئلة',seededSample(dk,10),null,dk)}
  if(v==='voice'){navEnter('big-voice');paintChrome();myQuizStart('🎙️ أسئلة صوتية',seededSample('voice-'+Date.now(),10));setTimeout(()=>bigSpeak(),350);return}
  return origBigView(v);
 };
