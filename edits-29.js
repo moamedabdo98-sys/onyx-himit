@@ -598,16 +598,33 @@ function periodPoints(d,from){
   pts+=Math.min(bonus,Math.max(0,bPer+Math.max(0,bonus-bRec)));
   pts=Math.min(totalPoints(d),Math.max(0,pts))}
  return pts}
+/* Edit 90 (El-Halawany feedback): admins may log in under any alias
+   (El-Halawany / الحلواني) but the server ranks/friends them under the
+   canonical Arabic name. Merge/display under that one name so the same
+   person never appears twice and friend requests land on the right row. */
+const ADMIN_CANON={elsamahy:'السماحي',yassmen:'ياسمين',elhalawany:'الحلواني'};
+function canonName(n){let aid=typeof adminId==='function'?adminId(n):null;return aid?ADMIN_CANON[aid]:n}
+function sameName(a,b){return canonName(a)===canonName(b)}
+/* Edit 90: a stale/expired session token (e.g. admin offline-fallback
+   login keeping an old token) makes every central RPC answer 'auth'.
+   Say so plainly with the one recovery action instead of a generic
+   «حصلت مشكلة». Local progress is untouched by re-login (merge). */
+function sessionExpired(){try{syncWarn()}catch(e){}
+ alert('جلستك على الجهاز ده منتهية أو قديمة 🔐 سجّل خروج ودخول مرة واحدة بنفس الاسم وكلمة السر، وبعدها جرّب تاني — تقدمك المحفوظ على الجهاز مش هيضيع وهيترفع بعد الدخول.')}
 async function leaderboardRows(){
  /* Edit 36: pull-merge first, so a fresh phone shows the account's real
     points instead of its empty local copy. */
  try{await syncProgress(true);ledgerTick();await syncLedger()}catch(e){} /* Edit 37: push own progress+ledger before ranking */
  let from=periodStart(lbPeriod),byName=new Map();
  /* local device accounts first (always correct for this device, incl. admin) */
- localAccountNames().forEach(name=>{
-  let d={};try{d=JSON.parse(localStorage.getItem('onyx_'+name)||'{}')}catch(e){}
-  if(name===user){try{d=store()}catch(e){}}
-  byName.set(name,{name,pts:periodPoints(d,from),solved:Object.keys(d.ans||{}).length,avatar:d.big&&d.big.avatar})});
+ localAccountNames().forEach(rawName=>{
+  let d={};try{d=JSON.parse(localStorage.getItem('onyx_'+rawName)||'{}')}catch(e){}
+  if(rawName===user){try{d=store()}catch(e){}}
+  let name=canonName(rawName),cap=lbSubject==='all'?totalPoints(d):subjPoints(d,lbSubject);
+  let cur=byName.get(name);
+  if(!cur)byName.set(name,{name,pts:periodPoints(d,from),cap,solved:Object.keys(d.ans||{}).length,avatar:d.big&&d.big.avatar});
+  else{cur.pts=Math.max(cur.pts,periodPoints(d,from));cur.cap=Math.max(cur.cap||0,cap);
+   cur.solved=Math.max(cur.solved||0,Object.keys(d.ans||{}).length);if(!cur.avatar)cur.avatar=d.big&&d.big.avatar}});
  /* central (after v35 SQL): every student + admin, historical included.
     Merge by name taking the larger value so nobody present locally is lost
     when the server copy is older, and vice versa. */
@@ -615,7 +632,13 @@ async function leaderboardRows(){
   if(!r.err&&Array.isArray(r.v))r.v.forEach(o=>{
    if(!o||!o.name||isTestName(o.name))return;
    let cur=byName.get(o.name);
-   let cap=(o.computed!=null?+o.computed:Infinity),cpts=Math.min(cap,Math.max(0,+o.pts||0)); /* Edit 82: period <= total, always */
+   /* Edit 82 invariant, edit-90 corrected: period <= real total, where
+      the real total is the LARGER of server computed and this device's
+      local total -- a stale server copy (computed 0) must not erase
+      points just earned locally before they sync. */
+   let cap=Math.max(o.computed!=null?+o.computed:0,cur&&cur.cap||0);
+   if(o.computed==null&&!cur)cap=Infinity;
+   let cpts=Math.min(cap,Math.max(0,+o.pts||0));
    if(!cur)byName.set(o.name,{name:o.name,pts:cpts,solved:+o.solved||0,avatar:o.avatar});
    else{cur.pts=Math.min(cap,Math.max(cur.pts,cpts));cur.solved=Math.max(cur.solved||0,+o.solved||0);if(!cur.avatar)cur.avatar=o.avatar}})}catch(e){}
  return [...byName.values()].sort((a,b)=>b.pts-a.pts||(b.solved||0)-(a.solved||0)||a.name.localeCompare(b.name))}
@@ -670,7 +693,7 @@ window.lbPageGo=function(kind,delta){
  if(kind==='lb'){lbPage=Math.max(0,Math.min(Math.ceil(lbCache.length/LB_PAGE)-1,lbPage+delta));paintLbRows()}
  else{roomLbPage=Math.max(0,Math.min(Math.ceil(roomLbCache.length/LB_PAGE)-1,roomLbPage+delta));paintRoomLbRows()}};
 function paintLbRows(){let el=$q('#lbRows');if(!el)return;let rows=lbCache,off=lbPage*LB_PAGE;
- el.innerHTML=rows.length?rows.slice(off,off+LB_PAGE).map((r,j)=>{let i=off+j;return `<div class="lbrow ${r.name===user?'me':''}">
+ el.innerHTML=rows.length?rows.slice(off,off+LB_PAGE).map((r,j)=>{let i=off+j;return `<div class="lbrow ${sameName(r.name,user)?'me':''}">
    <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
    <button type="button" class="lbNameBtn" data-public-profile="${escH(r.name)}" title="شوف ملفه" aria-label="ملف ${escH(r.name)}" style="display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:start">
    ${r.avatar&&/^data:image\//.test(r.avatar)?`<img class="avatarImg" src="${escH(r.avatar)}" alt="">`:'<span style="font-size:28px">👤</span>'}
@@ -683,8 +706,8 @@ function paintLbRows(){let el=$q('#lbRows');if(!el)return;let rows=lbCache,off=l
    the full stats (same aggregates as admin student view, no password). */
 function publicFriendActionHtml(name){
  if(!user)return '<p class="dim" style="font-weight:800">سجّل دخولك عشان تبعت طلب صداقة 🤝</p>';
- if(name===user)return '<p class="dim" style="font-weight:800">ده ملفك انت 😄</p>';
- let d=friendState||localFriends(),has=a=>(a||[]).some(f=>f.name===name);
+ if(sameName(name,user))return '<p class="dim" style="font-weight:800">ده ملفك انت 😄</p>';
+ let d=friendState||localFriends(),has=a=>(a||[]).some(f=>sameName(f.name,name));
  if(has(d.friends))return `<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center"><button class="pill" disabled style="padding:12px 28px;font-weight:900">🤝 صديق</button><button class="submit pressable" data-friend-chat="${escH(name)}" style="padding:12px 28px">💬 افتح الشات</button></div>`;
  if(has(d.outgoing))return '<button class="pill" disabled style="padding:12px 28px;font-weight:900">⏳ طلبك مستني الرد</button>';
  if(has(d.incoming))return `<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
@@ -891,13 +914,14 @@ function renderSettings(){
    Central via onyx_friend_* RPCs (v49 SQL). Pre-SQL/offline fallback:
    requests are kept in own progress (big.friendOut/friendIn/friends) so
    the UI still works on this device; central sync takes over after SQL. */
-function friendAuth(extra){return{p_name:user,p_aid:isAdmin?adminId(user):null,
+function friendAuth(extra){return{p_name:canonName(user),p_aid:isAdmin?adminId(user):null,
  p_token:isAdmin?localStorage.getItem('onyx_admin_token'):localStorage.getItem('onyx_token'),...(extra||{})}}
 function localFriends(){let[,b]=B();return{incoming:(b.friendIn||[]).map(name=>({name})),
  outgoing:(b.friendOut||[]).map(name=>({name})),friends:(b.friends||[]).map(name=>({name})),central:false}}
 async function friendData(){
  try{let r=await rpc('onyx_friend_list',friendAuth(),10000);
-  if(!r.err&&r.v&&typeof r.v==='object')return{...r.v,central:true}}catch(e){}
+  if(!r.err&&r.v&&typeof r.v==='object')return{...r.v,central:true}
+  if(!r.err&&r.v===null){try{syncWarn()}catch(e){} /* edit 90: null = 'auth', session stale */}}catch(e){}
  return localFriends()}
 /* Edit 51: friend state shared by leaderboard (+) and notifications bell.
    The general leaderboard stays as-is; beside every other name a + button
@@ -930,8 +954,8 @@ setTimeout(refreshNotifications,2500);
    Pre-SQL/offline: messages kept on this device with a clear note. */
 function friendChatBtnHtml(name){return `<button class="pill pressable" data-friend-chat="${escH(name)}" style="background:var(--gold);color:#2e2203;font-weight:900;padding:8px 18px">💬 شات<span data-dm-badge="${escH(name)}"></span></button>`}
 function friendBtnHtml(name){
- if(!user||name===user)return'';
- let d=friendState||localFriends(),has=a=>(a||[]).some(f=>f.name===name);
+ if(!user||sameName(name,user))return'';
+ let d=friendState||localFriends(),has=a=>(a||[]).some(f=>sameName(f.name,name));
  if(has(d.friends))return `<button class="addFriendBtn" disabled title="أصحاب">🤝 صديق</button>`;
  if(has(d.outgoing))return `<button class="addFriendBtn" disabled title="طلبك مستني الرد">⏳ مستني</button>`;
  if(has(d.incoming))return `<button class="addFriendBtn" data-friend-accept="${escH(name)}" title="اقبل طلب الصداقة" aria-label="اقبل طلب صداقة ${escH(name)}">✅</button>`;
@@ -981,6 +1005,7 @@ async function sendFriendRequest(to){
   else if(st==='accepted')alert('انت و«'+to+'» أصحاب أصلًا 🤝');
   else if(st==='notfound'){alert('مفيش حساب بالاسم ده — اتأكد من الاسم بالظبط 🔍');return null}
   else if(st==='self')return null;
+  else if(st==='auth'){sessionExpired();return null} /* edit 90 */
   else{alert('حصلت مشكلة، حاول تاني 📡');return null}
   await refreshNotifications();return st}
  let[s,b]=B();b.friendOut=b.friendOut||[];
@@ -1016,6 +1041,9 @@ window.friendSend=async function(){
  if(await sendFriendRequest(to))renderFriends()};
 window.friendRespond=async function(from,accept){
  let r=await rpc('onyx_friend_respond',friendAuth({p_from:from,p_accept:!!accept}),10000);
+ let st=!r.err&&r.v?(r.v.status||r.v):null;
+ if(st==='auth'){sessionExpired();return} /* edit 90: was fake «بقيتوا أصحاب» */
+ if(st==='none'||st==='notfound'){alert('الطلب ده مش موجود أو اترد عليه قبل كده 🔍 حدّث الصفحة وجرّب تاني');await refreshNotifications();return}
  if(r.err||!r.v){let[s,b]=B();b.friendIn=(b.friendIn||[]).filter(n=>n!==from);
   if(accept){b.friends=b.friends||[];if(!b.friends.includes(from))b.friends.push(from)}
   save(s)}
@@ -1085,6 +1113,8 @@ function renderFriendChat(){
 window.loadFriendChat=async function(first){
  let box=$q('#dmBox');if(!box||!dmFriend)return;
  let r=await rpc('onyx_friend_chat_list',friendAuth({p_friend:dmFriend,p_after:first?0:dmLastId}),10000);
+ if(!r.err&&r.v&&r.v.status==='auth'){try{syncWarn()}catch(e){} /* edit 90 */
+  let note=$q('#dmNote');if(note)note.textContent='🔐 جلستك على الجهاز ده منتهية أو قديمة، فالشات المركزي واقف — سجّل خروج ودخول مرة واحدة. اللي تحت نسخة الجهاز ده بس.'}
  if(!r.err&&r.v&&r.v.status==='not_friends'){
   alert('الشات ده بين الأصحاب بس — ابعت طلب صداقة الأول 🤝');return renderFriends()}
  if(!r.err&&r.v&&Array.isArray(r.v.messages)){
@@ -1096,7 +1126,7 @@ window.loadFriendChat=async function(first){
   paintSeen('dm');return}
  /* pre-v57 SQL / offline: this device's local copy only */
  dmCentral=false;let note=$q('#dmNote');
- if(note)note.textContent='📴 الشات شغال على الجهاز ده بس لحد ما يتشغّل ملف SQL الجديد (supabase-v57.sql)، وبعده هيبقى بينك وبين صاحبك على كل الأجهزة.';
+ if(note&&!r.v?.status)note.textContent='📴 الشات شغال على الجهاز ده بس لحد ما يتشغّل ملف SQL الجديد (supabase-v57.sql)، وبعده هيبقى بينك وبين صاحبك على كل الأجهزة.';
  let[,b]=B(),msgs=processChatMsgs(((b.dm||{})[dmFriend])||[],'dm',true);
  box.innerHTML=msgs.length?msgs.map(m=>chatMsgHtml(m,'dm')).join(''):'<p class="dim">لسه مفيش رسائل — ابعت أول رسالة 💬</p>';
  box.scrollTop=box.scrollHeight};
@@ -1110,6 +1140,7 @@ window.sendFriendChat=async function(){
  if(!r.err&&r.v&&r.v.status==='ok'){dmCentral=true;saveQuoteCache('dm:'+dmFriend,r.v.id,reply,msg);dmReply=null;paintReplyBar('dm');await loadFriendChat(false);return}
  if(!r.err&&r.v&&r.v.status==='not_friends')
   return alert('الشات ده بين الأصحاب بس — ابعت طلب صداقة الأول 🤝');
+ if(!r.err&&r.v&&r.v.status==='auth'){let i2=$q('#dmInput');if(i2)i2.value=msg;sessionExpired();return} /* edit 90 */
  /* fallback: keep it on this device */
  let[s,b]=B();b.dm=b.dm||{};b.dm[dmFriend]=[...(b.dm[dmFriend]||[]),{id:Date.now(),name:user,msg,at:Date.now(),reply_name:reply?reply.name:null,reply_msg:reply?reply.msg:null}].slice(-200);dmReply=null;
  save(s);loadFriendChat(true)};
