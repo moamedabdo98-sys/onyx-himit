@@ -220,6 +220,28 @@ const ORDER=['cs','programming','physics','calculus','english','math','is'];
 DATA.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));DATA.forEach(x=>Object.assign(x,META[x.id]));
 let user=localStorage.getItem('onyx_user'),isAdmin=false,adminUsers=[],adminCode='',adminCodeName='',adminOpen=false,confirmReset=-1,confirmDelMsg=-1,adminMsgs=[],pinnedCol=true,curTab='lectures',sumMode='start',trainMode='all',trainPage=0,bankFilter='all',bankPage=0,codePage=0,codeSheet=false,restoredPos={},trigFilter='all',hideTrig=false,openUnit=0;
 const store=()=>{let s;try{s=JSON.parse(localStorage.getItem('onyx_'+user)||'{}')}catch(e){s={}}s.done=s.done||{};s.ans=s.ans||{};s.pick=s.pick||{};s.pos=s.pos||{};return s},save=s=>{localStorage.setItem('onyx_'+user,JSON.stringify(s));sbSaveProgress()};
+/* Edit 30: progress is MERGED, never overwritten. Login used to replace the
+   device copy with the server copy, so a stale/empty server row wiped local
+   progress. Union every section; keep a backup before any write. */
+function mergeProgress(local,remote){let a=(local&&typeof local==='object')?local:{},b=(remote&&typeof remote==='object')?remote:{};
+ let out={...b,...a};
+ for(let k of ['done','ans','pick','pos'])out[k]={...(b[k]||{}),...(a[k]||{})};
+ let ex=new Map();[...(b.exams||[]),...(a.exams||[])].forEach(e=>{if(e)ex.set([e.subject,e.at||e.date||'',e.score,e.total].join('|'),e)});out.exams=[...ex.values()];
+ let ba=a.big||{},bb=b.big||{},big={...bb,...ba};
+ big.notes={...(bb.notes||{}),...(ba.notes||{})};big.flashKnown={...(bb.flashKnown||{}),...(ba.flashKnown||{})};
+ big.days=[...new Set([...(bb.days||[]),...(ba.days||[])])];
+ let led=new Map();[...(bb.ledger||[]),...(ba.ledger||[])].forEach(e=>{if(e)led.set(e.id||JSON.stringify(e),e)});big.ledger=[...led.values()];
+ big.bonus=Math.max(bb.bonus||0,ba.bonus||0);out.big=big;return out}
+function applyServerProgress(n,remote){if(!remote||typeof remote!=='object')return;
+ let local={};try{local=JSON.parse(localStorage.getItem('onyx_'+n)||'{}')}catch(e){}
+ let bak={};try{bak=JSON.parse(localStorage.getItem('onyx_backup_'+n)||'{}')}catch(e){}
+ let merged=mergeProgress(mergeProgress(local,bak),remote);
+ try{localStorage.setItem('onyx_backup_'+n,JSON.stringify(merged))}catch(e){}
+ localStorage.setItem('onyx_'+n,JSON.stringify(merged))}
+/* restore from backup if current copy looks wiped */
+try{if(user){let cur=JSON.parse(localStorage.getItem('onyx_'+user)||'{}'),bak=JSON.parse(localStorage.getItem('onyx_backup_'+user)||'{}');
+ let nAns=o=>Object.keys((o&&o.ans)||{}).length+Object.keys((o&&o.done)||{}).length;
+ if(nAns(bak)>nAns(cur))localStorage.setItem('onyx_'+user,JSON.stringify(mergeProgress(cur,bak)))}}catch(e){}
 async function hash(t){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
 const SB_URL='https://wdsycgbabnnksdcifqwb.supabase.co',SB_KEY='sb_publishable_3pigDHtxGKHcKHXmIKt4lQ_G6RzgSy-';
 let sbOk=null;
@@ -299,12 +321,12 @@ let rr=await rpc('onyx_login',{p_name:n,p_password:p});
 if(!rr.err&&rr.v){if(rr.v.status==='cancelled')return alert('كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق');
 if(rr.v.status!=='ok')return alert('كلمة السر غلط');
 localStorage.setItem('onyx_token',rr.v.token);
-if(rr.v.progress)localStorage.setItem('onyx_'+n,JSON.stringify(rr.v.progress));
+applyServerProgress(n,rr.v.progress);
 user=n;localStorage.setItem('onyx_user',user);return render()}
 let rows=await sb('students?name=eq.'+sbEnc(n)+'&select=name,pass_hash');
 if(rows!==null){if(rows.length){if(rows[0].pass_hash!==h)return alert(rows[0].pass_hash===null?'كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق':'كلمة السر غلط')}
 else await sb('students',{method:'POST',body:JSON.stringify({name:n,pass_hash:h})});
-let pr=await sb('progress?name=eq.'+sbEnc(n)+'&select=data');if(pr&&pr.length&&pr[0].data)localStorage.setItem('onyx_'+n,JSON.stringify(pr[0].data))}
+let pr=await sb('progress?name=eq.'+sbEnc(n)+'&select=data');if(pr&&pr.length)applyServerProgress(n,pr[0].data)}
 else{let users=JSON.parse(localStorage.getItem('onyx_users')||'{}');
 if(n in users&&users[n]!==h)return alert(users[n]===null?'كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق':'كلمة السر غلط');
 if(!(n in users)){let d=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');d[n]=Date.now();localStorage.setItem('onyx_user_dates',JSON.stringify(d))}
@@ -330,7 +352,7 @@ if(!user){app.innerHTML=`<section class="login anim-rise"><div class="anim-float
 let s=store();
 app.innerHTML=`<section class="anim-rise" style="padding-top:24px"><h1 style="font-size:30px;font-weight:900;margin:0">أهلًا ${esc(user)}${isAdmin?adminBadge(user):''} 👋 اختار المادة</h1>
 <p class="dim" style="margin-top:4px">7 مواد • 73 محاضرة ووحدة • 1101 بنك + 611 تدريب مختلف • 162 سؤال كود 💻 • 461 صف «لو شفت افتكر» • تقدمك محفوظ باسمك</p>
-<button class="searchbar pressable" onclick="showSearch()">🔍 ابحث في أي مكان في المنهج… فصل، سؤال، كلمة مفتاحية</button><button class="pressable" style="width:100%;margin-top:12px;border-radius:16px;padding:18px;background:linear-gradient(135deg,var(--accent),var(--gold));color:#fff;font-size:20px;font-weight:900;box-shadow:var(--shadow)" onclick="showExams()">📝 الامتحانات — أنواع وأنظمة مختلفة وأسئلة جديدة كل مرة 🎯</button><button class="pressable" style="width:100%;margin-top:12px;border-radius:16px;padding:18px;background:linear-gradient(135deg,#0ea5e9,var(--accent));color:#fff;font-size:20px;font-weight:900;box-shadow:var(--shadow)" onclick="showBigHub()">🚀 مركز ONYX — صدارة وتحديات وفلاش كاردز وخطة وبومودورو وإعدادات ⚙️</button>${encourageCard()}
+<button class="searchbar pressable" onclick="showSearch()">🔍 ابحث في أي مكان في المنهج… فصل، سؤال، كلمة مفتاحية</button>${encourageCard()}
 <div class="grid">${DATA.map((x,i)=>{let done=x.units.filter((u,j)=>s.done[x.id+j]).length,qs=allQ(x),ans=qs.filter((_,j)=>s.ans[x.id+'q'+j]!==undefined),right=ans.filter((o,j)=>s.ans[x.id+'q'+qs.indexOf(o)]).length;
 let doneQ=Object.keys(s.ans).filter(k=>k.startsWith(x.id+'q')).length,rightQ=Object.keys(s.ans).filter(k=>k.startsWith(x.id+'q')&&s.ans[k]).length,pct=qs.length?Math.round(doneQ/qs.length*100):0;
 let code=CODEQ.filter(c=>c.subject===x.id).length;
@@ -1331,7 +1353,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=29;
+ const ONYX_BUILD=30;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
