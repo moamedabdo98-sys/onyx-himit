@@ -97,6 +97,16 @@ td .tile{border-radius:12px}
 .bookpage ul,.bookpage ol{padding-inline-start:22px;margin:8px 0}.bookpage li{margin:5px 0}
 @media(max-width:640px){table{min-width:300px;font-size:14px;line-height:1.65}th,td{padding:9px 10px}th{font-size:13.5px}.tblwrap{border-radius:13px}}
 @media print{.tblwrap{overflow:visible;box-shadow:none}table{min-width:0;font-size:12px}th,td{padding:6px 8px}}
+/* 🎓 lectures — focus colors & highlights */
+.lec-idea{border-radius:16px;padding:14px 16px;line-height:1.9;font-size:16.5px}
+.lec-focus{border-radius:16px;padding:14px 16px;background:linear-gradient(135deg,rgba(242,220,138,.55),rgba(201,162,39,.16));border:2px solid var(--gold);line-height:1.85}
+[data-theme=dark] .lec-focus,body.dark .lec-focus{background:linear-gradient(135deg,rgba(201,162,39,.28),rgba(201,162,39,.08))}
+.lec-exam{border-radius:16px;padding:14px 16px;background:color-mix(in srgb,#ec4899 10%,var(--surface));border:2px dashed #ec4899;line-height:1.85}
+.lec-h{margin:4px 0 0;font-weight:900;font-size:17px}
+.lec-grid{display:grid;gap:10px}@media(min-width:640px){.lec-grid{grid-template-columns:1fr 1fr}}
+.lec-card{border-radius:16px;padding:13px 15px;line-height:1.85;font-size:15.5px}
+.lec-num{display:inline-grid;place-items:center;height:26px;min-width:26px;border-radius:9px;color:#fff;font-weight:900;font-size:13px;margin-inline-end:7px;vertical-align:middle}
+.lec-ex{border-radius:16px;padding:14px 16px;background:var(--goodbg);color:var(--good);line-height:1.85}
 .opt{display:block;width:100%;text-align:start;margin-top:8px;padding:12px 16px;border-radius:12px;background:var(--surface2);font-weight:700}.opt.right{background:var(--goodbg);color:var(--good)}.opt.wrong{background:var(--badbg);color:var(--bad)}
 .encourage{margin-top:18px;padding:18px 20px;text-align:center;border:2px solid color-mix(in srgb,var(--gold) 55%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 14%,var(--surface)),color-mix(in srgb,var(--accent) 12%,var(--surface)))}
 .encourage .enc-ico{font-size:28px}.encourage .enc-txt{font-size:20px;font-weight:900;margin-top:4px;transition:opacity .35s}.encourage .enc-sub{color:var(--dim);font-size:13px;font-weight:700;margin-top:4px}
@@ -671,6 +681,23 @@ function bookTab(x){
  </article>`;
 }
 
+
+/* 🎓 lecture body: idea, focus, colored key cards, exam alert, tables */
+function lectureBody(x,u){
+ let kps=keypts(u).slice();if(!kps.length)kps=(u.triggers||[]).map(t=>trigRem(t)).filter(Boolean);
+ let pal=[x.hue,'#c9a227','#0ea5a4','#ec4899','#3b82f6','#f97316'];
+ let forms=u.formulas||[],trigs=u.triggers||[],codes=u.code_examples||[],exs=u.worked_examples||[];
+ return `
+ ${summary(u)?`<div class="lec-idea" style="background:${x.soft}"><b style="color:${x.hue}">📌 الفكرة في سطرين:</b> ${esc(bookShort(summary(u),460))}</div>`:''}
+ ${kps[0]?`<div class="lec-focus"><b>🎯 ركّز هنا — أهم نقطة في المحاضرة:</b><br>${esc(bookShort(kps[0],340))}</div>`:''}
+ ${trigs[0]?`<div class="lec-exam"><b style="color:#ec4899">⚠️ دي اللي بتيجي في الامتحان:</b> لو شفت <b>${esc(trigSee(trigs[0]))}</b> ← افتكر: ${esc(trigRem(trigs[0]))}</div>`:''}
+ ${kps.length?`<h4 class="lec-h">⭐ النقاط الجوهرية <span class="dim" style="font-size:13px">(${Math.min(kps.length,8)}${kps.length>8?' من '+kps.length+' — الباقي في الملخص الكامل':''})</span></h4>
+ <div class="lec-grid">${kps.slice(0,8).map((k,j)=>{let c=pal[j%pal.length];return `<div class="lec-card" style="background:color-mix(in srgb,${c} 11%,var(--surface));border-inline-start:5px solid ${c}"><span class="lec-num" style="background:${c}">${j+1}</span>${esc(bookShort(k,300))}</div>`}).join('')}</div>`:''}
+ ${forms.length?`<h4 class="lec-h">🧮 القوانين في جدول</h4><div class="tblwrap"><table><tr><th style="background:${x.soft};color:${x.hue}">#</th><th style="background:${x.soft};color:${x.hue}">القانون / القاعدة</th></tr>${forms.map((f,j)=>`<tr><td>${j+1}</td><td dir="auto"><b>${esc(typeof f==='string'?f:(f.formula||f.name||''))}</b>${f&&f.notes_ar?' — '+esc(f.notes_ar):''}</td></tr>`).join('')}</table></div>`:''}
+ ${codes.length?`<h4 class="lec-h">💻 كود المحاضرة</h4>${codes.slice(0,2).map(c=>codeBlock(c,x.id==='cs'?'C++':'C#')).join('')}`:''}
+ ${exs.length?`<h4 class="lec-h">✅ مثال محلول</h4>${exs.slice(0,2).map(e=>`<div class="lec-ex"><b>${esc(e.q||e.question||e.title||e.problem||'مثال')}</b><br><b>الحل:</b> ${esc(e.solution||e.answer||e.explain_ar||'')}</div>`).join('')}`:''}
+ ${trigs.length>1?`<h4 class="lec-h">👀 لو شفت… افتكر</h4><div class="tblwrap"><table><tr><th style="background:${x.soft};color:${x.hue}">لو شفت 👀</th><th style="background:var(--surface2)">افتكر 💡</th></tr>${trigs.slice(0,8).map(t=>`<tr><td><b>${esc(trigSee(t))}</b></td><td>${esc(trigRem(t))}</td></tr>`).join('')}</table></div>`:''}`;
+}
 function subject(id){adminOpen=false;navEnter('subject',id);paintChrome();let x=DATA.find(v=>v.id===id),s=store(),qs=allQ(x),done=x.units.filter((u,i)=>s.done[id+i]).length,code=CODEQ.filter(c=>c.subject===id).length;
 let doneQ=Object.keys(s.ans).filter(k=>k.startsWith(id+'q')).length,rightQ=Object.keys(s.ans).filter(k=>k.startsWith(id+'q')&&s.ans[k]).length,body='';
 if(curTab==='lectures'){body=`<p class="dim" style="font-weight:700">${x.units.length} محاضرة/وحدة، كل واحدة بملخصها ونقاطها الجوهرية وأسئلتها من صلبها — لأن سؤال الامتحان بييجي من كل محاضرة 🎯 دوس على أي محاضرة عشان تفتحها 👇</p>
@@ -685,8 +712,7 @@ ${(u.triggers||[]).length?`<span class="badge" style="background:${x.soft};color
 ${s.done[id+i]?'<span class="badge" style="background:var(--goodbg);color:var(--good);font-size:11px">✅ خلصتها</span>':''}</span></span>
 <span style="color:${x.hue};font-weight:900;transform:rotate(${open?180:0}deg);transition:.3s">⌄</span></button>
 <div class="accbody ${open?'open':''}"><div class="accinner"><div class="acccontent">
-<div>${keypts(u).slice(0,3).map(k=>`<p style="margin:6px 0"><span style="color:${x.hue}">•</span> ${esc(k)}</p>`).join('')||`<p class="rel">${esc(summary(u))}</p>`}
-${keypts(u)[0]?`<p><b style="color:${x.hue}">⭐ أهم نقطة:</b> ${esc(keypts(u)[0])}</p>`:''}</div>
+${lectureBody(x,u)}
 <button class="pressable" style="border-radius:16px;padding:12px 16px;font-weight:900;background:${s.done[id+i]?'var(--goodbg)':' '+x.soft};color:${s.done[id+i]?'var(--good)':x.hue}" onclick="toggleDone('${id}',${i})">${s.done[id+i]?'✅ خلصتها — دوس لو لسه':'علّم عليها إنك خلصتها ✓ عشان تظهر في خريطة المسار'}</button>
 <div class="actions"><button class="action pressable" onclick="curTab='summaries';sumMode='full';subject('${id}')"><b>📝 الملخص الكامل</b><br><span class="dim" style="font-size:14px">نقاط وأمثلة المحاضرة</span></button>
 <button class="action pressable" onclick="curTab='bank';bankFilter='${i}';bankPage=0;subject('${id}')"><b>❓ أسئلة المحاضرة</b><br><span class="dim" style="font-size:14px">${bankUnitCount(x,i)} سؤال بنك من صلبها</span></button>
