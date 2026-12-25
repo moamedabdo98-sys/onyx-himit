@@ -82,7 +82,7 @@ table{width:100%;border-collapse:collapse;min-width:420px}td,th{padding:10px 12p
 .pill{border-radius:999px;padding:6px 14px;font-size:14px;font-weight:800;background:var(--surface);box-shadow:var(--shadow)}.pill.on{color:#fff}
 .timeline{position:relative;display:grid;gap:12px}.tnode{display:flex;gap:12px}.node{height:44px;width:44px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:900;z-index:1;background:var(--surface);border:2px solid var(--border);color:var(--dim)}
 bdi{unicode-bidi:isolate}.qline{unicode-bidi:isolate}.qline.ltr{direction:ltr;text-align:left}.qline.rtl{direction:rtl;text-align:right}.qnum{unicode-bidi:isolate;direction:ltr}.qtext{unicode-bidi:isolate}.opt[dir=ltr]{text-align:left}.opt[dir=rtl]{text-align:right}.confetti{position:absolute;top:-4px;inset-inline-start:24px;display:flex;gap:4px}.confetti span{animation:conf .9s ease-out both}
-.trw{cursor:pointer;text-decoration:underline dotted var(--gold) 2px;text-underline-offset:3px}.trw:hover{background:rgba(201,162,39,.18);border-radius:4px}
+.trw{cursor:pointer;background:var(--surface2);border:1px solid rgba(201,162,39,.55);border-radius:999px;padding:.02em .38em;margin:0 .06em;box-decoration-break:clone;-webkit-box-decoration-break:clone;transition:background .15s,border-color .15s}.trw:hover{background:rgba(201,162,39,.28);border-color:var(--gold)}.trw:active{background:rgba(201,162,39,.42)}
 </style></head><body>
 <canvas id="ambient"></canvas>
 <header><div class="hwrap">
@@ -957,7 +957,7 @@ function trBoxHtml(text,ex,showEx,qtext){let terms=trTerms(text);
  return `<div class="anim-pop" style="margin-top:12px;padding:14px;border-radius:12px;background:var(--surface2);border:1.5px dashed var(--gold)">
  <b>🌐 ترجمة ومساعدة</b>
  ${terms.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${terms.map(([w,m])=>`<span class="pill" style="box-shadow:none"><b dir="ltr">${esc(w)}</b> = ${esc(m)}</span>`).join('')}</div>`
- :'<p class="dim" style="margin:8px 0 0">مفيش كلمات من القاموس في السؤال ده — دوس على أي كلمة إنجليزية تحتها خط عشان تشوف معناها.</p>'}
+ :'<p class="dim" style="margin:8px 0 0">مفيش كلمات من القاموس في السؤال ده — دوس على أي كلمة إنجليزية في كبسولة فاتحة عشان تشوف معناها.</p>'}
  <p style="margin:12px 0 0;line-height:1.9">🎯 <b>مقصد السؤال:</b> ${esc(qIntent(qtext||text))}</p>
  ${showEx&&ex?`<p style="margin:12px 0 0">💡 <b>الشرح بالعربي:</b> ${qRich(ex)}</p>`:''}</div>`}
 function trToggleCard(btn){let art=btn.closest('article'),box=art.querySelector('.trbox');
@@ -975,7 +975,7 @@ function trShow(w){let m=trLookup(w);let pop=document.getElementById('trPop');
  pop.innerHTML=`<div style="position:fixed;inset-inline:16px;bottom:18px;z-index:999;max-width:520px;margin:auto;background:var(--surface);color:var(--text);border:2px solid var(--gold);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.35);padding:16px 18px" class="anim-pop">
  <div class="row"><b dir="ltr" style="font-size:20px">${esc(w)}</b><button class="pill pressable" onclick="document.getElementById('trPop').innerHTML=''">✕</button></div>
  <p style="margin:8px 0 0;font-size:18px;font-weight:800">${m?'= '+esc(m):'الكلمة دي مش في قاموس الموقع لسه 📖'}</p>
- <p class="dim" style="margin:6px 0 0;font-size:13px">🌐 قاموس ONYX — دوس على أي كلمة إنجليزية تحتها خط عشان تترجمها</p></div>`;
+ <p class="dim" style="margin:6px 0 0;font-size:13px">🌐 قاموس ONYX — دوس على أي كلمة إنجليزية في كبسولة فاتحة عشان تترجمها</p></div>`;
  clearTimeout(window.__trT);window.__trT=setTimeout(()=>{if(pop)pop.innerHTML=''},9000)}
 document.addEventListener('click',e=>{let w=e.target.closest&&e.target.closest('.trw');
  if(!w)return;e.preventDefault();e.stopPropagation();trShow(w.dataset.w)},true);
