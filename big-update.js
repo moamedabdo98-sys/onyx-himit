@@ -32,7 +32,66 @@ else if(v==='plan'){h=card('🗓️ خطة مذاكرة حسب الامتحان'
 else if(v==='pomo'){h=card('🍅 بومودورو تركيز',`<div id="pomoClock" dir="ltr" style="font-size:56px;font-weight:900;text-align:center">${String(Math.floor(pomoLeft/60)).padStart(2,'0')}:${String(pomoLeft%60).padStart(2,'0')}</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="pill pressable" onclick="bigPomo(25)">25 دقيقة</button><button class="pill pressable" onclick="bigPomo(50)">50 دقيقة</button><button class="pill pressable" onclick="bigPomo(5)">راحة 5</button><button class="pill pressable" onclick="clearInterval(pomoT)">⏸️ وقف</button></div>`)}
 else if(v==='search'){h=card('🔍 بحث فوري',`<input autofocus placeholder="اكتب أي كلمة…" oninput="bigSearch(this.value)" style="width:100%"><div id="bigSr" class="list" style="margin-top:12px"></div>`)}
 else if(v==='voice'){app.innerHTML=quizHtml('🎙️ أسئلة صوتية',sample('voice-'+Date.now(),10));bigQuizRender();setTimeout(bigSpeak,300);return}
-else if(v==='cert'){h=card('🎓 شهادة إنجاز ONYX',`<div id="certBox" style="text-align:center;padding:28px;border:4px double var(--gold);border-radius:20px"><div style="font-size:44px">🏆</div><h2>شهادة إنجاز</h2><p>تشهد ONYX HIMIT بأن</p><h2>${esc(user)}</h2><p>حقق ${points(s)} نقطة وسلسلة ${streak(b)} يوم مذاكرة 🔥</p><p class="dim">Prepared by Team: ONYX</p></div><button class="submit pressable" onclick="window.print()">🖨️ اطبع / احفظ PDF</button>`)}
+else if(v==='cert'){let right=Object.values(s.ans||{}).filter(Boolean).length,ansN=Object.keys(s.ans||{}).length,doneN=Object.values(s.done||{}).filter(Boolean).length,pts=points(s),lvl=pts>=1000?'🏆 أسطورة ONYX':pts>=500?'🥇 نجم الدفعة':pts>=200?'🥈 ماشي صح يا بطل':'🌱 بداية قوية';
+h=`<style>
+#certBox{position:relative;overflow:hidden;box-sizing:border-box;aspect-ratio:297/210;max-width:980px;margin:auto;border-radius:18px;text-align:center;color:#1e1b4b;
+ background:radial-gradient(ellipse at 15% 0%,rgba(124,58,237,.20),transparent 55%),radial-gradient(ellipse at 85% 100%,rgba(201,162,39,.28),transparent 55%),linear-gradient(135deg,#fffdf4,#fdf6e0 45%,#f5eeda);
+ border:3px solid #c9a227;box-shadow:0 24px 60px rgba(30,27,75,.35),inset 0 0 0 6px #fffdf4,inset 0 0 0 8px rgba(201,162,39,.65);
+ padding:clamp(18px,4.5%,44px) clamp(16px,5%,56px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.2%,12px);
+ -webkit-print-color-adjust:exact;print-color-adjust:exact}
+#certBox *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#certBox::before{content:'🎓';position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(180px,38vw,380px);opacity:.07;pointer-events:none}
+#certBox .corner{position:absolute;width:64px;height:64px;border:4px solid #7c3aed;opacity:.85;pointer-events:none}
+#certBox .c1{top:12px;inset-inline-start:12px;border-inline-end:0;border-bottom:0;border-start-start-radius:14px}
+#certBox .c2{top:12px;inset-inline-end:12px;border-inline-start:0;border-bottom:0;border-start-end-radius:14px}
+#certBox .c3{bottom:12px;inset-inline-start:12px;border-inline-end:0;border-top:0;border-end-start-radius:14px}
+#certBox .c4{bottom:12px;inset-inline-end:12px;border-inline-start:0;border-top:0;border-end-end-radius:14px}
+#certBox .cert-brand{font-weight:900;letter-spacing:.35em;color:#7c3aed;font-size:clamp(12px,2vw,17px)}
+#certBox .cert-title{margin:0;font-size:clamp(30px,6vw,58px);font-weight:900;line-height:1.15;
+ background:linear-gradient(90deg,#4c1d95,#7c3aed 40%,#c9a227 75%,#92400e);-webkit-background-clip:text;background-clip:text;color:transparent}
+#certBox .cert-sub{margin:0;color:#57534e;font-weight:700;font-size:clamp(13px,2.2vw,19px)}
+#certBox .cert-name{margin:0;font-size:clamp(26px,5.2vw,50px);font-weight:900;color:#1e1b4b;
+ border-bottom:3px solid;border-image:linear-gradient(90deg,transparent,#c9a227,transparent) 1;padding:0 clamp(18px,6%,64px) 6px}
+#certBox .cert-stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+#certBox .cert-stat{background:rgba(255,255,255,.75);border:2px solid rgba(201,162,39,.7);border-radius:16px;padding:8px 16px;min-width:104px}
+#certBox .cert-stat b{display:block;font-size:clamp(18px,3vw,27px);color:#4c1d95}
+#certBox .cert-stat span{font-size:12.5px;font-weight:800;color:#78716c}
+#certBox .cert-foot{width:100%;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:2px;color:#57534e;font-weight:700;font-size:clamp(11px,1.8vw,15px)}
+#certBox .seal{position:relative;width:clamp(72px,11vw,104px);height:clamp(72px,11vw,104px);flex:none;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#fde68a,#c9a227 55%,#92400e);border:3px dashed rgba(255,253,244,.9);
+ box-shadow:0 10px 24px rgba(146,64,14,.45),inset 0 0 0 5px rgba(146,64,14,.35);
+ display:grid;place-items:center;color:#fffdf4;font-weight:900;text-align:center;line-height:1.1}
+#certBox .seal small{display:block;font-size:9px;letter-spacing:.25em}
+#certBox .seal::before,#certBox .seal::after{content:'';position:absolute;bottom:-26px;width:22px;height:38px;z-index:-1;
+ background:linear-gradient(#7c3aed,#4c1d95);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+#certBox .seal::before{inset-inline-start:12px;transform:rotate(14deg)}
+#certBox .seal::after{inset-inline-end:12px;transform:rotate(-14deg)}
+@media print{
+ @page{size:A4 landscape;margin:0}
+ body.print-cert{margin:0;background:#fff}
+ body.print-cert>*:not(#certBox){display:none!important}
+ body.print-cert #certBox .cert-title{background:none;color:#4c1d95}
+ body.print-cert #certBox{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:0;box-shadow:none;margin:0}
+}
+</style>`+card('🎓 شهادة إنجاز ONYX',`<div id="certBox">
+<span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+<div class="cert-brand" dir="ltr">ONYX • HIMIT</div>
+<h2 class="cert-title">شهادة إنجاز 🏆</h2>
+<p class="cert-sub">تشهد <b>ONYX HIMIT</b> بأن الطالب/ة</p>
+<h2 class="cert-name">${esc(user)}${isAdmin?adminBadge(user):''}</h2>
+<p class="cert-sub">قد حقق مستوى <b>${lvl}</b> في مذاكرة مواد الدفعة، تقديرًا لاجتهاده واستمراره 🎓</p>
+<div class="cert-stats">
+<div class="cert-stat"><b>⭐ ${pts}</b><span>نقطة</span></div>
+<div class="cert-stat"><b>🔥 ${streak(b)}</b><span>يوم سلسلة مذاكرة</span></div>
+<div class="cert-stat"><b>✅ ${right}/${ansN}</b><span>إجابة صح</span></div>
+<div class="cert-stat"><b>🎓 ${doneN}</b><span>محاضرة خلصها</span></div>
+<div class="cert-stat"><b>📝 ${(s.exams||[]).length}</b><span>امتحان</span></div>
+</div>
+<div class="cert-foot"><span>📅 ${new Date().toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric'})}</span>
+<span class="seal"><span>ONYX<small>★ HIMIT ★</small></span></span>
+<span dir="ltr">Prepared by<br><b>Team: ONYX</b></span></div>
+</div><button class="submit pressable" onclick="printCert()">🖨️ اطبع الشهادة / احفظها PDF</button>
+<p class="dim">الطباعة بتطلع الشهادة بس على صفحة A4 بالعرض — فعّل «رسومات الخلفية» في نافذة الطباعة عشان الألوان تظهر كاملة 🎨</p>`)}
 else if(v==='profile'){let right=Object.values(s.ans||{}).filter(Boolean).length,ans=Object.keys(s.ans||{}).length,done=Object.values(s.done||{}).filter(Boolean).length;
 h=card('👤 ملفي وإنجازاتي',`<p style="font-size:20px"><b>${esc(user)}</b>${isAdmin?adminBadge(user):''}</p><p>⭐ النقاط: <b>${points(s)}</b> • 🔥 السلسلة: <b>${streak(b)} يوم</b></p><p>✅ إجابات صح: ${right} من ${ans} • 🎓 محاضرات خلصتها: ${done} • 📝 امتحانات: ${(s.exams||[]).length}</p><p>${points(s)>=1000?'🏆 أسطورة ONYX':points(s)>=500?'🥇 نجم الدفعة':points(s)>=200?'🥈 ماشي صح':'🌱 البداية دايمًا صعبة، كمل!'}</p>`)}
 else if(v==='room'){h=card('👥 غرفة مذاكرة',`<p class="dim">اعمل غرفة وشارك الكود مع صحابك، أو ادخل بكود غرفة. كل واحد باسمه الفريد وحسابه الخاص.</p><input id="roomName" placeholder="اسم الغرفة…"><button class="submit pressable" onclick="bigRoom()">اعمل / ادخل الغرفة</button><div>${b.rooms.map(r=>`<p>👥 <b>${esc(r.name)}</b> — كود: <code dir="ltr">${esc(r.code)}</code> • أعضاء: ${r.members.map(esc).join('، ')}</p>`).join('')||'<p class="dim">لسه مفيش غرف.</p>'}</div>`)}
@@ -44,6 +103,15 @@ else if(v==='access'){h=card('🔠 خط واختصارات',`<p>حجم الخط:
 else if(v==='settings'){h=card('⚙️ الإعدادات',`<p>👤 الحساب: <b>${esc(user)}</b></p><div style="display:grid;gap:10px"><button class="pill pressable" onclick="toggleTheme()">🌙/☀️ تبديل المظهر</button><button class="pill pressable" onclick="bigView('access')">🔠 حجم الخط والاختصارات</button><button class="pill pressable" onclick="bigNotify()">🔔 تفعيل الإشعارات</button><button class="pill pressable" onclick="bigView('offline')">📴 وضع الأوفلاين</button><button class="pill pressable" onclick="bigView('notes')">📝 ملاحظاتي</button><button class="pill pressable" style="background:#e11d48;color:#fff;font-weight:900" onclick="if(confirm('تسجل خروج؟'))logout()">🚪 تسجيل الخروج</button></div><p class="dim" id="notifyOut">${'Notification' in window?'حالة الإشعارات: '+Notification.permission:'الإشعارات مش مدعومة في المتصفح ده'}</p>`)}
 else if(v==='points'){h=card('🔥 نقاط وسلسلة أيام',`<p style="font-size:24px">⭐ ${points(s)} نقطة</p><p style="font-size:20px">🔥 سلسلة ${streak(b)} يوم — أيام مذاكرتك: ${b.days.length}</p><p class="dim">كل إجابة صح 10 نقاط، محاضرة تخلصها 20، امتحان 50، وتحدي اليوم بونص.</p>`)}
 app.innerHTML=head(feats.find(f=>f[0]===v)[1]+' '+feats.find(f=>f[0]===v)[2])+h+'</section>';scrollTo(0,0)};
+window.printCert=function(){let cert=document.getElementById('certBox');if(!cert)return window.print();
+ /* move cert to <body>: transformed ancestors would trap position:fixed
+    and clip it in print; restore it exactly where it was afterwards */
+ let parent=cert.parentNode,next=cert.nextSibling;
+ document.body.appendChild(cert);document.body.classList.add('print-cert');
+ let done=()=>{document.body.classList.remove('print-cert');
+  if(parent){if(next&&next.parentNode===parent)parent.insertBefore(cert,next);else parent.appendChild(cert)}
+  removeEventListener('afterprint',done)};
+ addEventListener('afterprint',done);setTimeout(done,60000);window.print()};
 window.bigPlan=function(){let x=DATA.find(v=>v.id===$('#planSub').value),d=$('#planDate').value;if(!d)return alert('اختار تاريخ الامتحان');let days=Math.max(1,Math.ceil((new Date(d)-new Date(today()))/864e5)),per=Math.ceil(x.units.length/days);
 let text=`خطة ${x.ar}: ${days} يوم لحد الامتحان، ${per} محاضرة/يوم. `+x.units.map((u,i)=>`يوم ${Math.floor(i/per)+1}: ${title(u)}`).join(' • ');
 let[s,b]=B();b.plan={subject:x.id,date:d,text};saveB(s);$('#planOut').innerHTML=`<p style="line-height:2">${esc(text)}</p>`};
