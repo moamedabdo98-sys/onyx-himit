@@ -261,13 +261,13 @@ function periodPoints(d,from){
 async function leaderboardRows(){
  /* Edit 36: pull-merge first, so a fresh phone shows the account's real
     points instead of its empty local copy. */
- try{await syncProgress(true)}catch(e){}
+ try{await syncProgress(true);ledgerTick();await syncLedger()}catch(e){} /* Edit 37: push own progress+ledger before ranking */
  let from=periodStart(lbPeriod),byName=new Map();
  /* local device accounts first (always correct for this device, incl. admin) */
  localAccountNames().forEach(name=>{
   let d={};try{d=JSON.parse(localStorage.getItem('onyx_'+name)||'{}')}catch(e){}
   if(name===user){try{d=store()}catch(e){}}
-  byName.set(name,{name,pts:periodPoints(d,from),avatar:d.big&&d.big.avatar})});
+  byName.set(name,{name,pts:periodPoints(d,from),solved:Object.keys(d.ans||{}).length,avatar:d.big&&d.big.avatar})});
  /* central (after v35 SQL): every student + admin, historical included.
     Merge by name taking the larger value so nobody present locally is lost
     when the server copy is older, and vice versa. */
@@ -275,9 +275,9 @@ async function leaderboardRows(){
   if(!r.err&&Array.isArray(r.v))r.v.forEach(o=>{
    if(!o||!o.name||isTestName(o.name))return;
    let cur=byName.get(o.name);
-   if(!cur)byName.set(o.name,{name:o.name,pts:+o.pts||0,avatar:o.avatar});
-   else{cur.pts=Math.max(cur.pts,+o.pts||0);if(!cur.avatar)cur.avatar=o.avatar}})}catch(e){}
- return [...byName.values()].sort((a,b)=>b.pts-a.pts||a.name.localeCompare(b.name))}
+   if(!cur)byName.set(o.name,{name:o.name,pts:+o.pts||0,solved:+o.solved||0,avatar:o.avatar});
+   else{cur.pts=Math.max(cur.pts,+o.pts||0);cur.solved=Math.max(cur.solved||0,+o.solved||0);if(!cur.avatar)cur.avatar=o.avatar}})}catch(e){}
+ return [...byName.values()].sort((a,b)=>b.pts-a.pts||(b.solved||0)-(a.solved||0)||a.name.localeCompare(b.name))}
 async function roomLeaderboardRows(){
  /* central first (after v33 SQL): average = total member points / count */
  try{let r=await rpc('onyx_rooms_leaderboard',{});if(!r.err&&Array.isArray(r.v)&&r.v.length)return r.v}catch(e){}
@@ -312,7 +312,7 @@ function renderLeaderboard(){
   el.innerHTML=rows.length?rows.map((r,i)=>`<div class="lbrow ${r.name===user?'me':''}">
    <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
    ${r.avatar?`<img class="avatarImg" src="${r.avatar}" alt="">`:'<span style="font-size:28px">👤</span>'}
-   <b>${escH(r.name)}${adminBadge(r.name)}</b><span style="margin-inline-start:auto;font-weight:900">⭐ ${r.pts}</span></div>`).join('')
+   <b>${escH(r.name)}${adminBadge(r.name)}</b>${r.solved?`<span class="dim" style="font-size:13px;font-weight:700">حل ${r.solved} سؤال</span>`:''}<span style="margin-inline-start:auto;font-weight:900">⭐ ${r.pts}</span></div>`).join('')
    :'<p class="dim">لسه مفيش نقاط في الفترة دي — حل أول سؤال وافتح الصدارة 💪</p>'});
 }
 function buildDeck(){flashDeck=[];
