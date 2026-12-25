@@ -649,6 +649,7 @@ ${c.sheet?'<span class="badge" style="background:#fef3c7;color:#92400e">⭐ من
 <div style="font-size:18px;font-weight:800" class="rel">${qRender(c.q)}</div>${c.code&&(c.type==='output'||c.type==='write')?codeBlock(c.code,c.subject==='cs'?'C++':'C#'):''}
 ${['modify','fix','write'].includes(c.type)?codeEditor(c):''}
 ${c.choices?shuf(c.choices,c.subject+c.unit+c.q+(c.code||'')).map(o=>optBtn(o,`pick(this,'${esc(c.answer).replace(/'/g,"\\'")}','')`)).join(''):''}
+<button class="pill pressable" style="margin-top:12px" onclick="trToggleCard(this)">🌐 ترجمة</button><div class="trbox"></div>
 <button class="pill pressable" style="margin-top:12px" onclick="this.nextElementSibling.style.display='block'">شوف الإجابة النموذجية</button>
 <div class="modelbox" style="display:none;margin-top:12px"><div dir="ltr" style="background:#101828;border-radius:12px;padding:12px"><div style="color:#8b98b8;font-size:12px">▶ OUTPUT / ANSWER</div><pre style="background:transparent;color:#fde68a;font-weight:700;margin:0;padding:6px 0">${esc(c.answer)}</pre></div>
 <p class="dim">${qRich(c.explain)}</p></div><div class="ex" style="display:none;margin-top:12px;padding:12px;border-radius:12px"></div></article>`}
@@ -893,11 +894,71 @@ function trTerms(text){let t=' '+String(text||'').toLowerCase()+' ',found=[],see
  for(let p in TR_PHRASES)if(t.includes(p)){found.push([p,TR_PHRASES[p]]);seen.add(p)}
  for(let w of t.match(/[a-z][a-z-]{2,}/g)||[]){let m=trLookup(w);if(m&&!seen.has(w)){seen.add(w);found.push([w,m])}}
  return found.slice(0,24)}
-function trBoxHtml(text,ex,showEx){let terms=trTerms(text);
+
+function qTopic(text){let stop=new Set(['what','which','when','where','why','how','who','following','correct','choose','answer','question','used','use','does','did','will','would','can','could','the','and','for','with','from','into','that','this','these','those','are','is','was','were','been','being','have','has','had','not','only','each','must','than','then','them','they','their','there','here','about','between','inside','outside','before','after','during','while','because','according','based','related','given','shown','above','below','same','different','other','another','first','second','last','next','previous','main','general','specific','certain','particular','various','several','many','much','few','more','most','least','all','any','some','none','every','true','false','define','explain','describe','discuss','mention','list','calculate','compute','convert','complete','match','arrange','difference','equal','equals','صح','غلط']);
+ let out=[],seen=new Set(),phraseWords=new Set();
+ for(let [w,m] of trTerms(text)){if(w.includes(' '))w.split(' ').forEach(x=>phraseWords.add(x));else if(phraseWords.has(w))continue;if(stop.has(w)||seen.has(m))continue;seen.add(m);out.push(m.split('/')[0].trim());if(out.length>=4)break}
+ return out.join(' و')}
+function qIntent(raw){let t=String(raw||'').replace(/^\s*\d+\s*[.)-]\s*/,'').trim(),low=t.toLowerCase(),topic=qTopic(t),about=topic?` عن «${topic}»`:'';
+ let m;
+ if(/صح ولا غلط|صح أم خطأ|صح او غلط|true or false|put\s*\(?[✓✔].*\(?[x✗]|✓\s*or\s*x/i.test(t))return 'السؤال عايزك تحكم على الجملة دي: هل هي صح ولا غلط؟ ركّز في كل كلمة فيها قبل ما تختار.';
+ if(/odd one|does not belong|لا ينتمي|المختلف|الشاذ/i.test(t))return `السؤال عايزك تلاقي الاختيار المختلف عن الباقي${about}، يعني اللي مش ماشي مع نفس الفكرة.`;
+ if(/ما الناتج|ناتج الكود|output|what (is|will be) printed|what does .* print|result of (the )?(code|program)|printed\?/i.test(t))return 'السؤال عايز ناتج تنفيذ الكود أو التعبير ده. تتبّع القيم خطوة خطوة زي ما الكمبيوتر هينفّذها، وبعدين اختار الناتج.';
+ if(/صلّح الخطأ|صلح الخطأ|صحّح|correct the error|fix the (error|code)|find the error|spot the error/i.test(t))return 'السؤال فيه كود فيه خطأ، وعايزك تلاقي مكان الغلط وتصلّحه عشان الكود يشتغل صح.';
+ if(/عدّل الكود|عدل الكود|modify|change the code|rewrite/i.test(t))return 'السؤال عايزك تعدّل الكود الموجود عشان يحقق المطلوب الجديد المكتوب في السؤال، مش تكتبه من الصفر.';
+ if(/اكتب كود|اكتب برنامج|write (a )?(code|program)|implement/i.test(t))return 'السؤال عايزك تكتب كود بنفسك يحقق المطلوب الموصوف، خطوة خطوة من الإدخال لحد الناتج.';
+ if(/how many iterations|عدد مرات التكرار|كم مرة.*(يتكرر|تنفذ|لفة)/i.test(t))return 'السؤال عايز عدد مرات تنفيذ الحلقة (عدد اللفات). تتبّع قيمة العدّاد والشرط لحد ما الحلقة تقف.';
+ if(/values of .* during|قيم .* أثناء التنفيذ|list the values/i.test(t))return 'السؤال عايز القيم اللي المتغير بياخدها أثناء التنفيذ بالترتيب، لفة بعد لفة.';
+ if(/goal of (this|the) loop|هدف الحلقة|الهدف من الحلقة/i.test(t))return 'السؤال عايز الهدف من الحلقة دي: هي بتكرر إيه وبتجمع أو بتحسب إيه في الآخر؟';
+ if(/loop start|identify the .*condition.*step|بداية الحلقة.*شرط.*خطوة/i.test(t))return 'السؤال عايزك تحدّد أجزاء الحلقة: بتبدأ منين، وشرط استمرارها إيه، وخطوة الزيادة أو النقصان قد إيه.';
+ if(/function name|اسم الدالة/i.test(t))return 'السؤال عايز اسم الدالة المعرّفة في الكود بس، من غير نوع الرجوع ولا الباراميترات.';
+ if(/function header|header exactly|رأس الدالة/i.test(t))return 'السؤال عايز سطر تعريف الدالة (الهيدر) مكتوب زي ما هو بالظبط في الكود.';
+ if(/function signature|توقيع الدالة/i.test(t))return 'السؤال عايز توقيع الدالة، يعني اسمها مع أنواع الباراميترات اللي بتاخدها.';
+ if(/return type|نوع الرجوع|نوع القيمة الراجعة/i.test(t))return 'السؤال عايز نوع القيمة اللي الدالة بترجعها لما تخلص شغلها.';
+ if(/parameters of|باراميترات الدالة|الباراميترات/i.test(t))return 'السؤال عايز الباراميترات المعرّفة في الدالة، يعني المدخلات المكتوبة في تعريفها بأنواعها.';
+ if(/arguments passed|الـ ?arguments|القيم المبعوتة/i.test(t))return 'السؤال عايز القيم الفعلية اللي اتبعتت للدالة وقت استدعائها، مش أسماء الباراميترات.';
+ if(/calling statement|function call|جملة الاستدعاء|سطر الاستدعاء/i.test(t))return 'السؤال عايز السطر اللي بيستدعي الدالة وبيشغّلها من مكان تاني في البرنامج.';
+ if(/body\d|flowchart|فلوتشارت|مخطط انسيابي/i.test(t))return 'السؤال على الفلوتشارت: تتبّع الشروط بأسهم Yes وNo عشان تعرف أي جزء هيتنفذ وامتى.';
+ if(/converted into a switch|تحويل.*switch|يتحول.*switch/i.test(t))return 'السؤال عايز الشرط اللي يخلي الشكل ده ينفع يتحول لـ switch-case بدل الشروط المتسلسلة.';
+ if(/احسب|calculate|compute|find the value|أوجد قيمة|قيمة .* تساوي|equals\?|equal to\?/i.test(t))return `السؤال عايزك تحسب القيمة المطلوبة${about} من المعطيات اللي في السؤال، خطوة خطوة وبترتيب العمليات الصح.`;
+ if(/difference between|الفرق بين|compare|قارن|how is .* different/i.test(t))return `السؤال عايز الفرق أو المقارنة${about}، يعني إيه اللي بيميز كل واحد عن التاني.`;
+ if((m=low.match(/what does (.+?) do\b/)))return `السؤال بيسأل عن وظيفة «${m[1].trim()}»: بيعمل إيه بالظبط لما يتنفذ؟ اختار الوصف اللي بيطابق وظيفته.`;
+ if((m=low.match(/role of (.+?)(?:\?|$)/)))return `السؤال بيسأل عن دور «${m[1].trim()}» ووظيفته الأساسية.`;
+ if(/وظيفة|دور .* إيه|بيعمل إيه|ماذا يفعل/i.test(t))return `السؤال بيسأل عن الوظيفة أو الدور${about}، يعني الحاجة دي بتفيد في إيه وبتعمل إيه.`;
+ if(/which keyword|أي كلمة محجوزة/i.test(t))return `السؤال عايز الكلمة المحجوزة الصحيحة في لغة البرمجة للمطلوب${about}.`;
+ if(/which (data )?type|أي نوع/i.test(t))return `السؤال عايز نوع البيانات المناسب${about}، فكّر في طبيعة القيمة: عدد صحيح ولا عشري ولا نص ولا صح/غلط.`;
+ if(/which of the following|أي مما يلي|أي من التالي|which statement|which one/i.test(t))return `السؤال عايزك تختار الاختيار الصحيح من اللي تحت${about}، واستبعد اللي مش منطبق على المطلوب.`;
+ if(/^which\b/i.test(t))return `السؤال عايزك تحدّد الاختيار الصحيح${about} من الاختيارات اللي تحت.`;
+ if(/how many|كم عدد|عدد .* كام/i.test(t))return `السؤال عايز عدد أو كمية محددة${about}، عدّ أو احسب من المعطيات قبل ما تختار.`;
+ if(/^why\b|لماذا|ليه/i.test(t))return `السؤال بيسأل عن السبب${about}، يعني ليه الحاجة دي بتحصل أو ليه بنستخدمها.`;
+ if(/^when\b|متى|امتى/i.test(t))return `السؤال بيسأل عن التوقيت أو الحالة اللي الحاجة دي بتحصل فيها${about}.`;
+ if(/^where\b|أين|فين/i.test(t))return `السؤال بيسأل عن المكان أو الموضع${about}.`;
+ if(/^who\b|من هو|مين/i.test(t))return `السؤال بيسأل عن الشخص أو الجهة المسؤولة${about}.`;
+ if(/^how\b|كيف|إزاي|ازاي/i.test(t))return `السؤال بيسأل عن الطريقة أو الكيفية${about}، يعني الخطوات أو الأسلوب اللي بيتم بيه.`;
+ if(/complete|fill in|أكمل|املأ الفراغ|الفراغ/i.test(t))return `السؤال عايزك تكمّل الجزء الناقص${about} بالاختيار اللي يخلي الجملة أو الكود صح.`;
+ if(/match|وصّل|طابق/i.test(t))return `السؤال عايزك توصّل كل عنصر بما يناسبه${about}.`;
+ if(/arrange|order the|رتّب|ترتيب الخطوات/i.test(t))return `السؤال عايز الترتيب الصحيح${about} من الأول للآخر.`;
+ if(/define|definition|ما معنى|عرّف|تعريف/i.test(t))return `السؤال عايز تعريف أو معنى المصطلح${about} ببساطة.`;
+ if(/explain|describe|discuss|اشرح|صف |ناقش/i.test(t))return `السؤال عايز شرح مبسط${about}، اذكر الفكرة الأساسية وازاي بتشتغل.`;
+ if(/\b(mention|list|state)\b|give (an )?example|اذكر|عدّد|مثال على/i.test(t))return `السؤال عايزك تذكر المطلوب${about}، من غير شرح طويل.`;
+ if(/convert|conversion|حوّل|تحويل/i.test(t))return `السؤال عايز تحويل القيمة أو الشكل${about} لصورة تانية مكافئة.`;
+ if(/^(what|ما|ماذا)\b/i.test(t))return `السؤال بيسأل «إيه هو» المطلوب${about}، حدّد المقصود من الاختيارات اللي تحت.`;
+ if(/مشتقة|اشتق|y′|y'/i.test(t))return 'السؤال عايز مشتقة الدالة دي، يعني معدل تغيرها، باستخدام قاعدة الاشتقاق المناسبة لشكلها.';
+ if(/تكامل|∫/i.test(t))return 'السؤال عايز تكامل الدالة دي، يعني الدالة الأصلية اللي مشتقتها هي اللي قدامك.';
+ if(/أثبت|برهن|prove/i.test(t))return 'السؤال عايزك تثبت إن العلاقة دي صح، بخطوات منطقية من الطرف اللي تبدأ بيه لحد ما توصل للطرف التاني.';
+ if(/ما المقصود|المقصود بـ/i.test(t))return `السؤال عايز معنى المصطلح${about} ببساطة، من غير ما تحفظ تعريف طويل.`;
+ if(/أوجد|اوجد/i.test(t))return `السؤال عايزك توصل لقيمة أو نتيجة محددة${about} من المعطيات، خطوة خطوة.`;
+ if(/^أي\b|أي .* مما يلي|أي .* من التالي/i.test(t))return `السؤال عايزك تختار الاختيار الصحيح${about} من الاختيارات اللي تحت، واستبعد اللي مش منطبق.`;
+ if(/اكتب/i.test(t))return 'السؤال عايزك تكتب المطلوب بنفسك زي ما هو موصوف، رتّب خطواتك من البداية للنهاية.';
+ if(/[\u0600-\u06FF]/.test(t))return `السؤال بالعربي وبيتكلم${about}، وبيطلب منك تختار أو تحدّد الإجابة المناسبة للمطلوب المكتوب فيه.`;
+ return `السؤال بيتكلم${about}، وبيطلب منك تختار الإجابة اللي تنطبق على المطلوب. ركّز في الكلمات المترجمة فوق واربطها ببعض قبل ما تختار.`}
+
+function trBoxHtml(text,ex,showEx,qtext){let terms=trTerms(text);
  return `<div class="anim-pop" style="margin-top:12px;padding:14px;border-radius:12px;background:var(--surface2);border:1.5px dashed var(--gold)">
  <b>🌐 ترجمة ومساعدة</b>
  ${terms.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${terms.map(([w,m])=>`<span class="pill" style="box-shadow:none"><b dir="ltr">${esc(w)}</b> = ${esc(m)}</span>`).join('')}</div>`
  :'<p class="dim" style="margin:8px 0 0">مفيش كلمات من القاموس في السؤال ده — دوس على أي كلمة إنجليزية تحتها خط عشان تشوف معناها.</p>'}
+ <p style="margin:12px 0 0;line-height:1.9">🎯 <b>مقصد السؤال:</b> ${esc(qIntent(qtext||text))}</p>
  ${showEx&&ex?`<p style="margin:12px 0 0">💡 <b>الشرح بالعربي:</b> ${qRich(ex)}</p>`:''}</div>`}
 function trToggleCard(btn){let art=btn.closest('article'),box=art.querySelector('.trbox');
  if(box.innerHTML){box.innerHTML='';btn.textContent='🌐 ترجمة';return}
@@ -908,7 +969,7 @@ function trToggleCard(btn){let art=btn.closest('article'),box=art.querySelector(
 function trToggleExam(){let b=document.getElementById('exTrBox');if(!b||!EX)return;
  if(b.innerHTML){b.innerHTML='';return}
  let q=EX.qs[EX.idx],answered=EX.answers[EX.idx]!==undefined;
- b.innerHTML=trBoxHtml(q.q+' '+(q.opts||[]).join(' '),q.ex,answered&&EX.cfg.instant)}
+ b.innerHTML=trBoxHtml(q.q+' '+(q.opts||[]).join(' '),q.ex,answered&&EX.cfg.instant,q.q)}
 function trShow(w){let m=trLookup(w);let pop=document.getElementById('trPop');
  if(!pop){pop=document.createElement('div');pop.id='trPop';document.body.appendChild(pop)}
  pop.innerHTML=`<div style="position:fixed;inset-inline:16px;bottom:18px;z-index:999;max-width:520px;margin:auto;background:var(--surface);color:var(--text);border:2px solid var(--gold);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.35);padding:16px 18px" class="anim-pop">
