@@ -102,23 +102,23 @@ function statsBreakdown(s){let right=Object.values(s.ans||{}).filter(Boolean).le
  return{right,ansN:Object.keys(s.ans||{}).length,doneN:done,exams,bonus,
   total:right*10+done*20+exams*50+bonus}}
 function totalPoints(s){return statsBreakdown(s).total}
-/* Edit 70: star tiers beside the name. Every 500 points = a star in a
-   new colour; 5000 = shiny gold. Above 5000 it accumulates: 5500 =
-   shiny gold (5000) + bronze (500), 6000 = gold + silver, 10000 = two
-   shiny golds, and so on. Below 500 no tier star yet. */
-const STAR_TIERS=[[500,'برونزية','#cd7f32'],[1000,'فضية','#c0c8d4'],[1500,'زمردية','#10b981'],[2000,'زرقاء','#3b82f6'],[2500,'بنفسجية','#a855f7'],[3000,'وردية','#ec4899'],[3500,'برتقالية','#f97316'],[4000,'سماوية','#06b6d4'],[4500,'ياقوتية','#e11d48']];
-function starTierList(pts){pts=Math.max(0,Math.floor(+pts||0));let out=[],gold=Math.floor(pts/5000),rem=pts%5000;
- for(let i=0;i<gold;i++)out.push({pts:5000,name:'ذهبية برّاقة',color:'#ffd700',gold:true});
- let t=Math.floor(rem/500);if(t>0){let x=STAR_TIERS[t-1];out.push({pts:x[0],name:x[1],color:x[2]})}
+/* Edit 70, retuned in edit 71: star tiers beside the name. Every 200
+   points = a star in a new colour; 2000 = shiny gold. Above 2000 it
+   accumulates: 2200 = shiny gold (2000) + bronze (200), 2400 = gold +
+   silver, 4000 = two shiny golds, and so on. Below 200 no tier star. */
+const STAR_TIERS=[[200,'برونزية','#cd7f32'],[400,'فضية','#c0c8d4'],[600,'زمردية','#10b981'],[800,'زرقاء','#3b82f6'],[1000,'بنفسجية','#a855f7'],[1200,'وردية','#ec4899'],[1400,'برتقالية','#f97316'],[1600,'سماوية','#06b6d4'],[1800,'ياقوتية','#e11d48']];
+function starTierList(pts){pts=Math.max(0,Math.floor(+pts||0));let out=[],gold=Math.floor(pts/2000),rem=pts%2000;
+ for(let i=0;i<gold;i++)out.push({pts:2000,name:'ذهبية برّاقة',color:'#ffd700',gold:true});
+ let t=Math.floor(rem/200);if(t>0){let x=STAR_TIERS[t-1];out.push({pts:x[0],name:x[1],color:x[2]})}
  return out}
 function starTierHtml(pts){let list=starTierList(pts);if(!list.length)return'';
  let label=list.map(x=>'نجمة '+x.name+' ('+x.pts+')').join(' + ');
  return `<span class="onyxStars" role="img" aria-label="${label}" title="${label}">${list.map(x=>x.gold?'<span class="onyxStar onyxStarGold">★</span>':`<span class="onyxStar" style="color:${x.color}">★</span>`).join('')}</span>`}
 function starTableHtml(){let rows=STAR_TIERS.map(x=>`<tr><td><span class="onyxStar" style="color:${x[2]};font-size:24px">★</span></td><td>${x[1]}</td><td>${x[0]} نقطة</td></tr>`).join('')
- +`<tr><td><span class="onyxStar onyxStarGold" style="font-size:26px">★</span></td><td>ذهبية برّاقة ✨</td><td>5000 نقطة</td></tr>`;
- return `<p class="dim" style="font-weight:800">كل 500 نقطة نجمة بلون جديد جنب اسمك، وعند 5000 بتبقى <b>ذهبية برّاقة</b>. فوق 5000 النجوم بتتجمع: 5500 = ذهبية برّاقة + برونزية، 6000 = ذهبية + فضية، 10000 = ذهبيتين برّاقتين، وهكذا.</p>
+ +`<tr><td><span class="onyxStar onyxStarGold" style="font-size:26px">★</span></td><td>ذهبية برّاقة ✨</td><td>2000 نقطة</td></tr>`;
+ return `<p class="dim" style="font-weight:800">كل 200 نقطة نجمة بلون جديد جنب اسمك، وعند 2000 بتبقى <b>ذهبية برّاقة</b>. فوق 2000 النجوم بتتجمع: 2200 = ذهبية برّاقة + برونزية، 2400 = ذهبية + فضية، 4000 = ذهبيتين برّاقتين، وهكذا.</p>
  <table class="starTable"><thead><tr><th>النجمة</th><th>اسمها</th><th>من كام نقطة</th></tr></thead><tbody>${rows}</tbody></table>
- <p class="dim" style="font-weight:800;margin-top:10px">أمثلة للتجميع: 5500 ${starTierHtml(5500)} • 7500 ${starTierHtml(7500)} • 10000 ${starTierHtml(10000)} • 10500 ${starTierHtml(10500)}</p>`}
+ <p class="dim" style="font-weight:800;margin-top:10px">أمثلة للتجميع: 2200 ${starTierHtml(2200)} • 3000 ${starTierHtml(3000)} • 4000 ${starTierHtml(4000)} • 4200 ${starTierHtml(4200)}</p>`}
 window.onyxStarTierHtml=starTierHtml;window.onyxStarTierList=starTierList;
 window.onyxStats=statsBreakdown;
 window.onyxBreakdownHtml=function(st){if(!st||st.right==null)return'';
@@ -666,7 +666,7 @@ function renderLeaderboard(){
  `<div class="seg">${[['all','🌟 الكل'],...DATA.map(x=>[x.id,x.icon+' '+x.ar])].map(([id,l])=>`<button class="${lbSubject===id?'on':''}" onclick="lbSet('s','${id}')">${l}</button>`).join('')}</div>
   <div class="seg">${[['daily','📅 يومية'],['weekly','🗓️ أسبوعية'],['monthly','🌙 شهرية']].map(([id,l])=>`<button class="${lbPeriod===id?'on':''}" onclick="lbSet('p','${id}')">${l}</button>`).join('')}</div>
   <div id="lbRows"><p class="dim">بنجيب الترتيب…</p></div>
-  <p class="dim">النقاط بتتحسب من إجاباتك الصح والمحاضرات والامتحانات في كل مادة لوحدها. وجنب اسمك نجمة مستواك: كل 500 نقطة لون جديد، و5000 ذهبية برّاقة، وفوقها النجوم بتتجمع (جدول الألوان كله في الإعدادات ⚙️).</p>`)+
+  <p class="dim">النقاط بتتحسب من إجاباتك الصح والمحاضرات والامتحانات في كل مادة لوحدها. وجنب اسمك نجمة مستواك: كل 200 نقطة لون جديد، و2000 ذهبية برّاقة، وفوقها النجوم بتتجمع (جدول الألوان كله في الإعدادات ⚙️).</p>`)+
  card('👥 صدارة الغرف — متوسط نقاط الأعضاء',
   `<div id="roomLbRows"><p class="dim">بنجيب ترتيب الغرف…</p></div>
    <p class="dim">نقاط الغرفة = مجموع نقاط كل أعضائها ÷ عددهم، عشان الغرفة الصغيرة الشاطرة تنافس الكبيرة بعدل ⚖️</p>`)+'</section>';scrollTo(0,0);
@@ -685,25 +685,27 @@ window.flashSet=function(v){flashSub=v;buildDeck();bigView('flash')};
 window.flashFlipCard=function(){flashFlipped=!flashFlipped;bigView('flash')};
 window.flashMove=function(d){flashIdx=(flashIdx+d+flashDeck.length)%flashDeck.length;flashFlipped=false;bigView('flash')};
 window.flashShuffle=function(){buildDeck();bigView('flash')};
+/* Edit 72: flashcards known/review marking only — never awards points
+   (no bonus, no ledger entry); it just remembers the card state. */
 window.flashKnow=function(known){let c=flashDeck[flashIdx];if(c){let[s,b]=B();b.flashKnown[c.key]=known;save(s)}flashMove(1)};
 function renderFlash(){
  if(!flashDeck.length)buildDeck();
  navEnter('big-flash');paintChrome();let[,b]=B(),c=flashDeck[flashIdx%flashDeck.length];
- let knownN=Object.values(b.flashKnown).filter(Boolean).length;
+ let knownN=Object.values(b.flashKnown).filter(Boolean).length,reviewN=Object.values(b.flashKnown).filter(v=>v===false).length,curState=c?b.flashKnown[c.key]:undefined;
  app.innerHTML=head('🃏 فلاش كاردز — لو شفت افتكر')+
  `<div class="seg">${[['all','🌟 الكل'],...DATA.map(x=>[x.id,x.icon+' '+x.ar])].map(([id,l])=>`<button class="${flashSub===id?'on':''}" onclick="flashSet('${id}')">${l}</button>`).join('')}</div>`+
- card(`🃏 كارت ${flashIdx%flashDeck.length+1} من ${flashDeck.length} • عرفته قبل كده: ${knownN}`,
+ card(`🃏 كارت ${flashIdx%flashDeck.length+1} من ${flashDeck.length} • ✅ عارفها: ${knownN} • 🔁 هراجعها: ${reviewN}`,
   c?`<button class="flashCard ${flashFlipped?'flip':''}" style="border-color:${c.hue}" onclick="flashFlipCard()">
-     <span class="dim" style="font-size:15px">${c.icon} ${escH(c.s)} ${flashFlipped?'• الإجابة':'• لو شفت…'}</span>
+     <span class="dim" style="font-size:15px">${c.icon} ${escH(c.s)} ${flashFlipped?'• الإجابة':'• لو شفت…'}${curState===true?' • ✅ عارفها':curState===false?' • 🔁 هراجعها':''}</span>
      <div dir="auto" style="margin:18px 0;line-height:1.7">${escH(flashFlipped?c.b:c.f)}</div>
      <span class="dim" style="font-size:14px">دوس على الكارت عشان ${flashFlipped?'ترجع للسؤال':'تشوف الإجابة'} 🔄</span></button>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
      <button class="pill pressable" onclick="flashMove(-1)">→ اللي قبله</button>
      <button class="pill pressable" onclick="flashMove(1)">التالي ←</button>
      <button class="pill pressable" onclick="flashShuffle()">🎲 اخلط الكروت</button>
-     <button class="pill pressable" style="background:var(--goodbg);color:var(--good);font-weight:900" onclick="flashKnow(true)">✅ عرفته</button>
-     <button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900" onclick="flashKnow(false)">🔁 لسه هراجعه</button>
-    </div>`:'<p class="dim">مفيش كروت في المادة دي.</p>')+'</section>';scrollTo(0,0);
+     <button class="pill pressable" style="background:var(--goodbg);color:var(--good);font-weight:900" onclick="flashKnow(true)">✅ عارفها</button>
+     <button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900" onclick="flashKnow(false)">🔁 هراجعها</button>
+    </div><p class="dim" style="font-weight:800;margin-top:12px">✅ عارفها / 🔁 هراجعها دي علامات لتنظيم مراجعتك بس — مفيش عليها أي نقط ⭐</p>`:'<p class="dim">مفيش كروت في المادة دي.</p>')+'</section>';scrollTo(0,0);
 }
 function renderProfile(){
  navEnter('big-profile');paintChrome();let[s,b]=B();
