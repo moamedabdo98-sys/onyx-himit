@@ -284,20 +284,46 @@ function sbSaveProgress(){if(!user)return;clearTimeout(sbSaveT);
    if(gen===shrinkGen)applyServerProgress(u,merged);
    sb('progress',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify({name:u,data:merged,updated_at:new Date().toISOString()})})}
  },1500)}
+/* Edit 32: pull-merge-push sync for EVERYONE on every device. Phone showed
+   zero while the laptop was intact because an already-logged-in device never
+   uploaded until the next answer, and there was no student pull outside
+   login. Now: startup + login + focus/visibility + every 60s, pull server
+   progress, merge with local+backup, then push the union back -- so the
+   intact laptop seeds the server and the phone then pulls it. Push happens
+   ONLY after a successful pull (or login, which already pulled): a blind
+   push from an empty phone could overwrite the server row before the v32
+   SQL (server-side merge) is installed. */
+function progCounts(s){return Object.keys((s&&s.ans)||{}).length+Object.keys((s&&s.done)||{}).length+Object.keys((s&&s.pick)||{}).length}
+function afterPull(u,before){try{if(progCounts(readProg('onyx_'+u))>before&&user===u&&lastView&&lastView.view==='home')render()}catch(e){}}
 async function pullAdminProgress(){if(!user||!isAdmin)return;
- let aid=adminId(user),tok=localStorage.getItem('onyx_admin_token');
- if(aid&&tok){let r=await rpc('onyx_admin_progress',{p_aid:aid,p_token:tok});
-  if(!r.err&&r.v&&typeof r.v==='object')applyServerProgress(user,r.v)}
- sbSaveProgress()} /* push merged local+backup up: uploads/heals admin progress */
+ let u=user,aid=adminId(u),tok=localStorage.getItem('onyx_admin_token');if(!aid||!tok)return;
+ let before=progCounts(readProg('onyx_'+u));
+ let r=await rpc('onyx_admin_progress',{p_aid:aid,p_token:tok});
+ if(r.err||!r.v||typeof r.v!=='object')return; /* no blind push */
+ applyServerProgress(u,r.v);afterPull(u,before);sbSaveProgress()}
+async function pullStudentProgress(){if(!user||isAdmin)return;
+ let u=user,tok=localStorage.getItem('onyx_token');if(!tok)return;
+ let before=progCounts(readProg('onyx_'+u));
+ let r=await rpc('onyx_get_progress',{p_name:u,p_token:tok});
+ if(r.err||!r.v||typeof r.v!=='object')return; /* v32 SQL not run yet: keep local, no blind push */
+ applyServerProgress(u,r.v);afterPull(u,before);sbSaveProgress()}
+let lastSync=0;
+async function syncProgress(force){if(!user)return;let now=Date.now();
+ if(!force&&now-lastSync<20000)return;lastSync=now;
+ if(isAdmin)await pullAdminProgress();else await pullStudentProgress()}
+setInterval(()=>{if(!document.hidden)syncProgress()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncProgress()});
+window.addEventListener('focus',()=>syncProgress());
 const ADMINS={'yassmen':'31e1eec536024bce2862c23aca6f13df83a23dec9f238a61bc5a38fe8aa772ae','elsamahy':'257d5f9345b0556949dae1d4f2e152f9388833162b88f44e0cabbada88b3d049','elhalawany':'4b8ccf33788612c6b6455c22e2be994e615dae5c39c4d1c826d931da5738d917'};
 const AN={yassmen:['yassmen','yassmen atiya','yasmen','ياسمين','ياسمين عطية','eng yassmen atiya'],elsamahy:['elsamahy','el-samahy','el samahy','السماحي','eng el-samahy'],elhalawany:['elhalawany','el-halawany','el halawany','الحلواني','eng el-halawany']};
 function adminId(n){n=String(n||'').trim().toLowerCase().replace(/\./g,'').replace(/\s+/g,' ');for(let k in AN)if(AN[k].includes(n))return k;return null}
 function adminBadge(n){let id=adminId(n);if(!id)return'';let pr=id==='elsamahy';return ` <span class="adminbadge${pr?' primary':''}" dir="ltr">${pr?'PRIMARY ADMIN':'ADMIN'}</span>`}
 isAdmin=!!(user&&adminId(user)&&adminId(user)===sessionStorage.getItem('onyx_admin'));if(!isAdmin)sessionStorage.removeItem('onyx_admin');
-/* Edit 31: on load, restore-merge current+backup for EVERYONE (admin too)
-   and back it up immediately; admin also pulls/pushes central progress. */
+/* Edit 31/32: on load, restore-merge current+backup for EVERYONE (admin
+   too), back it up immediately, then pull-merge-push central progress so
+   an intact device seeds the server and an empty device pulls it. */
 try{if(user)applyServerProgress(user,null)}catch(e){}
-if(isAdmin)pullAdminProgress();
+syncProgress(true);
 function wa(n){open('https://wa.me/'+atob(n)+'?text='+encodeURIComponent('أهلًا، عندي استفسار عن موقع ONYX'))}
 const title=u=>u.title_ar||u.title||u.title_en||'محاضرة',summary=u=>u.summary_ar||u.summary||'',keypts=u=>u.key_points||u.key_ideas||[];
 const TYPE_AR={'scenario':'🎬 سيناريو','application':'🛠️ تطبيق','numeric-application':'🧮 تطبيق عددي','application-calc':'🧮 تطبيق حسابي','odd-one-out':'🚫 الغريب','fill-blank':'✏️ أكمل','true-false':'✅ صح ولا غلط','spot-error':'🕵️ اكتشف الخطأ','reverse':'🔄 سؤال عكسي','compare':'⚖️ قارن','exam-mcq':'🎓 اختيار امتحان','definition':'📖 تعريف','why':'🤔 ليه؟','difference':'🔀 الفرق','give-example':'💡 مثال','short-answer':'✍️ إجابة قصيرة','numeric':'🔢 عددي','compute':'🧮 احسب','flowchart':'🔀 فلوتشارت','flowchart-complete':'🔀 أكمل الفلوتشارت'};
@@ -353,14 +379,14 @@ if(!rr.err){if(!rr.v||rr.v.status!=='ok')return alert('كلمة سر الأدم�
 else if(await hash('onyx-admin:'+aid+':'+p)!==ADMINS[aid])return alert('كلمة سر الأدمن غلط');
 user=n;isAdmin=true;sessionStorage.setItem('onyx_admin',aid);
 if(ownerReset){writeProgress(n,{done:{},ans:{},pick:{},pos:{}},{allowShrink:true});allowShrinkSave=true;shrinkGen++;sbSaveProgress()}
-else{applyServerProgress(n,null);await pullAdminProgress()}}
+else{applyServerProgress(n,null);await pullAdminProgress();lastSync=Date.now()}}
 else{isAdmin=false;sessionStorage.removeItem('onyx_admin');let h=await hash(p);
 let rr=await rpc('onyx_login',{p_name:n,p_password:p});
 if(!rr.err&&rr.v){if(rr.v.status==='cancelled')return alert('كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق');
 if(rr.v.status!=='ok')return alert('كلمة السر غلط');
 localStorage.setItem('onyx_token',rr.v.token);
 applyServerProgress(n,rr.v.progress);
-user=n;localStorage.setItem('onyx_user',user);sbSaveProgress();return render()}
+user=n;localStorage.setItem('onyx_user',user);lastSync=Date.now();sbSaveProgress();return render()}
 let rows=await sb('students?name=eq.'+sbEnc(n)+'&select=name,pass_hash');
 if(rows!==null){if(rows.length){if(rows[0].pass_hash!==h)return alert(rows[0].pass_hash===null?'كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق':'كلمة السر غلط')}
 else await sb('students',{method:'POST',body:JSON.stringify({name:n,pass_hash:h})});
@@ -1391,7 +1417,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=31;
+ const ONYX_BUILD=32;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
