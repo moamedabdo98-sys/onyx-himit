@@ -678,7 +678,7 @@ else fb=fb.map((f,i)=>({...f,localIdx:JSON.parse(localStorage.getItem('onyx_feed
 fb.sort((a,b)=>(b.pinned-a.pinned)||(b.at-a.at));adminMsgs=fb;adminDates=dates;selMsgs=new Set([...selMsgs].filter(k=>fb.some(f=>msgKey(f)===k)));selUsers=new Set([...selUsers].filter(u=>adminUsers.includes(u)));
 let stat=(n,label)=>`<div class="glass anim-pop" style="padding:16px;text-align:center"><div style="font-size:30px;font-weight:900">${n}</div><div class="dim" style="font-size:14px;font-weight:700">${label}</div></div>`;
 app.innerHTML=`<section class="anim-rise" style="max-width:672px;margin:auto;padding-top:24px">${back}
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px">${stat(adminUsers.length,'طالب مسجّل 👥')}${stat(fb.length,'رسالة من «قول رأيك» 💬')}</div>
+<div style="display:grid;grid-template-columns:${isPrimary()?'1fr 1fr 1fr':'1fr 1fr'};gap:12px;margin-top:20px">${stat(adminUsers.length,'طالب مسجّل 👥')}${stat(fb.length,'رسالة من «قول رأيك» 💬')}${isPrimary()?`<div class="glass anim-pop" style="padding:16px;text-align:center;min-width:0;border:2px solid rgba(34,197,94,.55)"><div id="onlineStatNum" style="font-size:30px;font-weight:900;color:#22c55e">…</div><div class="dim" style="font-size:14px;font-weight:700">🟢 متصل دلوقتي</div><div id="onlineStatSub" class="dim" style="font-size:12px;font-weight:700"></div></div>`:''}</div>
 ${isPrimary()?'<div id="primaryRooms"></div>':''}
 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px"><h2 style="margin:0;font-size:20px;font-weight:900">📩 رسائل الطلاب</h2>
 <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-size:14px" onclick="adminPanel()">🔄 تحديث</button></div>
@@ -1985,7 +1985,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=87;
+ const ONYX_BUILD=88;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){

@@ -255,7 +255,11 @@ async function paintOnlineDots(){
   dot.title=on?'متصل دلوقتي 🟢':'غير متصل 🔴';
   if(lbl){lbl.className='presenceLbl '+(on?'on':'off');lbl.textContent=on?'متصل':'غير متصل'}});
  let oc=document.getElementById('onlineCount');
- if(oc)oc.textContent='🟢 متصل دلوقتي: '+onCount+' من '+rows.length+' (والباقي '+(rows.length-onCount)+' غير متصل)'}
+ if(oc)oc.textContent='🟢 متصل دلوقتي: '+onCount+' من '+rows.length+' (والباقي '+(rows.length-onCount)+' غير متصل)';
+ /* Edit 88: online count as a stat box beside students/messages boxes */
+ let osn=document.getElementById('onlineStatNum'),oss=document.getElementById('onlineStatSub');
+ if(osn)osn.textContent=onCount;
+ if(oss)oss.textContent='من '+rows.length+' • '+(rows.length-onCount)+' غير متصل'}
 window.paintOnlineDots=paintOnlineDots;
 setInterval(paintOnlineDots,10000);
 
