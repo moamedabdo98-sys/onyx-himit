@@ -62,5 +62,8 @@ document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document
 if(e.key==='/'){e.preventDefault();if(user)bigView('search')}else if(e.key==='Escape')goBack();else if(e.key==='h'||e.key==='H')goHome();
 else if(e.key==='+'||e.key==='=')bigFont(10);else if(e.key==='-')bigFont(-10)});
 try{let[s,b]=B();if(b.font&&b.font!==100)document.documentElement.style.fontSize=b.font+'%'}catch(e){}
+let gear=document.createElement('button');gear.textContent='⚙️';gear.title='الإعدادات';gear.setAttribute('aria-label','الإعدادات');gear.className='pressable';
+gear.style.cssText='position:fixed;inset-inline-end:14px;top:50%;transform:translateY(-50%);z-index:60;width:52px;height:52px;border-radius:50%;font-size:24px;background:linear-gradient(135deg,var(--gold),var(--accent));color:#fff;box-shadow:var(--shadow)';
+gear.onclick=()=>{if(window.user||typeof user!=='undefined'&&user)bigView('settings');else alert('سجل دخولك الأول يا بطل 🎓')};document.body.appendChild(gear);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
