@@ -44,7 +44,21 @@ function B(){let s=store();s.big=s.big||{};let b=s.big;b.notes=b.notes||{};b.day
 function subjPoints(s,id){let right=Object.keys(s.ans||{}).filter(k=>k.startsWith(id+'q')&&s.ans[k]).length;
  let done=Object.keys(s.done||{}).filter(k=>k.startsWith(id)&&s.done[k]&&/^\d+$/.test(k.slice(id.length))).length;
  let exams=(s.exams||[]).filter(e=>e.subject===id).length;return right*10+done*20+exams*50}
-function totalPoints(s){return DATA.reduce((a,x)=>a+subjPoints(s,x.id),0)+((s.big&&s.big.bonus)||0)}
+/* Edit 46: ONE points formula everywhere (same as big-update points()
+   and server onyx_progress_points): right*10 + done*20 + exams*50 + bonus.
+   totalPoints used to sum per-subject points, silently dropping exams/
+   answers whose subject key matched no DATA subject, so profile,
+   leaderboard and certificate could show different totals. */
+function statsBreakdown(s){let right=Object.values(s.ans||{}).filter(Boolean).length,
+ done=Object.values(s.done||{}).filter(Boolean).length,exams=(s.exams||[]).length,
+ bonus=(s.big&&s.big.bonus)||0;
+ return{right,ansN:Object.keys(s.ans||{}).length,doneN:done,exams,bonus,
+  total:right*10+done*20+exams*50+bonus}}
+function totalPoints(s){return statsBreakdown(s).total}
+window.onyxStats=statsBreakdown;
+window.onyxBreakdownHtml=function(st){if(!st||st.right==null)return'';
+ let t=st.right*10+(st.doneN||0)*20+(st.exams||0)*50+(st.bonus||0);
+ return `<p class="dim" style="font-weight:800">⭐ النقاط = ✅ ${st.right} صح ×10 + 🎓 ${st.doneN||0} محاضرة ×20 + 📝 ${st.exams||0} امتحان ×50 + 🎁 بونص ${st.bonus||0} = <b>${t}</b></p>`};
 function avatarHtml(cls){try{let[,b]=B();if(b.avatar)return `<img class="${cls||'avatarImg'}" src="${b.avatar}" alt="">`}catch(e){}
  return `<span style="font-size:${cls==='avatarBig'?'84px':'30px'}">👤</span>`}
 function head(t){return `<section style="padding-top:20px"><button class="pressable" style="font-weight:800;color:var(--accent)" onclick="goBack()">→ رجوع</button><h1 style="font-size:30px;font-weight:900;margin:10px 0">${t}</h1>`}
@@ -300,9 +314,32 @@ async function leaderboardRows(){
    if(!cur)byName.set(o.name,{name:o.name,pts:+o.pts||0,solved:+o.solved||0,avatar:o.avatar});
    else{cur.pts=Math.max(cur.pts,+o.pts||0);cur.solved=Math.max(cur.solved||0,+o.solved||0);if(!cur.avatar)cur.avatar=o.avatar}})}catch(e){}
  return [...byName.values()].sort((a,b)=>b.pts-a.pts||(b.solved||0)-(a.solved||0)||a.name.localeCompare(b.name))}
+/* Edit 45: the same room showed twice -- once as its name (ONYX) and once
+   as its code (ROOM-895941, which is exactly the code derived from ONYX):
+   joining by typing the code created a second room named after the code,
+   and a chat-send could create the room row named after its code.
+   Merge duplicates by code, by name==another row's code, and by
+   normalised name; members union, totals not double-counted. */
+function dedupeRoomRows(rows){
+ let out=[];
+ for(let r of rows||[]){
+  if(!r||!r.code)continue;
+  let key=String(r.name||'').trim().toLowerCase();
+  let cur=out.find(o=>o.code===r.code||o.name===r.code||r.name===o.code
+    ||String(o.name||'').trim().toLowerCase()===key);
+  if(!cur){out.push({...r,members:[...(r.members||[])]});continue}
+  let before=new Set(cur.members),overlap=(r.members||[]).some(m=>before.has(m));
+  cur.members=[...new Set([...cur.members,...(r.members||[])])];
+  cur.total=overlap?Math.max(cur.total||0,r.total||0):(cur.total||0)+(r.total||0);
+  cur.member_count=cur.members.length||Math.max(cur.member_count||0,r.member_count||0);
+  cur.average=cur.member_count?Math.round(cur.total/cur.member_count*10)/10:0;
+  if(cur.name===cur.code&&r.name!==r.code){cur.name=r.name;cur.code=r.code}
+  else if(r.name===cur.code){/* keep real name/code pair */}
+ }
+ return out.sort((a,b)=>b.average-a.average||b.total-a.total)}
 async function roomLeaderboardRows(){
  /* central first (after v33 SQL): average = total member points / count */
- try{let r=await rpc('onyx_rooms_leaderboard',{});if(!r.err&&Array.isArray(r.v)&&r.v.length)return r.v}catch(e){}
+ try{let r=await rpc('onyx_rooms_leaderboard',{});if(!r.err&&Array.isArray(r.v)&&r.v.length)return dedupeRoomRows(r.v)}catch(e){}
  /* local fallback: merge rooms from this device's accounts */
  let rooms=new Map(),pts={},names=new Set(localAccountNames());
  names.forEach(name=>{if(!name)return;let d={};try{d=JSON.parse(localStorage.getItem('onyx_'+name)||'{}')}catch(e){}
@@ -310,13 +347,17 @@ async function roomLeaderboardRows(){
   ((d.big&&d.big.rooms)||[]).forEach(r=>{if(!r||!r.code)return;
    let cur=rooms.get(r.code)||{code:r.code,name:r.name,members:new Set()};
    (r.members||[]).forEach(m=>{if(!isTestName(m))cur.members.add(m)});rooms.set(r.code,cur)})});
- return [...rooms.values()].map(r=>{let members=[...r.members],total=members.reduce((a,m)=>a+(pts[m]||0),0);
+ return dedupeRoomRows([...rooms.values()].map(r=>{let members=[...r.members],total=members.reduce((a,m)=>a+(pts[m]||0),0);
   return{code:r.code,name:r.name,members,member_count:members.length,total,
-   average:members.length?Math.round(total/members.length*10)/10:0}})
-  .sort((a,b)=>b.average-a.average||b.total-a.total)}
+   average:members.length?Math.round(total/members.length*10)/10:0}}))}
+window.refreshLeaderboard=function(){let b=$q('#lbRefresh');
+ if(b){b.disabled=true;b.textContent='⏳ بيحدّث…'}renderLeaderboard()};
 function renderLeaderboard(){
  navEnter('big-leaderboard');paintChrome();
- app.innerHTML=head('🏆 لوحة الصدارة')+card('🏆 صدارة '+(lbSubject==='all'?'كل المواد':DATA.find(x=>x.id===lbSubject).ar),
+ app.innerHTML=head('🏆 لوحة الصدارة')+
+ `<div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+   <button id="lbRefresh" class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900;padding:10px 22px" onclick="refreshLeaderboard()">🔄 حدّث الصدارة</button></div>`+
+ card('🏆 صدارة '+(lbSubject==='all'?'كل المواد':DATA.find(x=>x.id===lbSubject).ar),
  `<div class="seg">${[['all','🌟 الكل'],...DATA.map(x=>[x.id,x.icon+' '+x.ar])].map(([id,l])=>`<button class="${lbSubject===id?'on':''}" onclick="lbSet('s','${id}')">${l}</button>`).join('')}</div>
   <div class="seg">${[['daily','📅 يومية'],['weekly','🗓️ أسبوعية'],['monthly','🌙 شهرية']].map(([id,l])=>`<button class="${lbPeriod===id?'on':''}" onclick="lbSet('p','${id}')">${l}</button>`).join('')}</div>
   <div id="lbRows"><p class="dim">بنجيب الترتيب…</p></div>
@@ -381,6 +422,7 @@ function renderProfile(){
  card('👤 حسابي',`<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">${avatarHtml('avatarBig')}
    <div><h2 style="margin:0">${escH(user)}${adminBadge(user)}</h2>
    <p style="font-size:19px;margin:8px 0">⭐ <b>${totalPoints(s)}</b> نقطة • 🔥 سلسلة <b>${streak}</b> يوم • 📅 أيام مذاكرة <b>${days.length}</b></p>
+   ${onyxBreakdownHtml(statsBreakdown(s))}
    <p class="dim" style="font-weight:800">${totalPoints(s)>=1000?'🏆 أسطورة ONYX':totalPoints(s)>=500?'🥇 نجم الدفعة':totalPoints(s)>=200?'🥈 ماشي صح يا بطل':'🌱 البداية دايمًا صعبة، كمل وهتوصل'}</p>
    <button class="pill pressable" onclick="bigView('account')">🖼️ غيّر صورتك وإعدادات حسابك</button></div></div>
   <div class="statgrid">
@@ -437,12 +479,67 @@ function renderSettings(){
    <button class="ditem pressable" style="background:#e11d48;color:#fff" onclick="if(confirm('تسجل خروج؟'))logout()"><span class="di">🚪</span>تسجيل الخروج</button>
   </div>`)+'</section>';scrollTo(0,0);
 }
+/* ---------- friend requests: send / accept / reject (edit 49) ----------
+   Central via onyx_friend_* RPCs (v49 SQL). Pre-SQL/offline fallback:
+   requests are kept in own progress (big.friendOut/friendIn/friends) so
+   the UI still works on this device; central sync takes over after SQL. */
+function friendAuth(extra){return{p_name:user,p_aid:isAdmin?adminId(user):null,
+ p_token:isAdmin?localStorage.getItem('onyx_admin_token'):localStorage.getItem('onyx_token'),...(extra||{})}}
+function localFriends(){let[,b]=B();return{incoming:(b.friendIn||[]).map(name=>({name})),
+ outgoing:(b.friendOut||[]).map(name=>({name})),friends:(b.friends||[]).map(name=>({name})),central:false}}
+async function friendData(){
+ try{let r=await rpc('onyx_friend_list',friendAuth(),10000);
+  if(!r.err&&r.v&&typeof r.v==='object')return{...r.v,central:true}}catch(e){}
+ return localFriends()}
+window.friendSend=async function(){
+ let to=($q('#friendReqName')||{}).value?.trim();if(!to)return alert('اكتب اسم صاحبك بالظبط ✍️');
+ if(to===user)return alert('مش هتبعت طلب صداقة لنفسك 😄');
+ let r=await rpc('onyx_friend_send',friendAuth({p_to:to}),10000);
+ if(!r.err&&r.v){let st=r.v.status||r.v;
+  if(st==='ok')alert('اتبعت طلب الصداقة لـ«'+(r.v.name||to)+'» 🤝');
+  else if(st==='pending')alert('طلبك لـ«'+to+'» لسه مستني الرد ⏳');
+  else if(st==='accepted')alert('انت و«'+to+'» أصحاب أصلًا 🤝');
+  else if(st==='notfound')alert('مفيش حساب بالاسم ده — اتأكد من الاسم بالظبط 🔍');
+  else if(st==='self')alert('مش هتبعت طلب صداقة لنفسك 😄');
+  else alert('حصلت مشكلة، حاول تاني 📡');
+  return renderFriends()}
+ /* pre-SQL fallback: remember on this device */
+ let[s,b]=B();b.friendOut=b.friendOut||[];
+ if(!b.friendOut.includes(to))b.friendOut.push(to);save(s);
+ alert('اتسجل الطلب على الجهاز ده — هيتبعت مركزيًا بعد تشغيل ملف SQL الجديد 🤝');
+ renderFriends()};
+window.friendRespond=async function(from,accept){
+ let r=await rpc('onyx_friend_respond',friendAuth({p_from:from,p_accept:!!accept}),10000);
+ if(r.err||!r.v){let[s,b]=B();b.friendIn=(b.friendIn||[]).filter(n=>n!==from);
+  if(accept){b.friends=b.friends||[];if(!b.friends.includes(from))b.friends.push(from)}
+  save(s)}
+ alert(accept?'بقيتوا أصحاب 🤝🎉':'اترفض الطلب');
+ renderFriends()};
+function friendRow(f,btns){return `<div class="lbrow">
+ ${f.avatar&&/^data:image\//.test(f.avatar)?`<img class="avatarImg" src="${escH(f.avatar)}" alt="">`:'<span style="font-size:28px">👤</span>'}
+ <b>${escH(f.name)}${adminBadge(f.name)}</b>
+ ${f.pts!=null?`<span class="dim" style="font-size:13px;font-weight:700">⭐ ${f.pts} • حل ${f.solved||0} سؤال</span>`:''}
+ <span style="margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap">${btns||''}</span></div>`}
 function renderFriends(){
  navEnter('big-friends');paintChrome();
  app.innerHTML=head('👥 الأصدقاء')+
+  card('🤝 طلبات الصداقة',`<div id="friendReqBox"><p class="dim">بنجيب طلباتك…</p></div>
+   <label style="font-weight:900">ابعت طلب صداقة بالاسم الفريد</label>
+   <input id="friendReqName" placeholder="اسم صاحبك بالظبط…" onkeydown="if(event.key==='Enter')friendSend()">
+   <button class="submit pressable" onclick="friendSend()">🤝 ابعت الطلب</button>`)+
   card('⚔️ تحدي صديق','<p class="dim" style="font-weight:800">نفس الأسئلة ليك ولصاحبك بالكود، وكل واحد باسمه الفريد وحسابه الخاص.</p><button class="submit pressable" onclick="bigView(\'friend\')">⚔️ اعمل أو ادخل تحدي</button>')+
   card('👥 غرفة مذاكرة','<p class="dim" style="font-weight:800">اعمل غرفة وشارك الكود مع صحابك وذاكروا مع بعض.</p><button class="submit pressable" onclick="bigView(\'room\')">👥 افتح الغرف</button>')+
   card('🏆 صدارة الأصدقاء','<button class="submit pressable" onclick="bigView(\'leaderboard\')">🏆 شوف الصدارة</button>')+'</section>';scrollTo(0,0);
+ friendData().then(d=>{let el=$q('#friendReqBox');if(!el)return;
+  let inc=d.incoming||[],out=d.outgoing||[],fr=d.friends||[];
+  el.innerHTML=
+   (inc.length?`<h3 style="margin:6px 0">📩 طلبات جايالك (${inc.length})</h3>`+inc.map(f=>friendRow(f,
+     `<button class="pill pressable" style="background:var(--goodbg);color:var(--good);font-weight:900" onclick="friendRespond('${escH(f.name).replace(/'/g,"\\'")}',true)">✅ اقبل</button>
+      <button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900" onclick="friendRespond('${escH(f.name).replace(/'/g,"\\'")}',false)">❌ ارفض</button>`)).join(''):'')+
+   (fr.length?`<h3 style="margin:14px 0 6px">🤝 أصحابك (${fr.length})</h3>`+fr.map(f=>friendRow(f)).join('')
+     :'<p class="dim" style="font-weight:800">لسه مفيش أصحاب — ابعت أول طلب 🤝</p>')+
+   (out.length?`<h3 style="margin:14px 0 6px">⏳ طلبات مستنية الرد (${out.length})</h3>`+out.map(f=>friendRow(f)).join(''):'')+
+   (d.central?'':'<p class="dim" style="font-size:13px">الطلبات على الجهاز ده بس لحد ما يتشغّل ملف SQL الجديد، وبعدها هتبقى مركزية بين كل الأجهزة.</p>')});
 }
 function renderPlan(){
  navEnter('big-plan');paintChrome();let[,b]=B(),p=b.plan2||null;
@@ -550,14 +647,22 @@ let chatCode=null,chatTimer=null,chatLastId=0,chatCentral=true;
 function roomTok(){return isAdmin?localStorage.getItem('onyx_admin_token'):localStorage.getItem('onyx_token')}
 function roomAuth(code,extra){return{p_name:user,p_aid:isAdmin?adminId(user):null,p_token:roomTok(),p_code:code,...(extra||{})}}
 window.bigRoom=async function(){
- let name=($q('#roomName')||{}).value?.trim();if(!name)return alert('اكتب اسم الغرفة');
- let[s,b]=B(),code='ROOM-'+Math.abs([...name].reduce((a,c)=>a*31+c.charCodeAt(0),7)%1000000);
+ let name=($q('#roomName')||{}).value?.trim();if(!name)return alert('اكتب اسم الغرفة أو كودها');
+ /* Edit 45: typing the CODE joins that room -- it used to create a second
+    room named after the code (ONYX vs ROOM-895941 duplicate). */
+ let byCode=/^ROOM-\d+$/i.test(name),code=byCode?name.toUpperCase()
+  :'ROOM-'+Math.abs([...name].reduce((a,c)=>a*31+c.charCodeAt(0),7)%1000000);
+ if(byCode)name=code;
+ let[s,b]=B();
  let r=b.rooms.find(r=>r.code===code);
  if(r&&(r.blockedAt||0)>(r.joinedAt||0)){ /* was full: ask server before unblocking */
-  let res=await rpc('onyx_room_join2',{...roomAuth(code),p_room_name:name});
-  if(!res.err&&res.v==='full')return alert('الغرفة دي لسه كاملة ('+ROOM_MAX+'/'+ROOM_MAX+' أعضاء) 👥');
-  if(!res.err&&res.v==='ok'){let[s2,b2]=B(),r2=b2.rooms.find(x=>x.code===code);
-   r2.joinedAt=Date.now();if(!r2.members.includes(user))r2.members.push(user);save(s2);return renderRooms()}
+  let res=await rpc('onyx_room_join3',{...roomAuth(code),p_room_name:name});
+  if(res.err||!(res.v&&typeof res.v==='object'&&res.v.status))res=await rpc('onyx_room_join2',{...roomAuth(code),p_room_name:name});
+  let status=res.v&&typeof res.v==='object'?res.v.status:res.v;
+  if(!res.err&&status==='full')return alert('الغرفة دي لسه كاملة ('+ROOM_MAX+'/'+ROOM_MAX+' أعضاء) 👥');
+  if(!res.err&&status==='ok'){let[s2,b2]=B(),r2=b2.rooms.find(x=>x.code===code);
+   r2.joinedAt=Date.now();if(res.v.name)r2.name=res.v.name;
+   if(!r2.members.includes(user))r2.members.push(user);save(s2);return renderRooms()}
   return alert('السيرفر مش بيرد دلوقتي، حاول تاني 📡')}
  if(!r){r={name,code,members:[],joinedAt:Date.now()};b.rooms.push(r)}
  if(!r.members.includes(user)){
@@ -566,19 +671,36 @@ window.bigRoom=async function(){
  save(s);
  /* central authority on the 10-member cap (v44 SQL); pre-SQL/offline the
     local cap above applies and sync retries later */
- let res=await rpc('onyx_room_join2',{...roomAuth(code),p_room_name:name});
- if(!res.err&&res.v==='full'){
+ let res=await rpc('onyx_room_join3',{...roomAuth(code),p_room_name:name});
+ if(res.err||!(res.v&&typeof res.v==='object'&&res.v.status))res=await rpc('onyx_room_join2',{...roomAuth(code),p_room_name:name});
+ let status=res.v&&typeof res.v==='object'?res.v.status:res.v;
+ if(!res.err&&res.v&&typeof res.v==='object'&&res.v.name&&res.v.name!==code){
+  let[s3,b3]=B(),r3=b3.rooms.find(x=>x.code===code);
+  if(r3&&r3.name!==res.v.name){r3.name=res.v.name;save(s3)}}
+ if(!res.err&&status==='full'){
   let[s2,b2]=B(),r2=b2.rooms.find(x=>x.code===code);
   if(r2){r2.blockedAt=Date.now();save(s2)}
   alert('الغرفة دي كاملة ('+ROOM_MAX+'/'+ROOM_MAX+' أعضاء) 👥 ما قدرتش تدخلها');return renderRooms()}
- if(!res.err&&res.v==='ok'){let[s2,b2]=B(),r2=b2.rooms.find(x=>x.code===code);
+ if(!res.err&&status==='ok'){let[s2,b2]=B(),r2=b2.rooms.find(x=>x.code===code);
   if(r2){r2.joinedAt=Date.now();save(s2)}}
  renderRooms()};
+let healedRoomCodes=new Set();
 function renderRooms(){
  navEnter('big-room');paintChrome();let[,b]=B();
+ /* Edit 45: local duplicate named after another room's code -> hide it
+    (blocked stamp sticks through progress merge) and heal code-names. */
+ let codes=new Set(b.rooms.map(r=>r.code)),changed=false;
+ b.rooms.forEach(r=>{if(r.name!==r.code&&codes.has(r.name)&&(r.blockedAt||0)<=(r.joinedAt||0)){
+   r.blockedAt=Date.now();changed=true}});
+ if(changed){let[s]=B();save(s)}
+ rpc('onyx_rooms_leaderboard',{}).then(r=>{if(r.err||!Array.isArray(r.v))return;
+  let[s2,b2]=B(),ch=false;
+  r.v.forEach(o=>{let room=b2.rooms.find(x=>x.code===o.code);
+   if(room&&room.name===room.code&&o.name&&o.name!==o.code&&!healedRoomCodes.has(o.code)){healedRoomCodes.add(o.code);room.name=o.name;ch=true}});
+  if(ch){save(s2);if($q('#roomName'))renderRooms()}}).catch(()=>{});
  app.innerHTML=head('👥 غرفة مذاكرة')+
  card('👥 غرف المذاكرة',`<p class="dim" style="font-weight:800">اعمل غرفة وشارك اسمها مع صحابك، أو ادخل بنفس الاسم. كل غرفة <b>10 أعضاء كحد أقصى</b> وفيها شات للأعضاء 💬</p>
-  <input id="roomName" placeholder="اسم الغرفة…" onkeydown="if(event.key==='Enter')bigRoom()">
+  <input id="roomName" placeholder="اسم الغرفة أو كودها (ROOM-…)…" onkeydown="if(event.key==='Enter')bigRoom()">
   <button class="submit pressable" onclick="bigRoom()">اعمل / ادخل الغرفة</button>
   <div style="display:grid;gap:12px;margin-top:16px">${b.rooms.filter(r=>!((r.blockedAt||0)>(r.joinedAt||0))).map(r=>`
    <div class="planDay">
@@ -634,6 +756,8 @@ async function loadRoomChat(first){
 window.sendRoomChat=async function(){
  let inp=$q('#chatInput'),msg=(inp.value||'').trim();if(!msg||!chatCode)return;
  inp.value='';
+ let[,bb]=B(),room0=bb.rooms.find(x=>x.code===chatCode);
+ await rpc('onyx_room_join2',{...roomAuth(chatCode),p_room_name:(room0&&room0.name)||chatCode});
  let r=await rpc('onyx_room_chat_send',{...roomAuth(chatCode),p_msg:msg},10000);
  if(!r.err&&r.v&&r.v.status==='ok'){chatCentral=true;await loadRoomChat(false);return}
  if(!r.err&&r.v&&r.v.status==='full')return alert('الغرفة كاملة ('+ROOM_MAX+'/'+ROOM_MAX+' أعضاء) 👥');

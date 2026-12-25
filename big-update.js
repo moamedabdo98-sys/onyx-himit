@@ -32,7 +32,7 @@ else if(v==='plan'){h=card('🗓️ خطة مذاكرة حسب الامتحان'
 else if(v==='pomo'){h=card('🍅 بومودورو تركيز',`<div id="pomoClock" dir="ltr" style="font-size:56px;font-weight:900;text-align:center">${String(Math.floor(pomoLeft/60)).padStart(2,'0')}:${String(pomoLeft%60).padStart(2,'0')}</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="pill pressable" onclick="bigPomo(25)">25 دقيقة</button><button class="pill pressable" onclick="bigPomo(50)">50 دقيقة</button><button class="pill pressable" onclick="bigPomo(5)">راحة 5</button><button class="pill pressable" onclick="clearInterval(pomoT)">⏸️ وقف</button></div>`)}
 else if(v==='search'){h=card('🔍 بحث فوري',`<input autofocus placeholder="اكتب أي كلمة…" oninput="bigSearch(this.value)" style="width:100%"><div id="bigSr" class="list" style="margin-top:12px"></div>`)}
 else if(v==='voice'){app.innerHTML=quizHtml('🎙️ أسئلة صوتية',sample('voice-'+Date.now(),10));bigQuizRender();setTimeout(bigSpeak,300);return}
-else if(v==='cert'){h=card('🎓 شهادة إنجاز ONYX',certHtml(user,{pts:points(s),streak:streak(b),right:Object.values(s.ans||{}).filter(Boolean).length,ansN:Object.keys(s.ans||{}).length,doneN:Object.values(s.done||{}).filter(Boolean).length,exams:(s.exams||[]).length}))}
+else if(v==='cert'){h=card('🎓 شهادة إنجاز ONYX',certHtml(user,{pts:points(s),streak:streak(b),right:Object.values(s.ans||{}).filter(Boolean).length,ansN:Object.keys(s.ans||{}).length,doneN:Object.values(s.done||{}).filter(Boolean).length,exams:(s.exams||[]).length,bonus:(b&&b.bonus)||0,avatar:(b&&b.avatar)||null}))}
 else if(v==='profile'){let right=Object.values(s.ans||{}).filter(Boolean).length,ans=Object.keys(s.ans||{}).length,done=Object.values(s.done||{}).filter(Boolean).length;
 h=card('👤 ملفي وإنجازاتي',`<p style="font-size:20px"><b>${esc(user)}</b>${isAdmin?adminBadge(user):''}</p><p>⭐ النقاط: <b>${points(s)}</b> • 🔥 السلسلة: <b>${streak(b)} يوم</b></p><p>✅ إجابات صح: ${right} من ${ans} • 🎓 محاضرات خلصتها: ${done} • 📝 امتحانات: ${(s.exams||[]).length}</p><p>${points(s)>=1000?'🏆 أسطورة ONYX':points(s)>=500?'🥇 نجم الدفعة':points(s)>=200?'🥈 ماشي صح':'🌱 البداية دايمًا صعبة، كمل!'}</p>`)}
 else if(v==='room'){h=card('👥 غرفة مذاكرة',`<p class="dim">اعمل غرفة وشارك الكود مع صحابك، أو ادخل بكود غرفة. كل واحد باسمه الفريد وحسابه الخاص.</p><input id="roomName" placeholder="اسم الغرفة…"><button class="submit pressable" onclick="bigRoom()">اعمل / ادخل الغرفة</button><div>${b.rooms.map(r=>`<p>👥 <b>${esc(r.name)}</b> — كود: <code dir="ltr">${esc(r.code)}</code> • أعضاء: ${r.members.map(esc).join('، ')}</p>`).join('')||'<p class="dim">لسه مفيش غرف.</p>'}</div>`)}
@@ -54,7 +54,13 @@ return `<style>
  padding:clamp(18px,4.5%,44px) clamp(16px,5%,56px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.2%,12px);
  -webkit-print-color-adjust:exact;print-color-adjust:exact}
 #certBox *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-#certBox::before{content:'🎓';position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(180px,38vw,380px);opacity:.07;pointer-events:none}
+/* Edit 47: cap was a giant centred ::before overlay sitting on the text.
+   Now it is a small cap in normal flow above the title, and all cert
+   content stacks above the decorative corners. */
+#certBox>*{position:relative;z-index:1}
+#certBox .cert-cap{font-size:clamp(34px,5vw,52px);line-height:1;margin:0}
+#certBox .cert-name-row{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+#certBox .cert-photo{width:clamp(52px,7vw,72px);height:clamp(52px,7vw,72px);border-radius:50%;object-fit:cover;border:3px solid #c9a227;box-shadow:0 6px 18px rgba(146,64,14,.35);flex:none}
 #certBox .corner{position:absolute;width:64px;height:64px;border:4px solid #7c3aed;opacity:.85;pointer-events:none}
 #certBox .c1{top:12px;inset-inline-start:12px;border-inline-end:0;border-bottom:0;border-start-start-radius:14px}
 #certBox .c2{top:12px;inset-inline-end:12px;border-inline-start:0;border-bottom:0;border-start-end-radius:14px}
@@ -94,17 +100,19 @@ return `<style>
 </style><div id="certBox">
 <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
 <div class="cert-brand" dir="ltr">ONYX • HIMIT</div>
+<div class="cert-cap" aria-hidden="true">🎓</div>
 <h2 class="cert-title">شهادة إنجاز 🏆</h2>
 <p class="cert-sub">تشهد <b>ONYX HIMIT</b> بأن الطالب/ة</p>
-<h2 class="cert-name">${esc(name)}${adminBadge(name)}</h2>
+<div class="cert-name-row">${st.avatar&&/^data:image\//.test(st.avatar)?`<img class="cert-photo" src="${esc(st.avatar)}" alt="">`:''}<h2 class="cert-name">${esc(name)}${adminBadge(name)}</h2></div>
 <p class="cert-sub">قد حقق مستوى <b>${lvl}</b> في مذاكرة مواد الدفعة، تقديرًا لاجتهاده واستمراره 🎓</p>
 <div class="cert-stats">
 <div class="cert-stat"><b>⭐ ${pts}</b><span>نقطة</span></div>
 <div class="cert-stat"><b>🔥 ${st.streak||0}</b><span>يوم سلسلة مذاكرة</span></div>
-<div class="cert-stat"><b>✅ ${st.right||0}/${st.ansN||0}</b><span>إجابة صح</span></div>
-<div class="cert-stat"><b>🎓 ${st.doneN||0}</b><span>محاضرة خلصها</span></div>
-<div class="cert-stat"><b>📝 ${st.exams||0}</b><span>امتحان</span></div>
+<div class="cert-stat"><b>✅ ${st.right==null?'—':st.right+'/'+(st.ansN||0)}</b><span>إجابة صح</span></div>
+<div class="cert-stat"><b>🎓 ${st.doneN==null?'—':st.doneN}</b><span>محاضرة خلصها</span></div>
+<div class="cert-stat"><b>📝 ${st.exams==null?'—':st.exams}</b><span>امتحان</span></div>
 </div>
+${st.right!=null?`<p class="cert-sub" style="font-size:clamp(11px,1.7vw,14px)">⭐ ${pts} = ✅ ${st.right||0}×10 + 🎓 ${st.doneN||0}×20 + 📝 ${st.exams||0}×50 + 🎁 ${st.bonus||0}</p>`:''}
 <div class="cert-foot"><span>📅 ${new Date().toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric'})}</span>
 <span class="seal"><span>ONYX<small>★ HIMIT ★</small></span></span>
 <span dir="ltr">Prepared by<br><b>Team: ONYX</b></span></div>

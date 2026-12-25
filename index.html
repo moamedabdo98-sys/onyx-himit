@@ -250,7 +250,9 @@ function mergeProgress(local,remote){let a=(local&&typeof local==='object')?loca
   let cm=new Map(cur.chat.map(m=>[m.id||m.at+'|'+m.name+'|'+m.msg,m]));
   (r.chat||[]).forEach(m=>cm.set(m.id||m.at+'|'+m.name+'|'+m.msg,m));cur.chat=[...cm.values()].slice(-200);
   cur.blockedAt=Math.max(cur.blockedAt||0,r.blockedAt||0);
-  cur.joinedAt=Math.max(cur.joinedAt||0,r.joinedAt||0);cur.name=cur.name||r.name});
+  cur.joinedAt=Math.max(cur.joinedAt||0,r.joinedAt||0);
+  /* Edit 45: a real room name always beats a code-name in merge */
+  if(r.name&&r.name!==r.code)cur.name=r.name;else cur.name=cur.name||r.name});
  big.rooms=[...rm.values()];
  big.bonus=Math.max(bb.bonus||0,ba.bonus||0);out.big=big;return out}
 function applyServerProgress(n,remote){
@@ -716,13 +718,26 @@ async function adminStudentName(u){
  if(!st){ /* v43 SQL not run yet: leaderboard aggregates + local copy */
   let row=null,lb=await rpc('onyx_leaderboard',{p_subject:'all',p_from:new Date(0).toISOString()},15000);
   if(!lb.err&&Array.isArray(lb.v))row=lb.v.find(r=>r.name===u)||null;
-  let local=readProg('onyx_'+u),right=Object.values(local.ans||{}).filter(Boolean).length,
-      doneN=Object.values(local.done||{}).filter(Boolean).length,exams=(local.exams||[]).length;
-  st={name:u,pts:row?row.pts:right*10+doneN*20+exams*50+(((local.big||{}).bonus)||0),
-      solved:row?row.solved:Object.keys(local.ans||{}).length,
+  /* Edit 46: never mix central pts/solved with this device's (usually
+     empty) local copy -- that showed 210 pts / 10 solved / 0 correct.
+     Use the leaderboard breakdown (v49 SQL); before that SQL, if the
+     student is central but breakdown is unknown, show — not local 0. */
+  let local=readProg('onyx_'+u),lRight=Object.values(local.ans||{}).filter(Boolean).length,
+      lDone=Object.values(local.done||{}).filter(Boolean).length,lExams=(local.exams||[]).length,
+      lBonus=((local.big||{}).bonus)||0,hasLocal=Object.keys(local.ans||{}).length||lDone||lExams;
+  if(row&&row.right!=null){ /* consistent central breakdown */
+   st={name:u,pts:row.computed!=null?row.computed:row.pts,solved:row.solved,
+       avatar:row.avatar||((local.big||{}).avatar)||null,
+       right:row.right,ansN:row.solved,doneN:row.done_n||0,exams:row.exams_n||0,
+       bonus:row.bonus||0,days:row.days||((local.big||{}).days)||[]}}
+  else if(row&&!hasLocal){ /* central student, breakdown not available yet */
+   st={name:u,pts:row.pts,solved:row.solved,avatar:row.avatar||null,
+       right:null,ansN:row.solved,doneN:null,exams:null,bonus:null,days:[]}}
+  else{st={name:u,pts:lRight*10+lDone*20+lExams*50+lBonus,
+      solved:Object.keys(local.ans||{}).length,
       avatar:(row&&row.avatar)||((local.big||{}).avatar)||null,
-      right,ansN:Object.keys(local.ans||{}).length,doneN,exams,
-      days:((local.big||{}).days)||[]}}
+      right:lRight,ansN:Object.keys(local.ans||{}).length,doneN:lDone,exams:lExams,
+      bonus:lBonus,days:((local.big||{}).days)||[]}}}
  let stat=(n,label)=>`<div class="glass anim-pop" style="padding:16px;text-align:center"><div style="font-size:28px;font-weight:900">${n}</div><div class="dim" style="font-size:14px;font-weight:700">${label}</div></div>`;
  app.innerHTML=`<section class="anim-rise" style="max-width:900px;margin:auto;padding-top:24px">
  <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-weight:900" onclick="adminPanel()">→ رجوع للوحة الإدارة</button>
@@ -734,10 +749,12 @@ async function adminStudentName(u){
  </div>
  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:16px">
   ${stat('⭐ '+(st.pts||0),'نقطة')}${stat('❓ '+(st.solved||0),'سؤال حلّه')}
-  ${stat('✅ '+(st.right||0)+'/'+(st.ansN||0),'إجابة صح')}${stat('🎓 '+(st.doneN||0),'محاضرة خلصها')}
-  ${stat('📝 '+(st.exams||0),'امتحان')}${stat('🔥 '+streakFromDays(st.days),'يوم سلسلة مذاكرة')}
+  ${stat('✅ '+(st.right==null?'—':st.right+'/'+(st.ansN||0)),'إجابة صح')}${stat('🎓 '+(st.doneN==null?'—':st.doneN),'محاضرة خلصها')}
+  ${stat('📝 '+(st.exams==null?'—':st.exams),'امتحان')}${stat('🔥 '+streakFromDays(st.days),'يوم سلسلة مذاكرة')}
  </div>
- <div style="margin-top:20px">${window.certHtml?certHtml(u,{pts:st.pts||0,streak:streakFromDays(st.days),right:st.right||0,ansN:st.ansN||0,doneN:st.doneN||0,exams:st.exams||0}):'<p class="dim">الشهادة مش متاحة دلوقتي.</p>'}</div>
+ ${window.onyxBreakdownHtml?onyxBreakdownHtml(st):''}
+ ${st.right==null?'<p class="dim" style="font-weight:800">تفاصيل النقاط هتظهر بعد تشغيل ملف SQL الجديد مرة واحدة.</p>':''}
+ <div style="margin-top:20px">${window.certHtml?certHtml(u,{pts:st.pts||0,streak:streakFromDays(st.days),right:st.right,ansN:st.ansN||0,doneN:st.doneN,exams:st.exams,bonus:st.bonus,avatar:st.avatar||null}):'<p class="dim">الشهادة مش متاحة دلوقتي.</p>'}</div>
  </section>`}
 async function pinOne(f,next){if(!f)return;
 if(f.id!=null){let atok=localStorage.getItem('onyx_admin_token'),done=false;
@@ -1639,7 +1656,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=44;
+ const ONYX_BUILD=49;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -1669,4 +1686,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=43"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=44"></script></body></html>
+</script><script src="big-update.js?v=49"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=49"></script></body></html>
