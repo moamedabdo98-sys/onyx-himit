@@ -63,6 +63,14 @@ body.print-lb #lbPrintArea{display:block;max-width:none;margin:0;padding:9mm 10m
 .addFriendBtn:disabled{opacity:.75;cursor:default;font-size:15px;width:auto;padding:0 12px;border-radius:999px}
 .notifBadge{margin-inline-start:auto;min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:#e11d48;color:#fff;font-size:14px;font-weight:900;display:none;place-items:center}
 .notifBadge.on{display:grid}
+.chatQuote{background:rgba(0,0,0,.18);border-inline-start:4px solid var(--gold);border-radius:10px;padding:6px 10px;margin:6px 0;opacity:.92;cursor:pointer}
+.chatQuote b{font-size:12px;display:block}
+.chatQuote span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.5;opacity:.85}
+.chatReplyBtn{margin-top:6px;border:0;border-radius:999px;padding:3px 12px;font-weight:900;font-size:12px;cursor:pointer;background:rgba(201,162,39,.25);color:inherit}
+.chatReplyBar{display:flex;align-items:center;gap:8px;margin-top:10px}
+.chatReplyBar .chatQuote{flex:1;margin:0;cursor:default}
+.chatReplyCancel{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--border);background:var(--surface2);color:inherit;font-weight:900;cursor:pointer}
+.chatMsgFlash{outline:3px solid var(--gold);outline-offset:2px}
 `;document.head.appendChild(css);
 
 /* ---------- helpers on existing store ---------- */
@@ -734,8 +742,8 @@ function renderFriends(){
 }
 
 /* ---------- edit 57: private friend chat (1-to-1) ---------- */
-let dmFriend=null,dmTimer=null,dmLastId=0,dmCentral=true;
-window.openFriendChat=function(name){dmFriend=name;dmLastId=0;dmCentral=true;bigView('friendchat')};
+let dmFriend=null,dmTimer=null,dmLastId=0,dmCentral=true,dmReply=null;
+window.openFriendChat=function(name){dmFriend=name;dmLastId=0;dmCentral=true;dmReply=null;bigView('friendchat')};
 async function paintDmBadges(){
  try{let r=await rpc('onyx_friend_unread',friendAuth(),8000);
   if(r.err||!r.v||typeof r.v!=='object')return;
@@ -750,6 +758,7 @@ function renderFriendChat(){
   `<p class="dim" style="font-weight:700;margin:0">شات خاص بينك وبين ${escH(dmFriend)} بس 🤝</p>
    <div id="dmBox" style="max-height:52vh;overflow-y:auto;padding:6px 2px"><p class="dim">بنجيب الرسائل…</p></div>
    <p class="dim" id="dmNote" style="font-size:12px;font-weight:700"></p>
+   <div id="dmReplyBar"></div>
    <div style="display:flex;gap:8px;margin-top:10px">
     <input id="dmInput" placeholder="اكتب رسالتك لصاحبك…" maxlength="500" style="flex:1;min-width:0;margin:0"
      onkeydown="if(event.key==='Enter')sendFriendChat()">
@@ -770,26 +779,28 @@ window.loadFriendChat=async function(first){
  if(!r.err&&r.v&&Array.isArray(r.v.messages)){
   dmCentral=true;let note=$q('#dmNote');if(note)note.textContent='';
   let msgs=r.v.messages;
-  if(first)box.innerHTML=msgs.length?msgs.map(chatMsgHtml).join(''):'<p class="dim">لسه مفيش رسائل — ابعت أول رسالة 💬</p>';
-  else if(msgs.length){if(dmLastId===0)box.innerHTML='';box.insertAdjacentHTML('beforeend',msgs.map(chatMsgHtml).join(''))}
+  if(first)box.innerHTML=msgs.length?msgs.map(m=>chatMsgHtml(m,'dm')).join(''):'<p class="dim">لسه مفيش رسائل — ابعت أول رسالة 💬</p>';
+  else if(msgs.length){if(dmLastId===0)box.innerHTML='';box.insertAdjacentHTML('beforeend',msgs.map(m=>chatMsgHtml(m,'dm')).join(''))}
   if(msgs.length){dmLastId=Math.max(dmLastId,...msgs.map(m=>+m.id||0));box.scrollTop=box.scrollHeight}
   return}
  /* pre-v57 SQL / offline: this device's local copy only */
  dmCentral=false;let note=$q('#dmNote');
  if(note)note.textContent='📴 الشات شغال على الجهاز ده بس لحد ما يتشغّل ملف SQL الجديد (supabase-v57.sql)، وبعده هيبقى بينك وبين صاحبك على كل الأجهزة.';
  let[,b]=B(),msgs=((b.dm||{})[dmFriend])||[];
- box.innerHTML=msgs.length?msgs.map(chatMsgHtml).join(''):'<p class="dim">لسه مفيش رسائل — ابعت أول رسالة 💬</p>';
+ box.innerHTML=msgs.length?msgs.map(m=>chatMsgHtml(m,'room')).join(''):'<p class="dim">لسه مفيش رسائل — ابعت أول رسالة 💬</p>';
  box.scrollTop=box.scrollHeight};
 window.sendFriendChat=async function(){
  let inp=$q('#dmInput');if(!inp||!dmFriend)return;
  let msg=(inp.value||'').trim();if(!msg)return;
- inp.value='';
- let r=await rpc('onyx_friend_chat_send',friendAuth({p_friend:dmFriend,p_msg:msg}),10000);
- if(!r.err&&r.v&&r.v.status==='ok'){dmCentral=true;await loadFriendChat(false);return}
+ inp.value='';let reply=dmReply;
+ let r=await rpc('onyx_friend_chat_send',friendAuth(reply&&reply.id?{p_friend:dmFriend,p_msg:msg,p_reply_id:reply.id}:{p_friend:dmFriend,p_msg:msg}),10000);
+ if(r.err&&reply&&reply.id) /* pre-v61 SQL: resend without quote rather than lose the message */
+  r=await rpc('onyx_friend_chat_send',friendAuth({p_friend:dmFriend,p_msg:msg}),10000);
+ if(!r.err&&r.v&&r.v.status==='ok'){dmCentral=true;dmReply=null;paintReplyBar('dm');await loadFriendChat(false);return}
  if(!r.err&&r.v&&r.v.status==='not_friends')
   return alert('الشات ده بين الأصحاب بس — ابعت طلب صداقة الأول 🤝');
  /* fallback: keep it on this device */
- let[s,b]=B();b.dm=b.dm||{};b.dm[dmFriend]=[...(b.dm[dmFriend]||[]),{name:user,msg,at:Date.now()}].slice(-200);
+ let[s,b]=B();b.dm=b.dm||{};b.dm[dmFriend]=[...(b.dm[dmFriend]||[]),{name:user,msg,at:Date.now(),reply_name:reply?reply.name:null,reply_msg:reply?reply.msg:null}].slice(-200);dmReply=null;
  save(s);loadFriendChat(true)};
 
 function renderPlan(){
@@ -899,7 +910,7 @@ window.bigView=function(v){
    primary-admin-only oversight of ALL rooms. Other admins are normal
    room users: no bypass anywhere. ---------- */
 const ROOM_MAX=10,ROOM_USER_MAX=3;
-let chatCode=null,chatTimer=null,chatLastId=0,chatCentral=true;
+let chatCode=null,chatTimer=null,chatLastId=0,chatCentral=true,roomReply=null;
 let primaryViewRoom=null,primaryRoomsCache=[];
 function roomTok(){return isAdmin?localStorage.getItem('onyx_admin_token'):localStorage.getItem('onyx_token')}
 function roomAuth(code,extra){return{p_name:user,p_aid:isAdmin?adminId(user):null,p_token:roomTok(),p_code:code,...(extra||{})}}
@@ -1112,14 +1123,42 @@ function renderRooms(){
     </div>
    </div>`).join('')||'<p class="dim">لسه مفيش غرف — اعمل أول غرفة وشارك اسمها مع صحابك 👥</p>'}</div>`)+'</section>';
  scrollTo(0,0)}
-window.openRoomChat=function(code){primaryViewRoom=null;chatCode=code;chatLastId=0;chatCentral=true;bigView('roomchat')};
-function chatMsgHtml(m){
+window.openRoomChat=function(code){primaryViewRoom=null;chatCode=code;chatLastId=0;chatCentral=true;roomReply=null;bigView('roomchat')};
+/* Edit 61: WhatsApp-style reply — quote a specific earlier message.
+   The quoted snapshot (reply_name/reply_msg) travels with the new
+   message; the server re-derives it from the quoted id inside the
+   same conversation, so nobody can forge a quote. */
+function paintReplyBar(ctx){
+ let el=$q(ctx==='dm'?'#dmReplyBar':'#roomReplyBar');if(!el)return;
+ let r=ctx==='dm'?dmReply:roomReply;
+ el.innerHTML=r?`<div class="chatReplyBar"><div class="chatQuote"><b>↩️ رد على ${escH(r.name)}</b><span dir="auto">${escH(r.msg)}</span></div><button type="button" class="chatReplyCancel" data-cancel-reply="${ctx}" aria-label="إلغاء الرد">✕</button></div>`:'';
+}
+document.addEventListener('click',e=>{
+ let c=e.target.closest&&e.target.closest('[data-cancel-reply]');
+ if(c){if(c.dataset.cancelReply==='dm')dmReply=null;else roomReply=null;
+  paintReplyBar(c.dataset.cancelReply);return}
+ let b=e.target.closest&&e.target.closest('[data-chat-reply]');
+ if(b){let r={id:+b.dataset.replyId||null,name:b.dataset.replyName||'',msg:b.dataset.replyMsg||''};
+  if(b.dataset.chatReply==='dm'){dmReply=r;paintReplyBar('dm');let i=$q('#dmInput');if(i)i.focus()}
+  else{roomReply=r;paintReplyBar('room');let i=$q('#chatInput');if(i)i.focus()}
+  return}
+ let q=e.target.closest&&e.target.closest('[data-quote-jump]');
+ if(q){let t=document.getElementById(q.dataset.quoteJump);
+  if(t){t.scrollIntoView({behavior:'smooth',block:'center'});
+   t.classList.add('chatMsgFlash');setTimeout(()=>t.classList.remove('chatMsgFlash'),1600)}}
+});
+function chatMsgHtml(m,ctx){
  let mine=m.name===user,at=m.at?new Date(m.at):null;
- return `<div style="display:flex;${mine?'justify-content:flex-start':'justify-content:flex-end'}">
+ let qName=m.reply_name||(m.reply&&m.reply.name),qMsg=m.reply_msg||(m.reply&&m.reply.msg);
+ let viewOnly=ctx==='room'&&primaryViewRoom&&primaryViewRoom.code===chatCode&&
+  !(B()[1].rooms||[]).some(x=>x.code===chatCode);
+ return `<div ${m.id?`id="cmsg-${ctx}-${m.id}"`:''} style="display:flex;${mine?'justify-content:flex-start':'justify-content:flex-end'}">
   <div style="max-width:82%;padding:10px 14px;border-radius:16px;margin-top:8px;${mine?'background:linear-gradient(135deg,var(--accent),var(--gold));color:#fff':'background:var(--surface2);border:2px solid var(--border)'}">
    <b style="font-size:13px">${escH(m.name)}${adminBadge(m.name)}</b>
+   ${qMsg?`<div class="chatQuote" ${m.reply_id?`data-quote-jump="cmsg-${ctx}-${m.reply_id}" title="روح للرسالة الأصلية"`:''}><b>${escH(qName||'')}</b><span dir="auto">${escH(qMsg)}</span></div>`:''}
    <div dir="auto" style="white-space:pre-wrap;line-height:1.7">${escH(m.msg)}</div>
    ${at?`<div style="font-size:11px;opacity:.75;font-weight:700">${at.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit'})}</div>`:''}
+   ${viewOnly?'':`<button type="button" class="chatReplyBtn" data-chat-reply="${ctx}" data-reply-id="${m.id||''}" data-reply-name="${escH(m.name)}" data-reply-msg="${escH(m.msg)}">↩️ رد</button>`}
   </div></div>`}
 function renderRoomChat(){
  navEnter('big-roomchat');paintChrome();let[,b]=B();
@@ -1135,6 +1174,7 @@ function renderRoomChat(){
    ${r.creator?`<p class="dim" style="font-weight:700;margin:4px 0 0">اللي عمل الغرفة: ${escH(r.creator)} • كود: <code dir="ltr">${escH(r.code)}</code></p>`:''}
    <div id="chatBox" style="max-height:52vh;overflow-y:auto;padding:6px 2px"><p class="dim">بنجيب الرسائل…</p></div>
    <p class="dim" id="chatNote" style="font-size:12px;font-weight:700"></p>
+   ${viewOnly?'':'<div id="roomReplyBar"></div>'}
    ${viewOnly?'':`<div style="display:flex;gap:8px;margin-top:10px">
     <input id="chatInput" placeholder="اكتب رسالتك للغرفة…" maxlength="500" style="flex:1;min-width:0;margin:0"
      onkeydown="if(event.key==='Enter')sendRoomChat()">
@@ -1161,8 +1201,8 @@ async function loadRoomChat(first){
    if(r.v.member_count!=null)primaryViewRoom.member_count=r.v.member_count}
   applyRoomRpc(chatCode,r.v);paintRoomMembers();
   let msgs=r.v.messages;
-  if(first)box.innerHTML=msgs.length?msgs.map(chatMsgHtml).join(''):'<p class="dim">لسه مفيش رسائل 💬</p>';
-  else if(msgs.length){if(chatLastId===0)box.innerHTML='';box.insertAdjacentHTML('beforeend',msgs.map(chatMsgHtml).join(''))}
+  if(first)box.innerHTML=msgs.length?msgs.map(m=>chatMsgHtml(m,'room')).join(''):'<p class="dim">لسه مفيش رسائل 💬</p>';
+  else if(msgs.length){if(chatLastId===0)box.innerHTML='';box.insertAdjacentHTML('beforeend',msgs.map(m=>chatMsgHtml(m,'room')).join(''))}
   if(msgs.length){chatLastId=Math.max(chatLastId,...msgs.map(m=>+m.id||0));box.scrollTop=box.scrollHeight}
   return}
  /* pre-v44/v55 SQL / offline: this device's local chat (members only) */
@@ -1171,22 +1211,24 @@ async function loadRoomChat(first){
  if(note)note.textContent=room
   ?'📴 الشات شغال على الجهاز ده بس لحد ما الشات المركزي يتفعل.'
   :'⚠️ مراقبة شات أي غرفة محتاجة تشغيل supabase-v55.sql مرة واحدة.';
- box.innerHTML=msgs.length?msgs.map(chatMsgHtml).join(''):'<p class="dim">لسه مفيش رسائل 💬</p>';
+ box.innerHTML=msgs.length?msgs.map(m=>chatMsgHtml(m,'room')).join(''):'<p class="dim">لسه مفيش رسائل 💬</p>';
  box.scrollTop=box.scrollHeight}
 window.sendRoomChat=async function(){
  let inp=$q('#chatInput');if(!inp||!chatCode)return;
  if(primaryViewRoom&&primaryViewRoom.code===chatCode)
   return alert('دي مراقبة برايمري أدمن بس، مش هتقدر تبعت وانت مش عضو 👑');
  let msg=(inp.value||'').trim();if(!msg)return;
- inp.value='';
+ inp.value='';let reply=roomReply;
  let[,bb]=B(),room0=(bb.rooms||[]).find(x=>x.code===chatCode);
  let jr=await rpc('onyx_room_join2',{...roomAuth(chatCode),p_room_name:(room0&&room0.name)||chatCode});
  let jstatus=jr.v&&typeof jr.v==='object'?jr.v.status:jr.v;
  if(!jr.err&&jstatus==='deleted'){markRoomDeleted(chatCode);
   alert('الغرفة دي اتمسحت 🗑️');return renderRooms()}
  if(!jr.err&&jstatus==='room_limit')return alert(roomLimitMsg());
- let r=await rpc('onyx_room_chat_send',{...roomAuth(chatCode),p_msg:msg},10000);
- if(!r.err&&r.v&&r.v.status==='ok'){chatCentral=true;await loadRoomChat(false);return}
+ let r=await rpc('onyx_room_chat_send',{...roomAuth(chatCode),p_msg:msg,...(reply&&reply.id?{p_reply_id:reply.id}:{})},10000);
+ if(r.err&&reply&&reply.id) /* pre-v61 SQL: resend without quote rather than lose the message */
+  r=await rpc('onyx_room_chat_send',{...roomAuth(chatCode),p_msg:msg},10000);
+ if(!r.err&&r.v&&r.v.status==='ok'){chatCentral=true;roomReply=null;paintReplyBar('room');await loadRoomChat(false);return}
  if(!r.err&&r.v&&r.v.status==='deleted'){markRoomDeleted(chatCode);
   alert('الغرفة دي اتمسحت 🗑️');return renderRooms()}
  if(!r.err&&r.v&&r.v.status==='room_limit')return alert(roomLimitMsg());
@@ -1196,7 +1238,7 @@ window.sendRoomChat=async function(){
  if(!r.err&&r.v&&r.v.status==='not_member')return alert('انت مش عضو في الغرفة دي 👥');
  /* fallback: keep it on this device */
  let[s,b]=B(),room=(b.rooms||[]).find(x=>x.code===chatCode);if(!room)return;
- room.chat=[...(room.chat||[]),{name:user,msg,at:Date.now()}].slice(-200);save(s);loadRoomChat(true)};
+ room.chat=[...(room.chat||[]),{name:user,msg,at:Date.now(),reply_name:reply?reply.name:null,reply_msg:reply?reply.msg:null}].slice(-200);roomReply=null;save(s);loadRoomChat(true)};
 
 /* ---------- voice questions: male/female + play/stop ---------- */
 let voiceGender=localStorage.getItem('onyx_voice_gender')||'female',voicePlaying=false;
