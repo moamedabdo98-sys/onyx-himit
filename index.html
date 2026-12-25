@@ -1002,8 +1002,11 @@ function qNorm(q){let opts,ans,ex;if(Array.isArray(q.answer)){opts=q.answer;ans=
    present in the model answer, and >=60% of them = correct. Example
    (algorithm): finite + definite steps + solves a problem + not tied
    to a specific programming language. Partial answers show which
-   concepts are missing and can be edited and re-checked; revealing the
-   model answer turns later checks into practice (no points). */
+   concepts are missing. Edit 78: EVERY open question (definition,
+   difference, why, compare, short answer, example, compute...) gets
+   this writing box, and the FIRST submit locks it -- no editing or
+   re-checking afterwards, so points stay fair. Revealing the model
+   answer before submitting also locks it as not-correct (no points). */
 const defNorm=s=>String(s??'').toLowerCase()
  .replace(/[\u064B-\u0652\u0640]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
  .replace(/[^a-z0-9\u0600-\u06FF+*/=<>|!()-]+/g,' ').replace(/\s+/g,' ').trim();
@@ -1107,6 +1110,10 @@ const DEF_CONCEPTS=[
  ['تبديل الصفوف والأعمدة / swap rows and columns',null,[['swap','transpose','تبديل','نبدل','تبادل'],['rows','row','صفوف','الصفوف','صفوفها'],['columns','column','اعمده','الاعمده','اعمدتها']]],
  ['افتراض الصحة عند k / assume true at k',['assume','assumption','افتراض','نفترض','فرض']],
  ['إثبات عند k+1 / prove for k+1',['k+1','k + 1','الخطوه التاليه','القيمه التاليه']],
+ ['تمثيل رسومي بالرموز والأسهم / graphical, symbols and arrows',['graphical','diagram','symbols','arrows','رسومي','بالرموز','رموز واسهم','رسم بالرموز']],
+ ['وصف نصي مكتوب / textual written description',['textual','written description','pseudocode','وصف نصي','كلام مكتوب','نصي منظم','شبيه بالانجليزيه','شبه الانجليزي']],
+ ['رمز واحد / single character',['single character','one character','رمز واحد','حرف واحد']],
+ ['سلسلة حروف / sequence of characters',['sequence of characters','string of characters','سلسله حروف','مجموعه حروف','اكتر من حرف']],
  ['مساواة / equality',['equality','equal','مساواه','تساوي','يساوي']],
  ['تصح لجميع القيم / true for all values',['all values','every value','لجميع القيم','لكل القيم','جميع قيم']],
  ['البعد عن نقطة الأصل / distance from origin',['distance from','origin','بعد','المسافه من','نقطه الاصل','الاصل']],
@@ -1132,7 +1139,32 @@ function defHitWord(t,w){let n=defNorm(w);if(n.length<2)return false;
 function defConceptHit(c,text){let t=' '+defNorm(text)+' ';
  if(c[2])return c[2].every(group=>group.some(w=>defHitWord(t,w)));
  return (c[1]||[]).some(w=>defHitWord(t,w))}
+function defNums(t){return (String(t??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+ .replace(/[²³⁴⁵⁶⁷⁸⁹]/g,c=>' '+'23456789'['²³⁴⁵⁶⁷⁸⁹'.indexOf(c)])
+ .match(/-?\d+(?:\.\d+)?/g)||[]).map(Number)}
+function defCompact(t){return defNorm(String(t??'').replace(/[²³⁴⁵⁶⁷⁸⁹]/g,c=>'23456789'['²³⁴⁵⁶⁷⁸⁹'.indexOf(c)]))
+ .replace(/[\s^*×·]/g,'')}
 function defGrade(question,answer,explain,student){
+ let ansT=String(answer||'').trim(),stuT=String(student||'');
+ /* true/false open questions: صح/غلط or True/False, either language */
+ if(/^(true|false|صح|غلط|خطأ|خطا)$/i.test(ansT)){
+  let wantTrue=/^(true|صح)$/i.test(ansT),n=' '+defNorm(stuT)+' ';
+  let saidFalse=/(false|غلط|خطا|خاطئ|مش صح|ليس صح|not true)/.test(n),
+      saidTrue=/(true|صح)/.test(n)&&!/مش صح|ليس صح|not true/.test(n);
+  let ok=wantTrue?(saidTrue&&!saidFalse):(saidFalse&&!saidTrue);
+  return{required:[[wantTrue?'صح / True':'غلط / False']],matched:ok?[[wantTrue?'صح / True':'غلط / False']]:[],
+   missing:ok?[]:[[wantTrue?'صح / True':'غلط / False']],pct:ok?100:0,ok,partial:false}}
+ /* numeric / short-expression answers (compute, derivatives, values):
+    exact compact match, or the model numbers present in the answer */
+ let aNums=defNums(ansT),meaningful=defNorm(ansT).split(' ').filter(w=>/[a-z\u0600-\u06FF]{4,}/.test(w));
+ if(ansT.length<=48&&(aNums.length&&meaningful.length<=2||defCompact(ansT)===defCompact(stuT)&&ansT.length<=48)){
+  if(defCompact(ansT)&&defCompact(ansT)===defCompact(stuT))
+   return{required:[[ansT]],matched:[[ansT]],missing:[],pct:100,ok:true,partial:false};
+  if(aNums.length&&meaningful.length<=2){
+   let sNums=defNums(stuT),hit=aNums.filter(a=>sNums.some(b=>Math.abs(a-b)<=Math.max(.01,Math.abs(a)*.01)));
+   let pct=Math.round(hit.length/aNums.length*100);
+   return{required:aNums.map(a=>[String(a)]),matched:hit.map(a=>[String(a)]),
+    missing:aNums.filter(a=>!hit.includes(a)).map(a=>[String(a)]),pct,ok:pct>=60,partial:pct>=30}}}
  let model=String(answer||'')+' '+String(explain||'');
  let required;
  if(/algorithm|خوارزمي/i.test(question||'')){
@@ -1140,74 +1172,86 @@ function defGrade(question,answer,explain,student){
  }else{
   required=DEF_CONCEPTS.filter(c=>defConceptHit(c,model)).slice(0,6);
  }
- if(!required.length){ /* fallback: meaningful model words */
-  let stop=new Set(defNorm('the a an is are of to in and or that it its with for on by as at from be this which what').split(' '));
-  let words=[...new Set(defNorm(answer).split(' ').filter(w=>w.length>3&&!stop.has(w)))].slice(0,6);
-  required=words.map(w=>[w,[w]]);
+ if(required.length<2){ /* supplement with meaningful model keywords
+    (difference/why/example answers often carry few listed concepts) */
+  let stop=new Set(defNorm('the a an is are of to in and or that it its with for on by as at from be this which what مثال يعني عشان لان لأن هو هي في من على إلى عن أن إن ما لا لم لن كل بعد قبل عند بين غير ذات نفس يتم يكون تكون').split(' '));
+  let have=new Set(required.map(c=>defNorm(c[0])));
+  let words=[...new Set(defNorm(answer).split(' ').filter(w=>w.length>=3&&!stop.has(w)&&!have.has(w)))];
+  for(let w of words){if(required.length>=4)break;required.push([w,[w]])}
  }
  let matched=required.filter(c=>defConceptHit(c,student));
  let missing=required.filter(c=>!defConceptHit(c,student));
  let pct=required.length?Math.round(matched.length/required.length*100):0;
  return{required,matched,missing,pct,ok:pct>=60&&matched.length>=(required.length>1?2:1),partial:pct>=30};
 }
-const isDefQ=(q,opts)=>!opts.length&&(q.type==='definition'||/^\s*(define|عرّف|عرف)\b/i.test(q.q||q.question||''));
+const isDefQ=(q,opts)=>!opts.length; /* edit 78: every open question gets the writing box */
 function defFeedbackHtml(g,practice){
  let head=g.ok?`✅ صح بالمفاهيم — ${g.pct}% (${g.matched.length} من ${g.required.length} مفاهيم أساسية)`
-  :g.partial?`🟡 قريب — ${g.pct}% (${g.matched.length} من ${g.required.length})، كمّل الناقص وحاول تاني`
+  :g.partial?`🟡 قريب — ${g.pct}% (${g.matched.length} من ${g.required.length})`
   :`❌ لسه مش كفاية — ${g.pct}% (${g.matched.length} من ${g.required.length} مفاهيم أساسية)`;
  return `<b>${head}</b>${practice?' <span class="dim">(تدريب بعد كشف الإجابة — من غير نقط)</span>':''}`
   +(g.matched.length?`<div style="margin-top:8px">✔️ ذكرت: ${g.matched.map(c=>esc(c[0])).join(' • ')}</div>`:'')
-  +(g.missing.length?`<div style="margin-top:6px">➕ ناقصك: ${g.missing.map(c=>esc(c[0])).join(' • ')}</div>`:'');
+  +(g.missing.length?`<div style="margin-top:6px">➕ كان ناقصك: ${g.missing.map(c=>esc(c[0])).join(' • ')}</div>`:'');
 }
+function lockDefCard(card){
+ let ta=card.querySelector('.defwrite');if(ta){ta.readOnly=true;ta.disabled=true}
+ card.querySelectorAll('button').forEach(b=>{if(/ابعت الإجابة|اكشف الإجابة/.test(b.textContent)){b.disabled=true;b.style.opacity=.5}})}
 function checkDef(btn,key,sid,j){
  let card=btn.closest('article'),ta=card.querySelector('.defwrite'),res=card.querySelector('.defresult'),
      model=card.querySelector('.defmodel'),expl=card.querySelector('.explain');
+ let s=store();
+ if(s.ans[key]!==undefined){lockDefCard(card);return} /* edit 78: submitted once, locked */
  let text=(ta.value||'').trim();
- if(text.length<3){res.style.display='block';res.style.background='var(--badbg)';res.style.color='var(--bad)';
-  res.innerHTML='✍️ اكتب التعريف بكلماتك الأول، وبعدين دوس «صحّح بالمفاهيم».';ta.focus();return}
+ if(text.length<2){res.style.display='block';res.style.background='var(--badbg)';res.style.color='var(--bad)';
+  res.innerHTML='✍️ اكتب إجابتك بكلماتك الأول، وبعدين دوس «ابعت الإجابة» — خلي بالك: الإرسال مرة واحدة بس ومفيش تعديل بعدها 🔒';ta.focus();return}
  let g=defGrade(card.dataset.question,card.dataset.answer,card.dataset.explain,text);
- let s=store();s.defSeen=s.defSeen||{};let practice=!!s.defSeen[key]&&s.ans[key]!==true;
  res.style.display='block';
  res.style.background=g.ok?'var(--goodbg)':g.partial?'var(--surface2)':'var(--badbg)';
  res.style.color=g.ok?'var(--good)':g.partial?'var(--text)':'var(--bad)';
- res.innerHTML=defFeedbackHtml(g,practice)+(g.ok?'<div style="margin-top:8px">'+pickEnc(ENC_OK)+'</div>':'');
- if(g.ok){if(model)model.style.display='block';if(expl)expl.style.display='block';
-  if(!card.querySelector('.confetti'))card.insertAdjacentHTML('afterbegin',`<div class="confetti">${['🎉','⭐','✨','🎊','💛'].map((e,i)=>`<span style="animation-delay:${i*.07}s">${e}</span>`).join('')}</div>`)}
- s.pick[key]=text;
- if(!practice)s.ans[key]=g.ok;
+ res.innerHTML=defFeedbackHtml(g,false)+(g.ok?'<div style="margin-top:8px">'+pickEnc(ENC_OK)+'</div>':'')
+  +'<div style="margin-top:8px;font-weight:900">🔒 إجابتك اتبعتت واتقفلت — مفيش تعديل بعد الإرسال.</div>';
+ if(model)model.style.display='block';if(expl)expl.style.display='block';
+ if(g.ok&&!card.querySelector('.confetti'))card.insertAdjacentHTML('afterbegin',`<div class="confetti">${['🎉','⭐','✨','🎊','💛'].map((e,i)=>`<span style="animation-delay:${i*.07}s">${e}</span>`).join('')}</div>`);
+ s.pick[key]=text;s.ans[key]=g.ok;
  if(sid!==undefined)s.pos[sid+':'+curTab+':'+(curTab==='bank'?bankFilter:trainMode)]={j,page:curTab==='bank'?bankPage:trainPage,at:Date.now()};
- save(s);
+ save(s);lockDefCard(card);
  try{localStorage.removeItem('onyx_def_draft_'+user+'_'+key)}catch(e){}
 }
 function revealDef(btn,key){
  let card=btn.closest('article'),model=card.querySelector('.defmodel'),expl=card.querySelector('.explain'),res=card.querySelector('.defresult');
- if(model)model.style.display='block';if(expl)expl.style.display='block';
  let s=store();s.defSeen=s.defSeen||{};
- if(s.ans[key]!==true){s.defSeen[key]=1;if(s.ans[key]===undefined)s.ans[key]=false;save(s)}
- if(res&&s.ans[key]!==true){res.style.display='block';res.style.background='var(--surface2)';res.style.color='var(--text)';
-  res.innerHTML='👀 دي الإجابة النموذجية — اقراها، وبعدين اكتبها بكلماتك ودوس «صحّح بالمفاهيم» للتدريب.'}
- btn.disabled=true;btn.style.opacity=.5;
+ if(s.ans[key]!==undefined){lockDefCard(card);return}
+ /* revealing before submitting counts as giving up: locked, no points */
+ s.defSeen[key]=1;s.ans[key]=false;save(s);
+ if(model)model.style.display='block';if(expl)expl.style.display='block';
+ if(res){res.style.display='block';res.style.background='var(--surface2)';res.style.color='var(--text)';
+  res.innerHTML='👀 دي الإجابة النموذجية — كشفها قبل الإرسال بيقفل السؤال من غير نقط 🔒'}
+ lockDefCard(card);
 }
 function questionCard(x,o,j,disp){let q=o.q,{opts,ans,ex}=qNorm(q),st=store();opts=shuf(opts,x.id+'q'+j+(q.q||q.question)),key=x.id+'q'+j,saved=st.ans[key],picked=st.pick[key];
 let defQ=isDefQ(q,opts),defSeen=!!(st.defSeen&&st.defSeen[key]),defDraft='';try{defDraft=localStorage.getItem('onyx_def_draft_'+user+'_'+key)||''}catch(e){}
 let defText=defDraft||(typeof picked==='string'?picked:''),defG=(defQ&&defText&&saved!==undefined)?defGrade(q.q||q.question,ans,ex,defText):null;
+let defLocked=saved!==undefined,defLabel=q.type==='definition'?'✍️ اكتب التعريف بكلماتك':q.type==='difference'||q.type==='compare'?'✍️ اكتب الفرق بكلماتك':q.type==='why'?'✍️ اكتب السبب بكلماتك':q.type==='give-example'?'✍️ اكتب مثالك واشرحه':q.type==='compute'||q.type==='numeric'?'✍️ اكتب الناتج هنا':'✍️ اكتب إجابتك هنا';
 return `<article id="q-${key}" class="glass anim-rise" style="padding:20px;position:relative" ${defQ?`data-question="${esc(q.q||q.question)}" data-answer="${esc(ans)}" data-explain="${esc(ex)}"`:''}><div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
 <span class="badge" style="background:${x.soft};color:${x.hue}">${esc(o.unit)}</span><span class="badge" style="background:var(--surface2)">${TYPE_AR[q.type]||(opts.length?'🔘 اختيار من متعدد':'✍️ سؤال مفتوح')}</span></div>
 <div style="margin-top:12px;font-size:18px;font-weight:800" class="rel">${qRender(q.q||q.question,disp!=null?disp:(j>=10000?j-9999:j+1))}</div>
  <button class="pill pressable" style="margin-top:10px" onclick="trToggleCard(this)">🌐 ترجمة</button><div class="trbox"></div>
 ${opts.length?opts.map(op=>{let done=saved!==undefined,isAns=op.trim()===ans.trim(),isPick=picked!==undefined&&op.trim()===String(picked).trim();return optBtn(op,`pick(this,'${esc(ans).replace(/'/g,"\\'")}','${key}','${x.id}',${j})`,done&&isAns?' right':done&&isPick?' wrong':'',done?'disabled':'',done&&isPick?' <span dir="rtl">👈 إجابتك</span>':'')}).join('')
-:defQ?`<label style="margin-top:12px;font-size:14px;color:var(--golddeep)">✍️ اكتب التعريف بكلماتك (عربي أو إنجليزي) — التصحيح بالمفاهيم والكلمات الأساسية، مش بالنص</label>
-<textarea class="defwrite" rows="4" dir="auto" placeholder="اكتب تعريفك هنا..." oninput="try{localStorage.setItem('onyx_def_draft_'+user+'_${key}',this.value)}catch(e){}">${esc(defText)}</textarea>
+:defQ?`<label style="margin-top:12px;font-size:14px;color:var(--golddeep)">${defLabel} (عربي أو إنجليزي) — التصحيح بالمفاهيم والكلمات الأساسية، مش بالنص • <b>الإرسال مرة واحدة بس ومفيش تعديل بعدها 🔒</b></label>
+<textarea class="defwrite" rows="4" dir="auto" placeholder="اكتب إجابتك هنا..." ${defLocked?'disabled readonly':''} oninput="try{localStorage.setItem('onyx_def_draft_'+user+'_${key}',this.value)}catch(e){}">${esc(defText)}</textarea>
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
-<button class="pill pressable" style="background:${x.hue};color:#fff;font-weight:900" onclick="checkDef(this,'${key}','${x.id}',${j})">🧪 صحّح بالمفاهيم</button>
-<button class="pill pressable" ${defSeen||saved===true?'disabled style="opacity:.5"':''} onclick="revealDef(this,'${key}')">👀 اكشف الإجابة النموذجية</button></div>
-<div class="defresult" style="display:${defG?'block':'none'};margin-top:12px;padding:14px;border-radius:12px;font-weight:800;${defG?`background:${defG.ok?'var(--goodbg)':defG.partial?'var(--surface2)':'var(--badbg)'};color:${defG.ok?'var(--good)':defG.partial?'var(--text)':'var(--bad)'}`:''}">${defG?defFeedbackHtml(defG,defSeen&&saved!==true):''}</div>
-<div class="defmodel" style="display:${saved===true||defSeen?'block':'none'};margin-top:12px;padding:12px 16px;border-radius:12px;background:var(--goodbg);color:var(--good)"><b>✅ الإجابة النموذجية:</b> ${qRender(ans)}</div>`
+<button class="pill pressable" style="background:${x.hue};color:#fff;font-weight:900" ${defLocked?'disabled style="opacity:.5"':''} onclick="checkDef(this,'${key}','${x.id}',${j})">📩 ابعت الإجابة (مرة واحدة)</button>
+<button class="pill pressable" ${defLocked?'disabled style="opacity:.5"':''} onclick="revealDef(this,'${key}')">👀 اكشف الإجابة النموذجية (من غير نقط)</button></div>
+<div class="defresult" style="display:${defG?'block':'none'};margin-top:12px;padding:14px;border-radius:12px;font-weight:800;${defG?`background:${defG.ok?'var(--goodbg)':defG.partial?'var(--surface2)':'var(--badbg)'};color:${defG.ok?'var(--good)':defG.partial?'var(--text)':'var(--bad)'}`:''}">${defG?defFeedbackHtml(defG,false)+'<div style="margin-top:8px;font-weight:900">🔒 إجابتك اتبعتت واتقفلت — مفيش تعديل بعد الإرسال.</div>':''}</div>
+<div class="defmodel" style="display:${defLocked?'block':'none'};margin-top:12px;padding:12px 16px;border-radius:12px;background:var(--goodbg);color:var(--good)"><b>✅ الإجابة النموذجية:</b> ${qRender(ans)}</div>`
 :`<button class="pill pressable" style="background:${x.hue};color:#fff" onclick="this.nextElementSibling.style.display='block';let e=this.closest('article').querySelector('.explain');if(e)e.style.display='block'">اكشف الإجابة</button>
 <div style="display:none;margin-top:12px;padding:12px 16px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${qRender(ans)}</div>`}
-<div class="ex" style="display:${saved!==undefined?'block':'none'};margin-top:12px;padding:12px 16px;border-radius:12px;${saved!==undefined?`background:${saved?'var(--goodbg)':'var(--badbg)'};color:${saved?'var(--good)':'var(--bad)'}`:''}">${saved!==undefined?(saved?'✅ إجابتك محفوظة — صح':defQ?'✍️ محاولتك محفوظة — عدّل تعريفك ودوس «صحّح بالمفاهيم» تاني':'❌ إجابتك محفوظة — الصح متعلّم بالأخضر'):''}</div>
-${ex?`<p class="dim explain" style="font-size:14px;display:${saved!==undefined&&(!defQ||saved===true||defSeen)?'block':'none'}">💡 ${qRich(ex)}</p>`:''}</article>`}
-function pick(b,ans,key,sid,j){let ok=b.textContent.trim()===ans.trim(),card=b.closest('article');
+<div class="ex" style="display:${saved!==undefined?'block':'none'};margin-top:12px;padding:12px 16px;border-radius:12px;${saved!==undefined?`background:${saved?'var(--goodbg)':'var(--badbg)'};color:${saved?'var(--good)':'var(--bad)'}`:''}">${saved!==undefined?(saved?'✅ إجابتك محفوظة واتقفلت — صح 🔒':defQ?'🔒 إجابتك اتبعتت واتقفلت — مفيش تعديل بعد الإرسال':'❌ إجابتك محفوظة واتقفلت — الصح متعلّم بالأخضر 🔒'):''}</div>
+${ex?`<p class="dim explain" style="font-size:14px;display:${saved!==undefined?'block':'none'}">💡 ${qRich(ex)}</p>`:''}</article>`}
+function pick(b,ans,key,sid,j){
+ if(b.disabled)return;
+ if(key&&store().ans[key]!==undefined)return; /* edit 78: answered once, locked */
+ let ok=b.textContent.trim()===ans.trim(),card=b.closest('article');
 [...card.querySelectorAll('.opt')].forEach(o=>{o.disabled=true;if(o.textContent.trim()===ans.trim())o.classList.add('right','anim-pop')});
 if(!ok)b.classList.add('wrong','anim-shake');
 let ex=card.querySelector('.ex');ex.style.display='block';ex.style.background=ok?'var(--goodbg)':'var(--badbg)';ex.style.color=ok?'var(--good)':'var(--bad)';
@@ -1443,9 +1487,9 @@ ${code?`<button class="pressable" style="width:100%;background:#0d1526;color:#ff
 <div style="margin-top:12px">${resetBtn(id,'training','التدريبات')}</div>
 <div class="modes" style="margin-top:12px">${groups.map(([k,n])=>`<button class="mode pressable ${trainMode===k?'on':''}" style="${trainMode===k?'background:'+x.hue:''}" onclick="trainMode='${k}';trainPage=0;subject('${id}')"><b>${n}</b></button>`).join('')}</div>
 <div class="list" style="margin-top:16px">`;
-if(trainMode==='match'){let t=allTrig(x).slice(0,8);body+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="list">${t.map((v,i)=>`<button class="card pressable matchL" data-i="${i}" onclick="matchPick(this)"><b>👀 ${esc(trigSee(v))}</b></button>`).join('')}</div>
+if(trainMode==='match'){let t=allTrig(x).slice(0,8);body+=`<p class="dim" style="font-weight:800">🔗 مكان إجابتك: دوس على الكارت اللي على اليمين وبعدين وصّله باللي يقابله على الشمال — تدريب من غير نقط.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="list">${t.map((v,i)=>`<button class="card pressable matchL" data-i="${i}" onclick="matchPick(this)"><b>👀 ${esc(trigSee(v))}</b></button>`).join('')}</div>
 <div class="list">${[...t].reverse().map((v,i)=>`<button class="tile pressable matchR" data-i="${t.length-1-i}" onclick="matchPick(this)"><b>💡 ${esc(trigRem(v))}</b></button>`).join('')}</div></div><div id="matchmsg"></div>`}
-else if(trainMode==='recall'){let rec=x.units.flatMap(u=>keypts(u).slice(0,3).map(k=>({u,k})));trainPage=clampPage(trainPage,rec.length);body+=pager(id,'training',trainPage,rec.length,x.hue)+'<div id="qlist" class="list">'+rec.slice(trainPage*PAGE,(trainPage+1)*PAGE).map(o=>`<article class="glass" style="padding:20px"><b>استرجع: أهم فكرة في ${esc(title(o.u))}؟</b><br>
+else if(trainMode==='recall'){body+=`<p class="dim" style="font-weight:800">🙈 فكّر في الإجابة في دماغك الأول وبعدين اكشفها — تدريب استرجاع من غير نقط.</p>`;let rec=x.units.flatMap(u=>keypts(u).slice(0,3).map(k=>({u,k})));trainPage=clampPage(trainPage,rec.length);body+=pager(id,'training',trainPage,rec.length,x.hue)+'<div id="qlist" class="list">'+rec.slice(trainPage*PAGE,(trainPage+1)*PAGE).map(o=>`<article class="glass" style="padding:20px"><b>استرجع: أهم فكرة في ${esc(title(o.u))}؟</b><br>
 <button class="pill pressable" style="margin-top:8px" onclick="this.nextElementSibling.style.display='block'">اكشف 🙈</button>
 <p style="display:none;padding:12px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${esc(o.k)}</p></article>`).join('')+'</div>'+pager(id,'training',trainPage,rec.length,x.hue)}
 else{let rp=restorePage(id,'training',trainMode,filtered,o=>10000+tq.indexOf(o));if(rp!=null)trainPage=rp;trainPage=clampPage(trainPage,filtered.length);
@@ -1502,7 +1546,7 @@ function codeDraft(i,fallback){try{let v=localStorage.getItem('onyx_code_draft_'
 function codeTab(e,ta){if(e.key!=='Tab')return;e.preventDefault();let s=ta.selectionStart;ta.setRangeText('    ',s,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input',{bubbles:true}))}
 function resetCode(btn,i){let ta=btn.closest('article').querySelector('textarea.codeedit');try{localStorage.removeItem('onyx_code_draft_'+i)}catch(e){}if(ta){ta.value=(CODEQ[i]&&CODEQ[i].code)||'';ta.focus()}}
 function codeEditor(c){let i=(c.i!=null?c.i:CODEQ.indexOf(c)),labels={modify:'✏️ عدّل الكود هنا بنفسك — دوس جوه المربع واكتب',fix:'✏️ صلّح الكود هنا بنفسك — دوس جوه المربع واكتب',write:'✏️ اكتب الكود هنا — دوس جوه المربع واكتب'},val=codeDraft(i,c.type==='write'?'':(c.code||'')),rows=Math.max(5,val.split('\n').length+1);
-return `<label style="margin-top:12px;font-size:14px;color:var(--golddeep)">${labels[c.type]||labels.write}</label><textarea class="codeedit" rows="${rows}" dir="ltr" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="محرر الكود" placeholder="// اكتب الكود هنا..." oninput="try{localStorage.setItem('onyx_code_draft_${i}',this.value)}catch(e){}" onkeydown="codeTab(event,this)">${esc(val)}</textarea><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button class="pill pressable" style="background:var(--accent);color:var(--onaccent);font-weight:900" onclick="checkCode(this,${i})">🧪 اختبر الكود</button>${c.type!=='write'?`<button class="pill pressable" onclick="resetCode(this,${i})">↩️ رجّع الكود الأصلي</button>`:''}</div><div class="coderesult" style="display:none;margin-top:12px;padding:14px;border-radius:12px;font-weight:900"></div>`}
+return `<label style="margin-top:12px;font-size:14px;color:var(--golddeep)">${labels[c.type]||labels.write}</label><textarea class="codeedit" rows="${rows}" dir="ltr" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="محرر الكود" placeholder="// اكتب الكود هنا..." oninput="try{localStorage.setItem('onyx_code_draft_${i}',this.value)}catch(e){}" onkeydown="codeTab(event,this)">${esc(val)}</textarea><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button class="pill pressable" style="background:var(--accent);color:var(--onaccent);font-weight:900" onclick="checkCode(this,${i})">🧪 اختبر الكود</button>${c.type!=='write'?`<button class="pill pressable" onclick="resetCode(this,${i})">↩️ رجّع الكود الأصلي</button>`:''}</div><div class="coderesult" style="display:none;margin-top:12px;padding:14px;border-radius:12px;font-weight:900"></div><p class="dim" style="font-weight:800;margin-top:8px">💻 مكان إجابتك هو مربع الكود اللي فوق — الاختبار والكشف للتدريب من غير نقط، فتقدر تعدّل وتحاول تاني.</p>`}
 
 function normCode(s){return String(s||'').replace(/\/\/[^\n]*/g,'').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").toLowerCase().replace(/[\s;]/g,'')}
 function checkCode(btn,i){let art=btn.closest('article'),ta=art.querySelector('textarea.codeedit'),res=art.querySelector('.coderesult'),model=art.querySelector('.modelbox'),c=CODEQ[i];if(!ta||!c)return;let u=normCode(ta.value),a=normCode(c.answer),ok=false;
@@ -1649,10 +1693,10 @@ function exRender(){if(!EX)return;let x=DATA.find(v=>v.id===EX.subject),q=EX.qs[
   <div style="margin-top:12px;font-size:19px;font-weight:800" class="rel">${qRender(q.q,EX.idx+1)}</div>
   ${q.code&&q.codeType==='output'?codeBlock(q.code,x.id==='cs'?'C++':'C#'):''}
   ${q.opts.length?q.opts.map((op,i)=>{let picked=EX.answers[EX.idx]===op,show=EX.cfg.instant&&EX.answers[EX.idx]!==undefined;
-    return optBtn(op,`exPick(${i})`,show&&op.trim()===q.ans.trim()?' right':show&&picked?' wrong':'','',picked?' <span dir="rtl">👈 إجابتك</span>':'')}).join('')
-   :`${q.code&&q.codeType!=='output'?`<textarea class="codeedit" id="exOpen" rows="7" dir="ltr" spellcheck="false" placeholder="// اكتب الكود هنا..." onkeydown="codeTab(event,this)">${esc(EX.answers[EX.idx]!==undefined?EX.answers[EX.idx]:(q.codeType==='write'?'':q.code||''))}</textarea>`
-     :`<textarea id="exOpen" rows="4" placeholder="اكتب إجابتك هنا...">${esc(EX.answers[EX.idx]||'')}</textarea>`}
-     <button class="pill pressable" style="margin-top:10px;background:${x.hue};color:#fff;font-weight:900" onclick="exSaveOpen()">💾 احفظ إجابتي</button>`}
+    return optBtn(op,`exPick(${i})`,show&&op.trim()===q.ans.trim()?' right':show&&picked?' wrong':'',show?'disabled':'',picked?' <span dir="rtl">👈 إجابتك</span>':'')}).join('')
+   :`${q.code&&q.codeType!=='output'?`<textarea class="codeedit" id="exOpen" rows="7" dir="ltr" spellcheck="false" placeholder="// اكتب الكود هنا..." ${EX.cfg.instant&&EX.answers[EX.idx]!==undefined?'disabled readonly':''} onkeydown="codeTab(event,this)">${esc(EX.answers[EX.idx]!==undefined?EX.answers[EX.idx]:(q.codeType==='write'?'':q.code||''))}</textarea>`
+     :`<textarea id="exOpen" rows="4" placeholder="اكتب إجابتك هنا..." ${EX.cfg.instant&&EX.answers[EX.idx]!==undefined?'disabled readonly':''}>${esc(EX.answers[EX.idx]||'')}</textarea>`}
+     <button class="pill pressable" style="margin-top:10px;background:${x.hue};color:#fff;font-weight:900" ${EX.cfg.instant&&EX.answers[EX.idx]!==undefined?'disabled style="opacity:.5"':''} onclick="exSaveOpen()">${EX.cfg.instant?'📩 ابعت الإجابة (مرة واحدة 🔒)':'💾 احفظ إجابتي'}</button>`}
   ${EX.cfg.instant&&EX.answers[EX.idx]!==undefined?`<div style="margin-top:14px;padding:14px;border-radius:12px;background:${exCorrect(q,EX.answers[EX.idx])?'var(--goodbg)':'var(--badbg)'};color:${exCorrect(q,EX.answers[EX.idx])?'var(--good)':'var(--bad)'};font-weight:900">
     ${exCorrect(q,EX.answers[EX.idx])?'✅ صح! '+pickEnc(ENC_OK):'❌ لسه مش صح — الصح: '+esc(q.ans)}
     ${q.ex?`<div style="font-weight:700;margin-top:6px">💡 ${qRich(q.ex)}</div>`:''}</div>`:''}
@@ -1670,9 +1714,9 @@ function exRender(){if(!EX)return;let x=DATA.find(v=>v.id===EX.subject),q=EX.qs[
  <button class="submit pressable" style="margin-top:14px" onclick="exSubmit()">🏁 تسليم الامتحان (${answered}/${n} متجاوب)</button>
  </section>`;scrollTo(0,0);exTick()}
 function exGo(i){exCaptureOpen();EX.idx=Math.max(0,Math.min(EX.qs.length-1,i));exSaveDraft();exRender()}
-function exCaptureOpen(){let t=document.getElementById('exOpen');if(t&&EX&&t.value.trim())EX.answers[EX.idx]=t.value}
+function exCaptureOpen(){let t=document.getElementById('exOpen');if(t&&EX&&t.value.trim()&&!(EX.cfg.instant&&EX.answers[EX.idx]!==undefined))EX.answers[EX.idx]=t.value}
 function exSaveOpen(){exCaptureOpen();exSaveDraft();exRender()}
-function exPick(i){EX.answers[EX.idx]=EX.qs[EX.idx].opts[i];exSaveDraft();exRender()}
+function exPick(i){if(EX.cfg.instant&&EX.answers[EX.idx]!==undefined)return;EX.answers[EX.idx]=EX.qs[EX.idx].opts[i];exSaveDraft();exRender()}
 function exShowHint(){EX.hintsUsed++;exSaveDraft();let b=document.getElementById('exHintBox');
  if(b)b.innerHTML=`<div class="anim-pop" style="margin-top:14px;padding:14px;border-radius:12px;background:#fef3c7;color:#92400e;font-weight:800">💡 ${esc(exHint(EX.qs[EX.idx]))}</div>`}
 function exTick(){clearInterval(exTimerInt);if(!EX||!EX.deadline)return;
@@ -1686,9 +1730,7 @@ function exExit(){exCaptureOpen();exSaveDraft();clearInterval(exTimerInt);let id
 function exCorrect(q,a){if(a===undefined||a===null||String(a).trim()==='')return false;
  if(q.opts.length)return String(a).trim()===q.ans.trim();
  let u=normCode(a),m=normCode(q.ans);if(u&&m&&(u.includes(m)||m.includes(u)&&u.length>m.length*.6))return true;
- let toks=String(q.ans).toLowerCase().match(/[a-z_][a-z0-9_]*|\d+|[\u0600-\u06FF]{3,}/g)||[];
- if(!toks.length)return false;let hit=toks.filter(t=>String(a).toLowerCase().includes(t)).length;
- return hit/toks.length>=0.6}
+ return defGrade(q.q,q.ans,q.ex,a).ok} /* edit 78: keyword/concept grading */
 function exSubmit(auto){if(!EX)return;exCaptureOpen();
  let n=EX.qs.length,answered=Object.keys(EX.answers).length;
  if(!auto&&answered<n&&!confirm('لسه فيه '+(n-answered)+' سؤال من غير إجابة. تسلّم برضه؟'))return;
@@ -1892,7 +1934,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=77;
+ const ONYX_BUILD=78;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -1922,4 +1964,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=73"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=77"></script></body></html>
+</script><script src="big-update.js?v=78"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=78"></script></body></html>

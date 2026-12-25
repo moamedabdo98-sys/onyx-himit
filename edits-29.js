@@ -1124,7 +1124,7 @@ function seededSample(seed,n){let h=2166136261;for(let c of String(seed)){h^=c.c
  let a=quizPool();for(let i=a.length-1;i>0;i--){let j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)}
 window.myQuizStart=function(title,qs,code){myQuiz={title,qs,i:0,score:0,code:code||null,answered:false};window.myQuiz=myQuiz;myQuizRender()};
 window.myQuizRender=function(){let q=myQuiz.qs[myQuiz.i];
- if(!q){let[s,b]=B();b.bonus=(b.bonus||0)+myQuiz.score*5;save(s);
+ if(!q){let[s,b]=B();if(!myQuiz.bonusPaid){myQuiz.bonusPaid=true;b.bonus=(b.bonus||0)+myQuiz.score*5;save(s)}
   app.innerHTML=head(myQuiz.title)+card('🎉 خلصت!',`<p style="font-size:22px">نتيجتك <b>${myQuiz.score}/${myQuiz.qs.length}</b> وكسبت ${myQuiz.score*5} نقطة ⭐</p>
   ${myQuiz.code?`<p>كود نتيجتك للمقارنة: <code dir="ltr">${escH(myQuiz.code)}=${myQuiz.score}/${myQuiz.qs.length}</code></p>`:''}
   <button class="pill pressable" onclick="showBigHub()">رجوع للمركز</button>`)+'</section>';return}
@@ -1134,7 +1134,7 @@ window.myQuizRender=function(){let q=myQuiz.qs[myQuiz.i];
   <div id="voiceCtl"></div>
   <div class="list" style="margin-top:12px">${q.options.map((o,i)=>`<button class="card pressable" dir="auto" style="text-align:start" onclick="myQuizAnswer(${i})">${escH(String(o))}</button>`).join('')}</div>
   <div id="myFb"></div>`)+'</section>';scrollTo(0,0);injectVoiceControls(true)};
-window.myQuizAnswer=function(i){if(!myQuiz||myQuiz.answered)return;myQuiz.answered=true;
+window.myQuizAnswer=function(i){if(!myQuiz||myQuiz.answered)return;myQuiz.answered=true;$$q('#app .list button').forEach(b=>{b.disabled=true;b.style.opacity=.65});
  let q=myQuiz.qs[myQuiz.i],ok=String(q.options[i])===String(q.answer);if(ok)myQuiz.score++;
  $q('#myFb').innerHTML=`<p style="font-weight:900;color:${ok?'var(--good)':'#e11d48'}">${ok?'✅ صح يا بطل!':'❌ الصح: '+escH(String(q.answer))}</p>
  <p class="dim">${escH(q.explain||'')}</p>
