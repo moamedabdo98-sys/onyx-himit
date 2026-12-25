@@ -259,27 +259,49 @@ setInterval(paintOnlineDots,10000);
 
 /* ---------- points ledger (per subject, timestamped) ---------- */
 let snap=null;
+/* Edit 82: points audit. The old ledger double-counted across devices:
+   every device seeded the same historical points under a different
+   seed35-<subject>-<total> id, progress merge unioned them all, and
+   periodPoints summed them -- side menu 930 (real total) vs daily
+   leaderboard 1820. Fixes: (1) reconcile on first tick: drop every old
+   seed entry and re-seed the unrecorded remainder ONCE under a fixed
+   seed82-<subject> id (same id on every device, so merges dedupe);
+   bonus remainder seeded the same way as seed82-bonus. (2) delta
+   entries get deterministic ids (subject+from->to) so the same jump
+   seen on two devices dedupes, and negative deltas are recorded too
+   (un-marking a lecture / resetting a section must net out, not farm
+   period points). (3) periodPoints caps at the real total. */
 function snapshot(s){let o={};DATA.forEach(x=>o[x.id]=subjPoints(s,x.id));return o}
 function ledgerTick(){if(!user)return;let[s,b]=B(),cur=snapshot(s);
  if(!snap){snap=cur;
-  /* Edit 35: historical points earned before the ledger existed were seeded
-     20 days back (and admins were skipped), so daily/weekly showed 0 for a
-     user with 830. Reconcile any unrecorded remainder as of now, once. */
-  let seeded=false;
-  b.ledger=b.ledger.filter(e=>!/^seed-/.test(e.id||'')); /* drop backdated v29 seed, re-seeded below as of now */
-  DATA.forEach(x=>{let recorded=b.ledger.filter(e=>e.subject===x.id).reduce((a,e)=>a+(+e.pts||0),0);
-   let missing=cur[x.id]-recorded;
-   if(missing>0){b.ledger.push({id:'seed35-'+x.id+'-'+cur[x.id],t:Date.now(),subject:x.id,pts:missing});seeded=true}});
-  if(seeded){save(s);syncLedger()}
+  let before=JSON.stringify(b.ledger);
+  let seen=new Set();b.ledger=b.ledger.filter(e=>{if(!e||seen.has(e.id))return false;seen.add(e.id);return true});
+  b.ledger=b.ledger.filter(e=>!/^seed/.test(e.id||''));
+  let seed=(subject,total)=>{let recorded=b.ledger.filter(e=>e.subject===subject).reduce((a,e)=>a+(+e.pts||0),0);
+   let missing=total-recorded;
+   if(missing>0)b.ledger.push({id:'seed82-'+subject,t:Date.now(),subject,pts:missing});
+   else if(missing<0)b.ledger.push({id:'adj82-'+subject+'-'+total,t:Date.now(),subject,pts:missing})};
+  DATA.forEach(x=>seed(x.id,cur[x.id]));
+  seed('bonus',(s.big&&s.big.bonus)||0);
+  if(JSON.stringify(b.ledger)!==before){save(s);syncLedger()}
   return}
  let changed=false;
  DATA.forEach(x=>{let d=cur[x.id]-(snap[x.id]||0);
-  if(d>0){b.ledger.push({id:Date.now()+'-'+x.id+'-'+Math.random().toString(36).slice(2,7),t:Date.now(),subject:x.id,pts:d});changed=true}});
+  if(d!==0){let id='d-'+x.id+'-'+(snap[x.id]||0)+'-'+cur[x.id];
+   if(!b.ledger.some(e=>e.id===id)){b.ledger.push({id,t:Date.now(),subject:x.id,pts:d});changed=true}}});
  snap=cur;if(changed){save(s);syncLedger()}}
 setInterval(ledgerTick,4000);
-async function syncLedger(){if(!user||isAdmin)return;
- try{let tok=localStorage.getItem('onyx_token');if(!tok)return;let[,b]=B();
-  await rpc('onyx_points_sync',{p_name:user,p_token:tok,p_events:b.ledger.slice(-300)})}catch(e){}}
+async function syncLedger(){if(!user)return;
+ try{let[,b]=B(),events=b.ledger.slice(-300);
+  /* Edit 82: admins never synced their ledger (early return), so the
+     server had no period data for them and daily always equalled the
+     all-time total. Admins sync through their own RPC (v82 SQL);
+     before it runs this errors harmlessly and retries next tick. */
+  if(isAdmin){let aid=adminId(user),tok=localStorage.getItem('onyx_admin_token');
+   if(aid&&tok)await rpc('onyx_admin_points_sync',{p_aid:aid,p_token:tok,p_events:events});
+   return}
+  let tok=localStorage.getItem('onyx_token');if(!tok)return;
+  await rpc('onyx_points_sync',{p_name:user,p_token:tok,p_events:events})}catch(e){}}
 
 /* ---------- back navigation: fix everywhere incl. ONYX centre ---------- */
 const origNavEnter=window.navEnter;
@@ -556,11 +578,19 @@ function localAccountNames(){
    instead of vanishing, so 830 historical points show as 830, not 0. */
 function periodPoints(d,from){
  let led=(d.big&&d.big.ledger)||[],subjects=lbSubject==='all'?DATA.map(x=>x.id):[lbSubject],pts=0;
+ let seen=new Set();led=led.filter(e=>{if(!e||seen.has(e.id))return false;seen.add(e.id);return true});
  subjects.forEach(id=>{
   let recorded=led.filter(e=>e.subject===id).reduce((a,e)=>a+(+e.pts||0),0);
-  let inPeriod=led.filter(e=>(e.t>=from||/^seed-/.test(e.id||''))&&e.subject===id).reduce((a,e)=>a+(+e.pts||0),0);
-  pts+=inPeriod+Math.max(0,subjPoints(d,id)-recorded)});
- if(lbSubject==='all')pts+=((d.big&&d.big.bonus)||0);
+  let inPeriod=led.filter(e=>e.t>=from&&e.subject===id).reduce((a,e)=>a+(+e.pts||0),0);
+  /* Edit 82 invariant: period points for a subject can NEVER exceed
+     that subject's real total, however inflated the ledger is. */
+  pts+=Math.min(subjPoints(d,id),Math.max(0,inPeriod+Math.max(0,subjPoints(d,id)-recorded)))});
+ if(lbSubject==='all'){
+  let bonus=(d.big&&d.big.bonus)||0;
+  let bRec=led.filter(e=>e.subject==='bonus').reduce((a,e)=>a+(+e.pts||0),0);
+  let bPer=led.filter(e=>e.subject==='bonus'&&e.t>=from).reduce((a,e)=>a+(+e.pts||0),0);
+  pts+=Math.min(bonus,Math.max(0,bPer+Math.max(0,bonus-bRec)));
+  pts=Math.min(totalPoints(d),Math.max(0,pts))}
  return pts}
 async function leaderboardRows(){
  /* Edit 36: pull-merge first, so a fresh phone shows the account's real
@@ -579,8 +609,9 @@ async function leaderboardRows(){
   if(!r.err&&Array.isArray(r.v))r.v.forEach(o=>{
    if(!o||!o.name||isTestName(o.name))return;
    let cur=byName.get(o.name);
-   if(!cur)byName.set(o.name,{name:o.name,pts:+o.pts||0,solved:+o.solved||0,avatar:o.avatar});
-   else{cur.pts=Math.max(cur.pts,+o.pts||0);cur.solved=Math.max(cur.solved||0,+o.solved||0);if(!cur.avatar)cur.avatar=o.avatar}})}catch(e){}
+   let cap=(o.computed!=null?+o.computed:Infinity),cpts=Math.min(cap,Math.max(0,+o.pts||0)); /* Edit 82: period <= total, always */
+   if(!cur)byName.set(o.name,{name:o.name,pts:cpts,solved:+o.solved||0,avatar:o.avatar});
+   else{cur.pts=Math.min(cap,Math.max(cur.pts,cpts));cur.solved=Math.max(cur.solved||0,+o.solved||0);if(!cur.avatar)cur.avatar=o.avatar}})}catch(e){}
  return [...byName.values()].sort((a,b)=>b.pts-a.pts||(b.solved||0)-(a.solved||0)||a.name.localeCompare(b.name))}
 /* Edit 45: the same room showed twice -- once as its name (ONYX) and once
    as its code (ROOM-895941, which is exactly the code derived from ONYX):
@@ -1124,10 +1155,19 @@ function quizPool(){let out=[];DATA.forEach(x=>{[...allQ(x),...trainQ(x)].forEac
 function seededSample(seed,n){let h=2166136261;for(let c of String(seed)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}
  let rnd=()=>{h=Math.imul(h^h>>>15,2246822507);h^=h>>>13;return(h>>>0)/4294967296};
  let a=quizPool();for(let i=a.length-1;i>0;i--){let j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)}
-window.myQuizStart=function(title,qs,code){myQuiz={title,qs,i:0,score:0,code:code||null,answered:false};window.myQuiz=myQuiz;myQuizRender()};
+window.myQuizStart=function(title,qs,code,bonusKey){myQuiz={title,qs,i:0,score:0,code:code||null,bonusKey:bonusKey||null,answered:false};window.myQuiz=myQuiz;myQuizRender()};
 window.myQuizRender=function(){let q=myQuiz.qs[myQuiz.i];
- if(!q){let[s,b]=B();if(!myQuiz.bonusPaid){myQuiz.bonusPaid=true;b.bonus=(b.bonus||0)+myQuiz.score*5;save(s)}
-  app.innerHTML=head(myQuiz.title)+card('🎉 خلصت!',`<p style="font-size:22px">نتيجتك <b>${myQuiz.score}/${myQuiz.qs.length}</b> وكسبت ${myQuiz.score*5} نقطة ⭐</p>
+ if(!q){let[s,b]=B();b.bonusKeys=b.bonusKeys||[];
+  /* Edit 82: bonus was paid on EVERY replay (daily/voice/friend could be
+     farmed forever). Now: daily pays once per day, a friend code pays
+     once, voice is practice with no points. Paid keys persist + merge. */
+  let paid=0;
+  if(myQuiz.bonusKey&&!myQuiz.bonusPaid&&!b.bonusKeys.includes(myQuiz.bonusKey)){
+   myQuiz.bonusPaid=true;b.bonusKeys.push(myQuiz.bonusKey);paid=myQuiz.score*5;
+   b.bonus=(b.bonus||0)+paid;
+   b.ledger=b.ledger||[];if(paid>0)b.ledger.push({id:'bonus-'+myQuiz.bonusKey,t:Date.now(),subject:'bonus',pts:paid});
+   save(s);syncLedger()}
+  app.innerHTML=head(myQuiz.title)+card('🎉 خلصت!',`<p style="font-size:22px">نتيجتك <b>${myQuiz.score}/${myQuiz.qs.length}</b>${paid?` وكسبت ${paid} نقطة ⭐`:myQuiz.bonusKey?' — بونص التحدي ده اتاخد قبل كده، دي محاولة تدريب':' — تدريب من غير نقط'}</p>
   ${myQuiz.code?`<p>كود نتيجتك للمقارنة: <code dir="ltr">${escH(myQuiz.code)}=${myQuiz.score}/${myQuiz.qs.length}</code></p>`:''}
   <button class="pill pressable" onclick="showBigHub()">رجوع للمركز</button>`)+'</section>';return}
  myQuiz.answered=false;
@@ -1142,7 +1182,7 @@ window.myQuizAnswer=function(i){if(!myQuiz||myQuiz.answered)return;myQuiz.answer
  <p class="dim">${escH(q.explain||'')}</p>
  <button class="pill pressable" onclick="myQuiz.i++;myQuizRender()">${myQuiz.i+1>=myQuiz.qs.length?'شوف النتيجة 🎉':'التالي ←'}</button>`};
 window.bigFriendStart=function(code){navEnter('big-friend');paintChrome();
- myQuizStart('⚔️ تحدي '+code,seededSample(code,10),code)};
+ myQuizStart('⚔️ تحدي '+code,seededSample(code,10),code,'friend-'+code)};
 /* ---------- own pomodoro (stop works) ---------- */
 let pomoTimer=null,pomoSecs=25*60;
 window.myPomo=function(min){clearInterval(pomoTimer);pomoSecs=min*60;myPomoTick();
@@ -1174,7 +1214,7 @@ window.bigView=function(v){
  if(v==='pomo')return renderPomo();
  if(v==='room')return renderRooms();
  if(v==='roomchat')return renderRoomChat();
- if(v==='daily'){navEnter('big-daily');paintChrome();return myQuizStart('🎯 تحدي اليوم — 10 أسئلة',seededSample('daily-'+new Date().toISOString().slice(0,10),10))}
+ if(v==='daily'){navEnter('big-daily');paintChrome();let dk='daily-'+new Date().toLocaleDateString('en-CA');return myQuizStart('🎯 تحدي اليوم — 10 أسئلة',seededSample(dk,10),null,dk)}
  if(v==='voice'){navEnter('big-voice');paintChrome();myQuizStart('🎙️ أسئلة صوتية',seededSample('voice-'+Date.now(),10));setTimeout(()=>bigSpeak(),350);return}
  return origBigView(v);
 };
