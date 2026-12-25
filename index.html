@@ -412,9 +412,11 @@ else{applyServerProgress(n,null);await pullAdminProgress();lastSync=Date.now()}}
 else{isAdmin=false;sessionStorage.removeItem('onyx_admin');let h=await hash(p);
 let rr=await rpc('onyx_login',{p_name:n,p_password:p});
 if(!rr.err&&rr.v){if(rr.v.status==='cancelled')return alert('كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق');
+if(rr.v.status==='duplicate')return alert('الاسم ده مسجل قبل كده بحساب تاني 🚫 كل اسم لحساب واحد بس. لو ده حسابك ادخل باسمك بالظبط، ولو نسيت كلمة السر استخدم كود الاسترجاع من الفريق');
+if(rr.v.status==='exists'||rr.v.status==='wrong')return alert('الاسم ده مسجل قبل كده وكلمة السر مش بتاعته 🚫 لو ده حسابك اتأكد من كلمة السر، ولو نسيتها استخدم كود الاسترجاع من الفريق');
 if(rr.v.status!=='ok')return alert('كلمة السر غلط');
 localStorage.setItem('onyx_token',rr.v.token);
-applyServerProgress(n,rr.v.progress);
+n=rr.v.name||n;applyServerProgress(n,rr.v.progress);
 user=n;localStorage.setItem('onyx_user',user);lastSync=Date.now();sbSaveProgress();return render()}
 let rows=await sb('students?name=eq.'+sbEnc(n)+'&select=name,pass_hash');
 if(rows!==null){if(rows.length){if(rows[0].pass_hash!==h)return alert(rows[0].pass_hash===null?'كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق':'كلمة السر غلط')}
@@ -1446,7 +1448,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=37;
+ const ONYX_BUILD=38;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -1476,4 +1478,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=37"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=37"></script></body></html>
+</script><script src="big-update.js?v=38"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=38"></script></body></html>
