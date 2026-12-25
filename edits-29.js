@@ -63,14 +63,27 @@ body.print-lb #lbPrintArea{display:block;max-width:none;margin:0;padding:9mm 10m
    @page rules in play) and did nothing useful. Now every exportable
    section has its own button that clones just that section into a print
    area -- the same proven pattern as the leaderboard print -- strips the
-   interactive controls, and prints only it. */
+   interactive controls, and prints only it.
+   Edit 77: the clone RESTARTED the cards' rise animation (opacity 0 ->
+   1) and print fired 80ms in, so the PDF froze near-invisible cards on
+   a white page; break-inside:avoid on whole sections also pushed them
+   to later pages leaving page 1 empty, and dark-theme near-white text
+   sat on the white print page. Print now kills every animation/
+   transition/transform, forces opacity 1, uses a light readable palette
+   whatever the theme, and only avoids breaking inside small rows. */
 #pdfPrintArea{display:none}
 @media print{
+@page onyx-pdf{size:A4 portrait;margin:0}
 body.print-pdf>*:not(#pdfPrintArea){display:none!important}
-body.print-pdf{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body.print-pdf #pdfPrintArea{display:block;max-width:none;margin:0;padding:10mm;font-family:inherit;line-height:1.7}
-#pdfPrintArea,#pdfPrintArea *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-#pdfPrintArea section,#pdfPrintArea article,#pdfPrintArea .glass{break-inside:avoid;page-break-inside:avoid}
+body.print-pdf{margin:0;background:#fff!important;color:#101828!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.print-pdf #pdfPrintArea{page:onyx-pdf;display:block;max-width:none;margin:0;padding:10mm;font-family:inherit;line-height:1.7;background:#fff;color:#101828;
+ --bg:#fff;--surface:#fff;--surface2:#fff7ea;--text:#101828;--dim:#4b5563;--border:#e7dcc4;--accent:#6d28d9;--onaccent:#fff;--gold:#b8912a;--golddeep:#8a6d14;--good:#15803d;--goodbg:#dcfce7;--bad:#b91c1c;--badbg:#fee2e2;--shadow:none}
+#pdfPrintArea,#pdfPrintArea *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;
+ animation:none!important;transition:none!important;transform:none!important;opacity:1!important}
+#pdfPrintArea tr,#pdfPrintArea .statbox,#pdfPrintArea .lbrow{break-inside:avoid;page-break-inside:avoid}
+#pdfPrintArea section,#pdfPrintArea article,#pdfPrintArea .glass{break-inside:auto;page-break-inside:auto;box-shadow:none!important}
+#pdfPrintArea table{width:100%}
+body.print-lb *,body.print-cert *{animation:none!important;transition:none!important;opacity:1!important}
 }
 .addFriendBtn{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--gold);background:rgba(201,162,39,.15);color:inherit;font-size:22px;font-weight:900;line-height:1;cursor:pointer;display:grid;place-items:center}
 .addFriendBtn:hover{background:var(--gold);color:#2e2203}
@@ -134,9 +147,16 @@ function starTableHtml(){let rows=STAR_TIERS.map(x=>`<tr><td><span class="onyxSt
  <table class="starTable"><thead><tr><th>النجمة</th><th>اسمها</th><th>من كام نقطة</th></tr></thead><tbody>${rows}</tbody></table>
  <p class="dim" style="font-weight:800;margin-top:10px">أمثلة للتجميع: 2200 ${starTierHtml(2200)} • 3000 ${starTierHtml(3000)} • 4000 ${starTierHtml(4000)} • 4200 ${starTierHtml(4200)}</p>`}
 window.onyxStarTierHtml=starTierHtml;window.onyxStarTierList=starTierList;
-/* Edit 73: export the current section as PDF (print dialog -> save PDF). */
-window.exportSectionPdf=function(title){
- let src=document.querySelector('#app > section')||document.getElementById('app');
+/* Edit 73: export the current section as PDF (print dialog -> save PDF).
+   Edit 77: scope 'card' exports only the card holding the button (the
+   star table, the flash card); content-bearing buttons (flash card,
+   answer options, tiles) become plain divs instead of being deleted
+   with the controls; and cleanup waits for afterprint (long fallback
+   only) -- removing the print area 1.5s after print() while Chrome's
+   preview was still open blanked the preview. */
+window.exportSectionPdf=function(title,btn,scope){
+ let src=(scope==='card'&&btn&&btn.closest('section.glass,article'))||
+  document.querySelector('#app > section')||document.getElementById('app');
  if(!src)return;
  let old=document.getElementById('pdfPrintArea');if(old)old.remove();
  let area=document.createElement('div');area.id='pdfPrintArea';area.dir='rtl';
@@ -146,8 +166,14 @@ window.exportSectionPdf=function(title){
   d.textContent=t.value||'—';t.replaceWith(d)});
  clone.querySelectorAll('input').forEach(i=>{let d=document.createElement('span');
   d.textContent=i.value||'';i.replaceWith(d)});
+ clone.querySelectorAll('button.flashCard,button.opt,button.tile,button.subj,button.card').forEach(b=>{
+  let d=document.createElement('div');d.className=b.className.replace(/\bpressable\b/g,'');
+  d.setAttribute('style',b.getAttribute('style')||'');d.innerHTML=b.innerHTML;b.replaceWith(d)});
  clone.querySelectorAll('button,select,.tabs,.seg,#newVer').forEach(el=>el.remove());
+ clone.querySelectorAll('details').forEach(d=>d.open=true);
  clone.querySelectorAll('[onclick]').forEach(el=>el.removeAttribute('onclick'));
+ clone.querySelectorAll('.anim-rise,.anim-pop,.shine').forEach(el=>
+  el.classList.remove('anim-rise','anim-pop','shine'));
  area.appendChild(clone);document.body.appendChild(area);
  let prevTitle=document.title;if(title)document.title=title;
  document.body.classList.add('print-pdf');
@@ -155,9 +181,9 @@ window.exportSectionPdf=function(title){
   document.body.classList.remove('print-pdf');document.title=prevTitle;area.remove()};
  window.addEventListener('afterprint',cleanup,{once:true});
  setTimeout(()=>{try{window.print()}catch(e){cleanup();return}
-  setTimeout(cleanup,1500)},80)};
-window.exportPdfBtn=function(title,label){
- return `<button class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900" onclick="exportSectionPdf('${title}')">📄 ${label||'صدّر القسم ده PDF'}</button>`};
+  setTimeout(cleanup,120000)},80)};
+window.exportPdfBtn=function(title,label,scope){
+ return `<button class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900" onclick="exportSectionPdf('${title}',this,'${scope||''}')">📄 ${label||'صدّر القسم ده PDF'}</button>`};
 window.onyxStats=statsBreakdown;
 window.onyxBreakdownHtml=function(st){if(!st||st.right==null)return'';
  let t=st.right*10+(st.doneN||0)*20+(st.exams||0)*50+(st.bonus||0);
@@ -745,7 +771,7 @@ function renderFlash(){
      <button class="pill pressable" onclick="flashShuffle()">🎲 اخلط الكروت</button>
      <button class="pill pressable" style="background:var(--goodbg);color:var(--good);font-weight:900" onclick="flashKnow(true)">✅ عارفها</button>
      <button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900" onclick="flashKnow(false)">🔁 هراجعها</button>
-     ${exportPdfBtn('فلاش كاردز - ONYX','صدّر الفلاش كاردز PDF')}
+     ${exportPdfBtn('فلاش كاردز - ONYX','صدّر الفلاش كاردز PDF','card')}
     </div><p class="dim" style="font-weight:800;margin-top:12px">✅ عارفها / 🔁 هراجعها دي علامات لتنظيم مراجعتك بس — مفيش عليها أي نقط ⭐</p>`:'<p class="dim">مفيش كروت في المادة دي.</p>')+'</section>';scrollTo(0,0);
 }
 function renderProfile(){
@@ -820,7 +846,7 @@ function renderSettings(){
    <button class="ditem pressable" onclick="bigView('offline')"><span class="di">📴</span>وضع الأوفلاين</button>
    <button class="ditem pressable" onclick="bigView('notes')"><span class="di">📝</span>ملاحظاتي</button>
    <button class="ditem pressable" style="background:#e11d48;color:#fff" onclick="if(confirm('تسجل خروج؟'))logout()"><span class="di">🚪</span>تسجيل الخروج</button>
-  </div>`)+card('⭐ جدول قيم النجوم',starTableHtml()+`<div style="margin-top:12px">${exportPdfBtn('جدول قيم النجوم - ONYX','صدّر جدول النجوم PDF')}</div>`)+'</section>';scrollTo(0,0);
+  </div>`)+card('⭐ جدول قيم النجوم',starTableHtml()+`<div style="margin-top:12px">${exportPdfBtn('جدول قيم النجوم - ONYX','صدّر جدول النجوم PDF','card')}</div>`)+'</section>';scrollTo(0,0);
 }
 /* ---------- friend requests: send / accept / reject (edit 49) ----------
    Central via onyx_friend_* RPCs (v49 SQL). Pre-SQL/offline fallback:
