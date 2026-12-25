@@ -32,8 +32,22 @@ else if(v==='plan'){h=card('🗓️ خطة مذاكرة حسب الامتحان'
 else if(v==='pomo'){h=card('🍅 بومودورو تركيز',`<div id="pomoClock" dir="ltr" style="font-size:56px;font-weight:900;text-align:center">${String(Math.floor(pomoLeft/60)).padStart(2,'0')}:${String(pomoLeft%60).padStart(2,'0')}</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="pill pressable" onclick="bigPomo(25)">25 دقيقة</button><button class="pill pressable" onclick="bigPomo(50)">50 دقيقة</button><button class="pill pressable" onclick="bigPomo(5)">راحة 5</button><button class="pill pressable" onclick="clearInterval(pomoT)">⏸️ وقف</button></div>`)}
 else if(v==='search'){h=card('🔍 بحث فوري',`<input autofocus placeholder="اكتب أي كلمة…" oninput="bigSearch(this.value)" style="width:100%"><div id="bigSr" class="list" style="margin-top:12px"></div>`)}
 else if(v==='voice'){app.innerHTML=quizHtml('🎙️ أسئلة صوتية',sample('voice-'+Date.now(),10));bigQuizRender();setTimeout(bigSpeak,300);return}
-else if(v==='cert'){let right=Object.values(s.ans||{}).filter(Boolean).length,ansN=Object.keys(s.ans||{}).length,doneN=Object.values(s.done||{}).filter(Boolean).length,pts=points(s),lvl=pts>=1000?'🏆 أسطورة ONYX':pts>=500?'🥇 نجم الدفعة':pts>=200?'🥈 ماشي صح يا بطل':'🌱 بداية قوية';
-h=`<style>
+else if(v==='cert'){h=card('🎓 شهادة إنجاز ONYX',certHtml(user,{pts:points(s),streak:streak(b),right:Object.values(s.ans||{}).filter(Boolean).length,ansN:Object.keys(s.ans||{}).length,doneN:Object.values(s.done||{}).filter(Boolean).length,exams:(s.exams||[]).length}))}
+else if(v==='profile'){let right=Object.values(s.ans||{}).filter(Boolean).length,ans=Object.keys(s.ans||{}).length,done=Object.values(s.done||{}).filter(Boolean).length;
+h=card('👤 ملفي وإنجازاتي',`<p style="font-size:20px"><b>${esc(user)}</b>${isAdmin?adminBadge(user):''}</p><p>⭐ النقاط: <b>${points(s)}</b> • 🔥 السلسلة: <b>${streak(b)} يوم</b></p><p>✅ إجابات صح: ${right} من ${ans} • 🎓 محاضرات خلصتها: ${done} • 📝 امتحانات: ${(s.exams||[]).length}</p><p>${points(s)>=1000?'🏆 أسطورة ONYX':points(s)>=500?'🥇 نجم الدفعة':points(s)>=200?'🥈 ماشي صح':'🌱 البداية دايمًا صعبة، كمل!'}</p>`)}
+else if(v==='room'){h=card('👥 غرفة مذاكرة',`<p class="dim">اعمل غرفة وشارك الكود مع صحابك، أو ادخل بكود غرفة. كل واحد باسمه الفريد وحسابه الخاص.</p><input id="roomName" placeholder="اسم الغرفة…"><button class="submit pressable" onclick="bigRoom()">اعمل / ادخل الغرفة</button><div>${b.rooms.map(r=>`<p>👥 <b>${esc(r.name)}</b> — كود: <code dir="ltr">${esc(r.code)}</code> • أعضاء: ${r.members.map(esc).join('، ')}</p>`).join('')||'<p class="dim">لسه مفيش غرف.</p>'}</div>`)}
+else if(v==='friend'){h=card('⚔️ تحدي صديق',`<p class="dim">اعمل تحدي وابعث الكود لصاحبك: نفس الـ10 أسئلة بالظبط، وقارنوا أكواد النتيجة.</p><button class="submit pressable" onclick="bigFriend()">اعمل تحدي جديد</button><label>معاك كود تحدي؟</label><input id="friendCode" dir="ltr" placeholder="ONYX-XXXXXX"><button class="pill pressable" onclick="bigFriendJoin()">ادخل التحدي ⚔️</button><div id="friendOut"></div>`)}
+else if(v==='notes'){h=card('📝 ملاحظاتي',DATA.map(x=>`<label>${x.icon} ${x.ar}</label><textarea rows="3" style="width:100%;border-radius:12px;padding:10px" placeholder="اكتب ملاحظتك…" oninput="bigNote('${x.id}',this.value)">${esc(b.notes[x.id]||'')}</textarea>`).join('')+'<p class="dim">بتتحفظ تلقائيًا مع تقدمك.</p>')}
+else if(v==='pdf'){h=card('📄 تصدير PDF',`<p>اطبع ملخص تقدمك وملاحظاتك أو احفظه PDF من نافذة الطباعة.</p><button class="submit pressable" onclick="window.print()">🖨️ تصدير / طباعة</button>`+DATA.filter(x=>b.notes[x.id]).map(x=>`<h3>${x.icon} ${x.ar}</h3><p>${esc(b.notes[x.id])}</p>`).join(''))}
+else if(v==='offline'){h=card('📴 وضع أوفلاين',`<p>${navigator.onLine?'🟢 انت أونلاين دلوقتي':'🔴 انت أوفلاين — الموقع شغال من النسخة المحفوظة'}</p><p class="dim">بعد أول فتح، المحاضرات والأسئلة بتتحفظ على جهازك وتشتغل من غير نت، والتقدم يتزامن لما النت يرجع. تقدر كمان تضيف الموقع لشاشتك الرئيسية من متصفحك.</p><button class="pill pressable" onclick="bigView('offline')">حدّث الحالة</button>`)}
+else if(v==='access'){h=card('🔠 خط واختصارات',`<p>حجم الخط: <b>${b.font}%</b></p><div style="display:flex;gap:8px"><button class="pill pressable" onclick="bigFont(-10)">A−</button><button class="pill pressable" onclick="bigFont(10)">A+</button><button class="pill pressable" onclick="bigFont(0)">رجوع للأصلي</button></div><p class="dim">اختصارات: <code>/</code> بحث فوري • <code>Esc</code> رجوع • <code>+</code>/<code>-</code> حجم الخط • <code>h</code> الرئيسية</p>`)}
+else if(v==='settings'){h=card('⚙️ الإعدادات',`<p>👤 الحساب: <b>${esc(user)}</b></p><div style="display:grid;gap:10px"><button class="pill pressable" onclick="toggleTheme()">🌙/☀️ تبديل المظهر</button><button class="pill pressable" onclick="bigView('access')">🔠 حجم الخط والاختصارات</button><button class="pill pressable" onclick="bigNotify()">🔔 تفعيل الإشعارات</button><button class="pill pressable" onclick="bigView('offline')">📴 وضع الأوفلاين</button><button class="pill pressable" onclick="bigView('notes')">📝 ملاحظاتي</button><button class="pill pressable" style="background:#e11d48;color:#fff;font-weight:900" onclick="if(confirm('تسجل خروج؟'))logout()">🚪 تسجيل الخروج</button></div><p class="dim" id="notifyOut">${'Notification' in window?'حالة الإشعارات: '+Notification.permission:'الإشعارات مش مدعومة في المتصفح ده'}</p>`)}
+else if(v==='points'){h=card('🔥 نقاط وسلسلة أيام',`<p style="font-size:24px">⭐ ${points(s)} نقطة</p><p style="font-size:20px">🔥 سلسلة ${streak(b)} يوم — أيام مذاكرتك: ${b.days.length}</p><p class="dim">كل إجابة صح 10 نقاط، محاضرة تخلصها 20، امتحان 50، وتحدي اليوم بونص.</p>`)}
+app.innerHTML=head(feats.find(f=>f[0]===v)[1]+' '+feats.find(f=>f[0]===v)[2])+h+'</section>';scrollTo(0,0)};
+/* Edit 43: one certificate renderer for own cert + primary-admin student
+   cert (admin panel). Print button only for the PRIMARY ADMIN. */
+window.certHtml=function(name,st){let pts=st.pts||0,lvl=pts>=1000?'🏆 أسطورة ONYX':pts>=500?'🥇 نجم الدفعة':pts>=200?'🥈 ماشي صح يا بطل':'🌱 بداية قوية';
+return `<style>
 #certBox{position:relative;overflow:hidden;box-sizing:border-box;aspect-ratio:297/210;max-width:980px;margin:auto;border-radius:18px;text-align:center;color:#1e1b4b;
  background:radial-gradient(ellipse at 15% 0%,rgba(124,58,237,.20),transparent 55%),radial-gradient(ellipse at 85% 100%,rgba(201,162,39,.28),transparent 55%),linear-gradient(135deg,#fffdf4,#fdf6e0 45%,#f5eeda);
  border:3px solid #c9a227;box-shadow:0 24px 60px rgba(30,27,75,.35),inset 0 0 0 6px #fffdf4,inset 0 0 0 8px rgba(201,162,39,.65);
@@ -68,42 +82,40 @@ h=`<style>
 #certBox .seal::after{inset-inline-end:12px;transform:rotate(-14deg)}
 @media print{
  @page{size:A4 landscape;margin:0}
+ /* Edit 43: certificate printing is PRIMARY ADMIN only -- a plain Ctrl+P
+    (no .print-cert class, which only printCert adds after its guard)
+    never includes the certificate. */
+ body:not(.print-cert) #certBox{display:none!important}
  body.print-cert{margin:0;background:#fff}
  body.print-cert>*:not(#certBox){display:none!important}
  body.print-cert #certBox .cert-title{background:none;color:#4c1d95}
  body.print-cert #certBox{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:0;box-shadow:none;margin:0}
 }
-</style>`+card('🎓 شهادة إنجاز ONYX',`<div id="certBox">
+</style><div id="certBox">
 <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
 <div class="cert-brand" dir="ltr">ONYX • HIMIT</div>
 <h2 class="cert-title">شهادة إنجاز 🏆</h2>
 <p class="cert-sub">تشهد <b>ONYX HIMIT</b> بأن الطالب/ة</p>
-<h2 class="cert-name">${esc(user)}${isAdmin?adminBadge(user):''}</h2>
+<h2 class="cert-name">${esc(name)}${adminBadge(name)}</h2>
 <p class="cert-sub">قد حقق مستوى <b>${lvl}</b> في مذاكرة مواد الدفعة، تقديرًا لاجتهاده واستمراره 🎓</p>
 <div class="cert-stats">
 <div class="cert-stat"><b>⭐ ${pts}</b><span>نقطة</span></div>
-<div class="cert-stat"><b>🔥 ${streak(b)}</b><span>يوم سلسلة مذاكرة</span></div>
-<div class="cert-stat"><b>✅ ${right}/${ansN}</b><span>إجابة صح</span></div>
-<div class="cert-stat"><b>🎓 ${doneN}</b><span>محاضرة خلصها</span></div>
-<div class="cert-stat"><b>📝 ${(s.exams||[]).length}</b><span>امتحان</span></div>
+<div class="cert-stat"><b>🔥 ${st.streak||0}</b><span>يوم سلسلة مذاكرة</span></div>
+<div class="cert-stat"><b>✅ ${st.right||0}/${st.ansN||0}</b><span>إجابة صح</span></div>
+<div class="cert-stat"><b>🎓 ${st.doneN||0}</b><span>محاضرة خلصها</span></div>
+<div class="cert-stat"><b>📝 ${st.exams||0}</b><span>امتحان</span></div>
 </div>
 <div class="cert-foot"><span>📅 ${new Date().toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric'})}</span>
 <span class="seal"><span>ONYX<small>★ HIMIT ★</small></span></span>
 <span dir="ltr">Prepared by<br><b>Team: ONYX</b></span></div>
-</div><button class="submit pressable" onclick="printCert()">🖨️ اطبع الشهادة / احفظها PDF</button>
-<p class="dim">الطباعة بتطلع الشهادة بس على صفحة A4 بالعرض — فعّل «رسومات الخلفية» في نافذة الطباعة عشان الألوان تظهر كاملة 🎨</p>`)}
-else if(v==='profile'){let right=Object.values(s.ans||{}).filter(Boolean).length,ans=Object.keys(s.ans||{}).length,done=Object.values(s.done||{}).filter(Boolean).length;
-h=card('👤 ملفي وإنجازاتي',`<p style="font-size:20px"><b>${esc(user)}</b>${isAdmin?adminBadge(user):''}</p><p>⭐ النقاط: <b>${points(s)}</b> • 🔥 السلسلة: <b>${streak(b)} يوم</b></p><p>✅ إجابات صح: ${right} من ${ans} • 🎓 محاضرات خلصتها: ${done} • 📝 امتحانات: ${(s.exams||[]).length}</p><p>${points(s)>=1000?'🏆 أسطورة ONYX':points(s)>=500?'🥇 نجم الدفعة':points(s)>=200?'🥈 ماشي صح':'🌱 البداية دايمًا صعبة، كمل!'}</p>`)}
-else if(v==='room'){h=card('👥 غرفة مذاكرة',`<p class="dim">اعمل غرفة وشارك الكود مع صحابك، أو ادخل بكود غرفة. كل واحد باسمه الفريد وحسابه الخاص.</p><input id="roomName" placeholder="اسم الغرفة…"><button class="submit pressable" onclick="bigRoom()">اعمل / ادخل الغرفة</button><div>${b.rooms.map(r=>`<p>👥 <b>${esc(r.name)}</b> — كود: <code dir="ltr">${esc(r.code)}</code> • أعضاء: ${r.members.map(esc).join('، ')}</p>`).join('')||'<p class="dim">لسه مفيش غرف.</p>'}</div>`)}
-else if(v==='friend'){h=card('⚔️ تحدي صديق',`<p class="dim">اعمل تحدي وابعث الكود لصاحبك: نفس الـ10 أسئلة بالظبط، وقارنوا أكواد النتيجة.</p><button class="submit pressable" onclick="bigFriend()">اعمل تحدي جديد</button><label>معاك كود تحدي؟</label><input id="friendCode" dir="ltr" placeholder="ONYX-XXXXXX"><button class="pill pressable" onclick="bigFriendJoin()">ادخل التحدي ⚔️</button><div id="friendOut"></div>`)}
-else if(v==='notes'){h=card('📝 ملاحظاتي',DATA.map(x=>`<label>${x.icon} ${x.ar}</label><textarea rows="3" style="width:100%;border-radius:12px;padding:10px" placeholder="اكتب ملاحظتك…" oninput="bigNote('${x.id}',this.value)">${esc(b.notes[x.id]||'')}</textarea>`).join('')+'<p class="dim">بتتحفظ تلقائيًا مع تقدمك.</p>')}
-else if(v==='pdf'){h=card('📄 تصدير PDF',`<p>اطبع ملخص تقدمك وملاحظاتك أو احفظه PDF من نافذة الطباعة.</p><button class="submit pressable" onclick="window.print()">🖨️ تصدير / طباعة</button>`+DATA.filter(x=>b.notes[x.id]).map(x=>`<h3>${x.icon} ${x.ar}</h3><p>${esc(b.notes[x.id])}</p>`).join(''))}
-else if(v==='offline'){h=card('📴 وضع أوفلاين',`<p>${navigator.onLine?'🟢 انت أونلاين دلوقتي':'🔴 انت أوفلاين — الموقع شغال من النسخة المحفوظة'}</p><p class="dim">بعد أول فتح، المحاضرات والأسئلة بتتحفظ على جهازك وتشتغل من غير نت، والتقدم يتزامن لما النت يرجع. تقدر كمان تضيف الموقع لشاشتك الرئيسية من متصفحك.</p><button class="pill pressable" onclick="bigView('offline')">حدّث الحالة</button>`)}
-else if(v==='access'){h=card('🔠 خط واختصارات',`<p>حجم الخط: <b>${b.font}%</b></p><div style="display:flex;gap:8px"><button class="pill pressable" onclick="bigFont(-10)">A−</button><button class="pill pressable" onclick="bigFont(10)">A+</button><button class="pill pressable" onclick="bigFont(0)">رجوع للأصلي</button></div><p class="dim">اختصارات: <code>/</code> بحث فوري • <code>Esc</code> رجوع • <code>+</code>/<code>-</code> حجم الخط • <code>h</code> الرئيسية</p>`)}
-else if(v==='settings'){h=card('⚙️ الإعدادات',`<p>👤 الحساب: <b>${esc(user)}</b></p><div style="display:grid;gap:10px"><button class="pill pressable" onclick="toggleTheme()">🌙/☀️ تبديل المظهر</button><button class="pill pressable" onclick="bigView('access')">🔠 حجم الخط والاختصارات</button><button class="pill pressable" onclick="bigNotify()">🔔 تفعيل الإشعارات</button><button class="pill pressable" onclick="bigView('offline')">📴 وضع الأوفلاين</button><button class="pill pressable" onclick="bigView('notes')">📝 ملاحظاتي</button><button class="pill pressable" style="background:#e11d48;color:#fff;font-weight:900" onclick="if(confirm('تسجل خروج؟'))logout()">🚪 تسجيل الخروج</button></div><p class="dim" id="notifyOut">${'Notification' in window?'حالة الإشعارات: '+Notification.permission:'الإشعارات مش مدعومة في المتصفح ده'}</p>`)}
-else if(v==='points'){h=card('🔥 نقاط وسلسلة أيام',`<p style="font-size:24px">⭐ ${points(s)} نقطة</p><p style="font-size:20px">🔥 سلسلة ${streak(b)} يوم — أيام مذاكرتك: ${b.days.length}</p><p class="dim">كل إجابة صح 10 نقاط، محاضرة تخلصها 20، امتحان 50، وتحدي اليوم بونص.</p>`)}
-app.innerHTML=head(feats.find(f=>f[0]===v)[1]+' '+feats.find(f=>f[0]===v)[2])+h+'</section>';scrollTo(0,0)};
-window.printCert=function(){let cert=document.getElementById('certBox');if(!cert)return window.print();
+</div>${isAdmin&&adminId(user)==='elsamahy'
+ ?`<button class="submit pressable" onclick="printCert()">🖨️ اطبع الشهادة / احفظها PDF</button>
+<p class="dim">الطباعة بتطلع الشهادة بس على صفحة A4 بالعرض — فعّل «رسومات الخلفية» في نافذة الطباعة عشان الألوان تظهر كاملة 🎨</p>`
+ :`<p class="dim" style="text-align:center;font-weight:800">🔒 طباعة الشهادة متاحة للإدارة الرئيسية بس</p>`}`};
+window.printCert=function(){
+ /* Edit 43: only the PRIMARY ADMIN (Abouda) may print certificates. */
+ if(!(isAdmin&&adminId(user)==='elsamahy'))return alert('طباعة الشهادة متاحة للبرايمري أدمن بس 🔒');
+ let cert=document.getElementById('certBox');if(!cert)return;
  /* move cert to <body>: transformed ancestors would trap position:fixed
     and clip it in print; restore it exactly where it was afterwards */
  let parent=cert.parentNode,next=cert.nextSibling;

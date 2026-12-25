@@ -218,7 +218,7 @@ math:{ar:'مبادئ رياضيات',en:'Principles of Mathematics',icon:'∑',h
 is:{ar:'مقدمة نظم معلومات',en:'Introduction to Information Systems',icon:'🗂️',hue:'#EA580C',soft:'#FFEDD5',exam:'الامتحان الخميس 31 ديسمبر'}};
 const ORDER=['cs','programming','physics','calculus','english','math','is'];
 DATA.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));DATA.forEach(x=>Object.assign(x,META[x.id]));
-let user=localStorage.getItem('onyx_user'),isAdmin=false,adminUsers=[],adminCode='',adminCodeName='',adminOpen=false,confirmReset=-1,confirmDelMsg=-1,adminMsgs=[],selMsgs=new Set(),selUsers=new Set(),bulkConfirm='',bulkBusy=false,pinnedCol=true,curTab='lectures',sumMode='start',trainMode='all',trainPage=0,bankFilter='all',bankPage=0,codePage=0,codeSheet=false,restoredPos={},trigFilter='all',hideTrig=false,openUnit=0;
+let user=localStorage.getItem('onyx_user'),isAdmin=false,adminUsers=[],adminDates={},adminCode='',adminCodeName='',adminOpen=false,confirmReset=-1,confirmDelMsg=-1,adminMsgs=[],selMsgs=new Set(),selUsers=new Set(),bulkConfirm='',bulkBusy=false,pinnedCol=true,curTab='lectures',sumMode='start',trainMode='all',trainPage=0,bankFilter='all',bankPage=0,codePage=0,codeSheet=false,restoredPos={},trigFilter='all',hideTrig=false,openUnit=0;
 const readProg=k=>{try{let v=JSON.parse(localStorage.getItem(k)||'{}');return v&&typeof v==='object'?v:{}}catch(e){return{}}};
 /* Edit 31: progress NEVER shrinks by accident. Every save first merges the
    incoming copy with onyx_backup_<user> and the current device copy (union of
@@ -372,6 +372,7 @@ window.addEventListener('focus',()=>syncProgress());
 const ADMINS={'yassmen':'31e1eec536024bce2862c23aca6f13df83a23dec9f238a61bc5a38fe8aa772ae','elsamahy':'257d5f9345b0556949dae1d4f2e152f9388833162b88f44e0cabbada88b3d049','elhalawany':'4b8ccf33788612c6b6455c22e2be994e615dae5c39c4d1c826d931da5738d917'};
 const AN={yassmen:['yassmen','yassmen atiya','yasmen','ياسمين','ياسمين عطية','eng yassmen atiya'],elsamahy:['elsamahy','el-samahy','el samahy','السماحي','eng el-samahy'],elhalawany:['elhalawany','el-halawany','el halawany','الحلواني','eng el-halawany']};
 function adminId(n){n=String(n||'').trim().toLowerCase().replace(/\./g,'').replace(/\s+/g,' ');for(let k in AN)if(AN[k].includes(n))return k;return null}
+const isPrimary=()=>!!(isAdmin&&adminId(user)==='elsamahy');
 function adminBadge(n){let id=adminId(n);if(!id)return'';let pr=id==='elsamahy';return ` <span class="adminbadge${pr?' primary':''}" dir="ltr">${pr?'PRIMARY ADMIN':'ADMIN'}</span>`}
 /* Edit 36: admin session must survive browser restart like the user does.
    sessionStorage dies when the phone browser closes, so the phone treated
@@ -427,7 +428,7 @@ if(view==='subject'&&(curTab==='bank'||curTab==='training'))pendingQScroll=id+':
 lastView={key,view,id:id||'',curTab,sumMode,trainMode,trainPage,bankFilter,bankPage,codePage,codeSheet,trigFilter,hideTrig,openUnit,scroll:0}}
 function goBack(){let st=navStack.pop();if(!st)return render();
 navRestoring=true;({curTab,sumMode,trainMode,trainPage,bankFilter,bankPage,codePage,codeSheet,trigFilter,hideTrig,openUnit}=st);trainPage=trainPage||0;bankPage=bankPage||0;codePage=codePage||0;
-if(st.view==='subject')subject(st.id);else if(st.view==='search'){window.__sq=st.searchQ||'';showSearch()}else if(st.view==='admin')adminPanel();else if(st.view==='exams')showExams();else render();
+if(st.view==='subject')subject(st.id);else if(st.view==='search'){window.__sq=st.searchQ||'';showSearch()}else if(st.view==='admin')adminPanel();else if(st.view==='admin-student')adminStudentName(st.id);else if(st.view==='exams')showExams();else render();
 navRestoring=false;if(lastView)lastView.scroll=st.scroll||0;
 requestAnimationFrame(()=>scrollTo(0,st.scroll||0));setTimeout(()=>scrollTo(0,st.scroll||0),350)}
 function goHome(){if(!user)return;navStack=[];lastView=null;pendingQScroll=null;render()}
@@ -622,7 +623,7 @@ if(srows!==null&&mrows!==null){central=true;adminUsers=srows.map(r=>r.name);date
 Object.keys(usersObj).forEach(n=>{if(!adminUsers.includes(n)){adminUsers.push(n);localOnly.push(n)}});
 fb=mrows.map(r=>({id:r.id,user:r.user_name,msg:r.msg,at:new Date(r.created_at).getTime(),pinned:!!r.pinned||localPins.includes(r.id)}))}
 else fb=fb.map((f,i)=>({...f,localIdx:JSON.parse(localStorage.getItem('onyx_feedback')||'[]').length-1-i,pinned:!!f.pinned}));
-fb.sort((a,b)=>(b.pinned-a.pinned)||(b.at-a.at));adminMsgs=fb;selMsgs=new Set([...selMsgs].filter(k=>fb.some(f=>msgKey(f)===k)));selUsers=new Set([...selUsers].filter(u=>adminUsers.includes(u)));
+fb.sort((a,b)=>(b.pinned-a.pinned)||(b.at-a.at));adminMsgs=fb;adminDates=dates;selMsgs=new Set([...selMsgs].filter(k=>fb.some(f=>msgKey(f)===k)));selUsers=new Set([...selUsers].filter(u=>adminUsers.includes(u)));
 let stat=(n,label)=>`<div class="glass anim-pop" style="padding:16px;text-align:center"><div style="font-size:30px;font-weight:900">${n}</div><div class="dim" style="font-size:14px;font-weight:700">${label}</div></div>`;
 app.innerHTML=`<section class="anim-rise" style="max-width:672px;margin:auto;padding-top:24px">${back}
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px">${stat(adminUsers.length,'طالب مسجّل 👥')}${stat(fb.length,'رسالة من «قول رأيك» 💬')}</div>
@@ -660,8 +661,11 @@ ${centralErr?`<div class="anim-pop" style="margin-top:12px;border-radius:16px;pa
 <div id="bulkBar-users">${bulkBar('users')}</div>
 <div class="list" style="margin-top:12px">${adminUsers.map((u,i)=>`<div class="glass admin-user-row" data-name="${esc(u)}" style="padding:12px 16px">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
-<span><label style="cursor:pointer" title="تحديد الحساب"><input type="checkbox" class="sel-user" data-key="${esc(u)}" ${selUsers.has(u)?'checked':''} onchange="toggleSelUser(${i},this.checked)" style="width:20px;height:20px;vertical-align:middle;accent-color:var(--gold)"></label> <b style="font-weight:900">👤 ${esc(u)}${adminBadge(u)}${localOnly.includes(u)?' <span class="badge" style="background:var(--badbg);color:var(--bad)">على الجهاز ده بس</span>':''}</b>${dates[u]?` <span class="dim" style="font-size:12px;font-weight:700">من ${fmtDate(dates[u])}</span>`:''}</span>
-<button class="pill pressable" style="background:var(--badbg);color:var(--bad);padding:8px 16px;font-size:14px" onclick="confirmReset=${i};adminPanel()">🗑️ تصفير الحساب</button></div>
+<span><label style="cursor:pointer" title="تحديد الحساب"><input type="checkbox" class="sel-user" data-key="${esc(u)}" ${selUsers.has(u)?'checked':''} onchange="toggleSelUser(${i},this.checked)" style="width:20px;height:20px;vertical-align:middle;accent-color:var(--gold)"></label> ${isPrimary()
+?`<button class="pressable" style="font-weight:900;font-size:16px;color:inherit;text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:4px" title="عرض حساب الطالب وشهادته" onclick="adminStudent(${i})">👤 ${esc(u)}</button>${adminBadge(u)}`
+:`<b style="font-weight:900">👤 ${esc(u)}${adminBadge(u)}</b>`}${localOnly.includes(u)?' <span class="badge" style="background:var(--badbg);color:var(--bad)">على الجهاز ده بس</span>':''}${dates[u]?` <span class="dim" style="font-size:12px;font-weight:700">من ${fmtDate(dates[u])}</span>`:''}</span>
+<span style="display:flex;gap:8px;flex-wrap:wrap">${isPrimary()?`<button class="pill pressable" style="background:var(--gold);color:#2e2203;padding:8px 16px;font-size:14px;font-weight:900" onclick="adminStudent(${i})">👁️ عرض الحساب والشهادة</button>`:''}
+<button class="pill pressable" style="background:var(--badbg);color:var(--bad);padding:8px 16px;font-size:14px" onclick="confirmReset=${i};adminPanel()">🗑️ تصفير الحساب</button></span></div>
 ${confirmReset===i?`<div class="anim-pop" style="margin-top:12px;border-radius:16px;padding:12px;background:var(--badbg)">
 <b style="color:var(--bad)">متأكد؟ حساب «${esc(u)}»${adminBadge(u)} هيتمسح بكلمة سره وتقدمه كله، ويقدر يسجّل من أول وجديد.</b>
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
@@ -670,6 +674,52 @@ ${confirmReset===i?`<div class="anim-pop" style="margin-top:12px;border-radius:1
 </div>`).join('')||'<p class="dim" style="font-weight:700">لسه مفيش حد سجّل.</p>'}</div>
 <p class="dim" style="font-size:13px;margin-top:20px">${central?'🌐 الحسابات والرسائل مركزية من Supabase — بتشوف كل الطلاب من أي جهاز.':'⚠️ السيرفر المركزي لسه مش متفعل (جداول Supabase)، فاللوحة بتشوف حسابات ورسائل الجهاز ده بس.'}${central&&!pinnedCol?' 📌 التثبيت شغال على الجهاز ده بس لحد ما يتنفذ سطر SQL الخاص بعمود pinned في Supabase.':''}</p>
 </section>`;paintSel('msgs');paintSel('users')}
+/* Edit 43: PRIMARY ADMIN ONLY -- click a student in the admin panel to
+   view their account (limited: aggregate stats + certificate) and print
+   their certificate. Yassmen/Elhalwany never see the entry point and the
+   guard below rejects them too. No password access anywhere here: the
+   RPC returns aggregates only (no pass_hash, notes or answers); the
+   pre-SQL fallback uses the public leaderboard + this device's copy. */
+function streakFromDays(days){let set=new Set(days||[]),n=0,d=new Date();
+ let iso=x=>x.toISOString().slice(0,10);
+ if(!set.has(iso(d)))d.setDate(d.getDate()-1);
+ while(set.has(iso(d))){n++;d.setDate(d.getDate()-1)}return n}
+function adminStudent(i){adminStudentName(adminUsers[i])}
+async function adminStudentName(u){
+ if(!isPrimary())return alert('عرض حساب الطالب وطباعة شهادته للبرايمري أدمن بس 🔒');
+ if(!u)return;adminOpen=true;navEnter('admin-student',u);paintChrome();scrollTo(0,0);
+ app.innerHTML=`<section class="anim-rise" style="max-width:900px;margin:auto;padding-top:24px">
+ <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-weight:900" onclick="adminPanel()">→ رجوع للوحة الإدارة</button>
+ <div class="glass" style="padding:24px;margin-top:20px;text-align:center;font-weight:900">⏳ بجيب حساب «${esc(u)}»…</div></section>`;
+ let st=null,atok=localStorage.getItem('onyx_admin_token');
+ if(atok){let rr=await rpc('onyx_admin_student_account',{p_aid:'elsamahy',p_token:atok,p_name:u},15000);
+  if(!rr.err&&rr.v)st=rr.v}
+ if(!st){ /* v43 SQL not run yet: leaderboard aggregates + local copy */
+  let row=null,lb=await rpc('onyx_leaderboard',{p_subject:'all',p_from:new Date(0).toISOString()},15000);
+  if(!lb.err&&Array.isArray(lb.v))row=lb.v.find(r=>r.name===u)||null;
+  let local=readProg('onyx_'+u),right=Object.values(local.ans||{}).filter(Boolean).length,
+      doneN=Object.values(local.done||{}).filter(Boolean).length,exams=(local.exams||[]).length;
+  st={name:u,pts:row?row.pts:right*10+doneN*20+exams*50+(((local.big||{}).bonus)||0),
+      solved:row?row.solved:Object.keys(local.ans||{}).length,
+      avatar:(row&&row.avatar)||((local.big||{}).avatar)||null,
+      right,ansN:Object.keys(local.ans||{}).length,doneN,exams,
+      days:((local.big||{}).days)||[]}}
+ let stat=(n,label)=>`<div class="glass anim-pop" style="padding:16px;text-align:center"><div style="font-size:28px;font-weight:900">${n}</div><div class="dim" style="font-size:14px;font-weight:700">${label}</div></div>`;
+ app.innerHTML=`<section class="anim-rise" style="max-width:900px;margin:auto;padding-top:24px">
+ <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-weight:900" onclick="adminPanel()">→ رجوع للوحة الإدارة</button>
+ <div class="glass" style="padding:24px;margin-top:20px;text-align:center">
+  ${st.avatar?`<img src="${st.avatar}" alt="" style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:4px solid var(--gold)">`:'<div style="font-size:72px;line-height:1">👤</div>'}
+  <h1 style="margin:10px 0 0;font-size:28px;font-weight:900">${esc(u)}${adminBadge(u)}</h1>
+  ${adminDates[u]?`<p class="dim" style="margin:6px 0 0;font-weight:700">مسجّل من ${fmtDate(adminDates[u])}</p>`:''}
+  <p class="dim" style="font-size:13px;margin:10px 0 0">🔒 عرض محدود للبرايمري أدمن: إحصائيات وشهادة بس — من غير كلمة سر ولا ملاحظات ولا إجابات الطالب.</p>
+ </div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:16px">
+  ${stat('⭐ '+(st.pts||0),'نقطة')}${stat('❓ '+(st.solved||0),'سؤال حلّه')}
+  ${stat('✅ '+(st.right||0)+'/'+(st.ansN||0),'إجابة صح')}${stat('🎓 '+(st.doneN||0),'محاضرة خلصها')}
+  ${stat('📝 '+(st.exams||0),'امتحان')}${stat('🔥 '+streakFromDays(st.days),'يوم سلسلة مذاكرة')}
+ </div>
+ <div style="margin-top:20px">${window.certHtml?certHtml(u,{pts:st.pts||0,streak:streakFromDays(st.days),right:st.right||0,ansN:st.ansN||0,doneN:st.doneN||0,exams:st.exams||0}):'<p class="dim">الشهادة مش متاحة دلوقتي.</p>'}</div>
+ </section>`}
 async function pinOne(f,next){if(!f)return;
 if(f.id!=null){let atok=localStorage.getItem('onyx_admin_token'),done=false;
 if(atok){let rr=await rpc('onyx_admin_pin',{p_aid:adminId(user),p_token:atok,p_id:f.id,p_pinned:next});done=!rr.err&&!!rr.v}
@@ -1570,7 +1620,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=42;
+ const ONYX_BUILD=43;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -1600,4 +1650,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=39"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=42"></script></body></html>
+</script><script src="big-update.js?v=43"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=42"></script></body></html>
