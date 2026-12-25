@@ -796,7 +796,7 @@ function renderFlash(){
  card(`🃏 كارت ${flashIdx%flashDeck.length+1} من ${flashDeck.length} • ✅ عارفها: ${knownN} • 🔁 هراجعها: ${reviewN}`,
   c?`<button class="flashCard ${flashFlipped?'flip':''}" style="border-color:${c.hue}" onclick="flashFlipCard()">
      <span class="dim" style="font-size:15px">${c.icon} ${escH(c.s)} ${flashFlipped?'• الإجابة':'• لو شفت…'}${curState===true?' • ✅ عارفها':curState===false?' • 🔁 هراجعها':''}</span>
-     <div dir="auto" style="margin:18px 0;line-height:1.7">${escH(flashFlipped?c.b:c.f)}</div>
+     <div dir="${qDir(flashFlipped?c.b:c.f)}" style="margin:18px 0;line-height:1.7">${escH(flashFlipped?c.b:c.f)}</div>
      <span class="dim" style="font-size:14px">دوس على الكارت عشان ${flashFlipped?'ترجع للسؤال':'تشوف الإجابة'} 🔄</span></button>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
      <button class="pill pressable" onclick="flashMove(-1)">→ اللي قبله</button>
@@ -1172,9 +1172,9 @@ window.myQuizRender=function(){let q=myQuiz.qs[myQuiz.i];
   <button class="pill pressable" onclick="showBigHub()">رجوع للمركز</button>`)+'</section>';return}
  myQuiz.answered=false;
  app.innerHTML=head(myQuiz.title)+card(`سؤال ${myQuiz.i+1} من ${myQuiz.qs.length} • ${q.icon} ${escH(q.subject)}`,
- `<p dir="auto" style="font-size:19px;font-weight:800">${escH(q.q)}</p>
+ `<p dir="${qDir(q.q)}" style="font-size:19px;font-weight:800">${escH(q.q)}</p>
   <div id="voiceCtl"></div>
-  <div class="list" style="margin-top:12px">${q.options.map((o,i)=>`<button class="card pressable" dir="auto" style="text-align:start" onclick="myQuizAnswer(${i})">${escH(String(o))}</button>`).join('')}</div>
+  <div class="list" style="margin-top:12px">${q.options.map((o,i)=>`<button class="card pressable" dir="${qDir(o)}" style="text-align:start" onclick="myQuizAnswer(${i})">${escH(String(o))}</button>`).join('')}</div>
   <div id="myFb"></div>`)+'</section>';scrollTo(0,0);injectVoiceControls(true)};
 window.myQuizAnswer=function(i){if(!myQuiz||myQuiz.answered)return;myQuiz.answered=true;$$q('#app .list button').forEach(b=>{b.disabled=true;b.style.opacity=.65});
  let q=myQuiz.qs[myQuiz.i],ok=String(q.options[i])===String(q.answer);if(ok)myQuiz.score++;
