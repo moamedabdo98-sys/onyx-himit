@@ -406,7 +406,7 @@ function publicFriendActionHtml(name){
  if(!user)return '<p class="dim" style="font-weight:800">سجّل دخولك عشان تبعت طلب صداقة 🤝</p>';
  if(name===user)return '<p class="dim" style="font-weight:800">ده ملفك انت 😄</p>';
  let d=friendState||localFriends(),has=a=>(a||[]).some(f=>f.name===name);
- if(has(d.friends))return '<button class="pill" disabled style="padding:12px 28px;font-weight:900">🤝 صديق</button>';
+ if(has(d.friends))return `<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center"><button class="pill" disabled style="padding:12px 28px;font-weight:900">🤝 صديق</button><button class="submit pressable" data-friend-chat="${escH(name)}" style="padding:12px 28px">💬 افتح الشات</button></div>`;
  if(has(d.outgoing))return '<button class="pill" disabled style="padding:12px 28px;font-weight:900">⏳ طلبك مستني الرد</button>';
  if(has(d.incoming))return `<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
    <button class="pill pressable" data-friend-accept="${escH(name)}" style="background:var(--goodbg);color:var(--good);padding:12px 28px;font-weight:900">✅ اقبل طلب الصداقة</button>
@@ -624,6 +624,11 @@ function paintNotifBadge(){let b=$q('#notifBadge');if(b){b.textContent=notifCoun
 async function refreshNotifications(){if(!user)return;try{setFriendState(await friendData())}catch(e){}}
 setInterval(()=>{if(user&&!document.hidden)refreshNotifications()},60000);
 setTimeout(refreshNotifications,2500);
+/* Edit 57: private chat between friends. Chat button beside every friend
+   (friends section, notifications, public profile); opens a 1-to-1 chat
+   only the two friends can read/send (server checks accepted friendship).
+   Pre-SQL/offline: messages kept on this device with a clear note. */
+function friendChatBtnHtml(name){return `<button class="pill pressable" data-friend-chat="${escH(name)}" style="background:var(--gold);color:#2e2203;font-weight:900;padding:8px 18px">💬 شات<span data-dm-badge="${escH(name)}"></span></button>`}
 function friendBtnHtml(name){
  if(!user||name===user)return'';
  let d=friendState||localFriends(),has=a=>(a||[]).some(f=>f.name===name);
@@ -634,6 +639,8 @@ function friendBtnHtml(name){
 document.addEventListener('click',async e=>{
  let prof=e.target.closest&&e.target.closest('[data-public-profile]');
  if(prof){openPublicProfile(prof.dataset.publicProfile);return}
+ let dm=e.target.closest&&e.target.closest('[data-friend-chat]');
+ if(dm){closePublicProfile();openFriendChat(dm.dataset.friendChat);return}
  let add=e.target.closest&&e.target.closest('[data-friend-add]');
  let acc=e.target.closest&&e.target.closest('[data-friend-accept]');
  let rej=e.target.closest&&e.target.closest('[data-friend-reject]');
@@ -674,8 +681,8 @@ function renderNotifications(){
       <button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900" onclick="friendRespond('${escH(f.name).replace(/'/g,"\\'")}',false)">❌ ارفض</button>`)).join('')
      :'<p class="dim" style="font-weight:800">مفيش طلبات صداقة جديدة 🔔 ابعت طلب من علامة + جنب أي اسم في لوحة الصدارة 🏆</p>')+
    (out.length?`<h3 style="margin:14px 0 6px">⏳ طلباتك المستنية الرد (${out.length})</h3>`+out.map(f=>friendRow(f)).join(''):'')+
-   (fr.length?`<h3 style="margin:14px 0 6px">🤝 أصحابك (${fr.length})</h3>`+fr.map(f=>friendRow(f)).join(''):'')+
-   (d.central?'':'<p class="dim" style="font-size:13px">الطلبات على الجهاز ده بس لحد ما يتشغّل ملف SQL الجديد، وبعدها هتبقى مركزية بين كل الأجهزة.</p>')});
+   (fr.length?`<h3 style="margin:14px 0 6px">🤝 أصحابك (${fr.length})</h3>`+fr.map(f=>friendRow(f,friendChatBtnHtml(f.name))).join(''):'')+
+   (d.central?'':'<p class="dim" style="font-size:13px">الطلبات على الجهاز ده بس لحد ما يتشغّل ملف SQL الجديد، وبعدها هتبقى مركزية بين كل الأجهزة.</p>');paintDmBadges()});
 }
 window.friendSend=async function(){
  let to=($q('#friendReqName')||{}).value?.trim();if(!to)return alert('اكتب اسم صاحبك بالظبط ✍️');
@@ -712,11 +719,71 @@ function renderFriends(){
    (inc.length?`<h3 style="margin:6px 0">📩 طلبات جايالك (${inc.length})</h3>`+inc.map(f=>friendRow(f,
      `<button class="pill pressable" style="background:var(--goodbg);color:var(--good);font-weight:900" onclick="friendRespond('${escH(f.name).replace(/'/g,"\\'")}',true)">✅ اقبل</button>
       <button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900" onclick="friendRespond('${escH(f.name).replace(/'/g,"\\'")}',false)">❌ ارفض</button>`)).join(''):'')+
-   (fr.length?`<h3 style="margin:14px 0 6px">🤝 أصحابك (${fr.length})</h3>`+fr.map(f=>friendRow(f)).join('')
+   (fr.length?`<h3 style="margin:14px 0 6px">🤝 أصحابك (${fr.length})</h3>`+fr.map(f=>friendRow(f,friendChatBtnHtml(f.name))).join('')
      :'<p class="dim" style="font-weight:800">لسه مفيش أصحاب — ابعت أول طلب 🤝</p>')+
    (out.length?`<h3 style="margin:14px 0 6px">⏳ طلبات مستنية الرد (${out.length})</h3>`+out.map(f=>friendRow(f)).join(''):'')+
-   (d.central?'':'<p class="dim" style="font-size:13px">الطلبات على الجهاز ده بس لحد ما يتشغّل ملف SQL الجديد، وبعدها هتبقى مركزية بين كل الأجهزة.</p>')});
+   (d.central?'':'<p class="dim" style="font-size:13px">الطلبات على الجهاز ده بس لحد ما يتشغّل ملف SQL الجديد، وبعدها هتبقى مركزية بين كل الأجهزة.</p>');paintDmBadges()});
 }
+
+/* ---------- edit 57: private friend chat (1-to-1) ---------- */
+let dmFriend=null,dmTimer=null,dmLastId=0,dmCentral=true;
+window.openFriendChat=function(name){dmFriend=name;dmLastId=0;dmCentral=true;bigView('friendchat')};
+async function paintDmBadges(){
+ try{let r=await rpc('onyx_friend_unread',friendAuth(),8000);
+  if(r.err||!r.v||typeof r.v!=='object')return;
+  document.querySelectorAll('[data-dm-badge]').forEach(el=>{
+   let n=+r.v[el.dataset.dmBadge]||0;
+   el.textContent=n?' ('+n+' جديدة)':''})}catch(e){}}
+function renderFriendChat(){
+ if(!dmFriend)return renderFriends();
+ navEnter('big-friendchat');paintChrome();
+ app.innerHTML=head('💬 شات '+escH(dmFriend))+
+  card('💬 '+escH(dmFriend),
+  `<p class="dim" style="font-weight:700;margin:0">شات خاص بينك وبين ${escH(dmFriend)} بس 🤝</p>
+   <div id="dmBox" style="max-height:52vh;overflow-y:auto;padding:6px 2px"><p class="dim">بنجيب الرسائل…</p></div>
+   <p class="dim" id="dmNote" style="font-size:12px;font-weight:700"></p>
+   <div style="display:flex;gap:8px;margin-top:10px">
+    <input id="dmInput" placeholder="اكتب رسالتك لصاحبك…" maxlength="500" style="flex:1;min-width:0;margin:0"
+     onkeydown="if(event.key==='Enter')sendFriendChat()">
+    <button class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900;padding:10px 22px" onclick="sendFriendChat()">ابعت 📩</button>
+   </div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+    <button class="pill pressable" onclick="bigView('friends')">→ الأصدقاء</button>
+    <button class="pill pressable" onclick="loadFriendChat(true)">🔄 حدّث الشات</button>
+   </div>`)+'</section>';
+ scrollTo(0,0);loadFriendChat(true);
+ clearInterval(dmTimer);
+ dmTimer=setInterval(()=>{if(!$q('#dmBox')){clearInterval(dmTimer);return}loadFriendChat(false)},5000)}
+window.loadFriendChat=async function(first){
+ let box=$q('#dmBox');if(!box||!dmFriend)return;
+ let r=await rpc('onyx_friend_chat_list',friendAuth({p_friend:dmFriend,p_after:first?0:dmLastId}),10000);
+ if(!r.err&&r.v&&r.v.status==='not_friends'){
+  alert('الشات ده بين الأصحاب بس — ابعت طلب صداقة الأول 🤝');return renderFriends()}
+ if(!r.err&&r.v&&Array.isArray(r.v.messages)){
+  dmCentral=true;let note=$q('#dmNote');if(note)note.textContent='';
+  let msgs=r.v.messages;
+  if(first)box.innerHTML=msgs.length?msgs.map(chatMsgHtml).join(''):'<p class="dim">لسه مفيش رسائل — ابعت أول رسالة 💬</p>';
+  else if(msgs.length){if(dmLastId===0)box.innerHTML='';box.insertAdjacentHTML('beforeend',msgs.map(chatMsgHtml).join(''))}
+  if(msgs.length){dmLastId=Math.max(dmLastId,...msgs.map(m=>+m.id||0));box.scrollTop=box.scrollHeight}
+  return}
+ /* pre-v57 SQL / offline: this device's local copy only */
+ dmCentral=false;let note=$q('#dmNote');
+ if(note)note.textContent='📴 الشات شغال على الجهاز ده بس لحد ما يتشغّل ملف SQL الجديد (supabase-v57.sql)، وبعده هيبقى بينك وبين صاحبك على كل الأجهزة.';
+ let[,b]=B(),msgs=((b.dm||{})[dmFriend])||[];
+ box.innerHTML=msgs.length?msgs.map(chatMsgHtml).join(''):'<p class="dim">لسه مفيش رسائل — ابعت أول رسالة 💬</p>';
+ box.scrollTop=box.scrollHeight};
+window.sendFriendChat=async function(){
+ let inp=$q('#dmInput');if(!inp||!dmFriend)return;
+ let msg=(inp.value||'').trim();if(!msg)return;
+ inp.value='';
+ let r=await rpc('onyx_friend_chat_send',friendAuth({p_friend:dmFriend,p_msg:msg}),10000);
+ if(!r.err&&r.v&&r.v.status==='ok'){dmCentral=true;await loadFriendChat(false);return}
+ if(!r.err&&r.v&&r.v.status==='not_friends')
+  return alert('الشات ده بين الأصحاب بس — ابعت طلب صداقة الأول 🤝');
+ /* fallback: keep it on this device */
+ let[s,b]=B();b.dm=b.dm||{};b.dm[dmFriend]=[...(b.dm[dmFriend]||[]),{name:user,msg,at:Date.now()}].slice(-200);
+ save(s);loadFriendChat(true)};
+
 function renderPlan(){
  navEnter('big-plan');paintChrome();let[,b]=B(),p=b.plan2||null;
  let x=p?DATA.find(v=>v.id===p.subject):DATA[1];
@@ -809,6 +876,7 @@ window.bigView=function(v){
  if(v==='settings')return renderSettings();
  if(v==='friends')return renderFriends();
  if(v==='notifications')return renderNotifications();
+ if(v==='friendchat')return renderFriendChat();
  if(v==='plan')return renderPlan();
  if(v==='pomo')return renderPomo();
  if(v==='room')return renderRooms();
