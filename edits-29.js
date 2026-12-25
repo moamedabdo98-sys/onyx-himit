@@ -243,12 +243,49 @@ async function presenceMap(){
    selector matched nothing in the list. Rows now carry a placeholder
    [data-presence] dot + label rendered in index.html (primary + Elhalwany), and
    this paints them by exact name; fallback creates them if missing. */
+/* Edit 98: admin student sort. Default on entry: online first, the rest
+   in registration order. Sort box options: online / last-seen (PRIMARY
+   ONLY, with a "منذ كذا" label) / alphabetical (Arabic names first, then
+   English, each alphabetical) / registration. DOM reorder only --
+   adminUsers order and every row index (reset/view/select) are untouched.
+   Choice is kept in memory for this page load, so re-renders keep it but
+   a fresh entry starts online-first again. No new SQL: presence_list
+   already returns last_seen. */
+function agoLabel(ts,now){if(!ts)return 'لسه ما اتصلش';
+ let m=Math.floor((now-ts)/60000);
+ if(m<1)return 'آخر اتصال: دلوقتي';
+ if(m<60)return 'آخر اتصال: منذ '+(m===1?'دقيقة':m===2?'دقيقتين':m+(m<=10?' دقائق':' دقيقة'));
+ let h=Math.floor(m/60);
+ if(h<24)return 'آخر اتصال: منذ '+(h===1?'ساعة':h===2?'ساعتين':h+(h<=10?' ساعات':' ساعة'));
+ let d=Math.floor(h/24);
+ return 'آخر اتصال: منذ '+(d===1?'يوم':d===2?'يومين':d+(d<=10?' أيام':' يوم'))}
+function adminSortMode(){let sel=document.getElementById('adminUserSort');
+ let v=(sel&&sel.value)||window.__adminSortChoice||'online';
+ if(v==='last'&&!(typeof isPrimary==='function'&&isPrimary()))v='online';
+ if((v==='online'||v==='last')&&!(typeof canSeePresence==='function'&&canSeePresence()))v='reg';
+ return v}
+window.applyAdminSort=function(){
+ let list=document.getElementById('adminUserList');if(!list)return;
+ let rows=$$q('#app .admin-user-row');if(rows.length<2)return;
+ let mode=adminSortMode(),now=Date.now();
+ let reg=r=>Number(r.dataset.reg||0),seen=r=>Number(r.dataset.lastseen||0);
+ let on=r=>seen(r)&&(now-seen(r)<90000)?1:0;
+ rows.sort((a,b)=>{
+  if(mode==='online')return (on(b)-on(a))||(reg(a)-reg(b));
+  if(mode==='last')return (seen(b)-seen(a))||(reg(a)-reg(b));
+  if(mode==='alpha')return a.dataset.name.localeCompare(b.dataset.name,['ar','en'],{numeric:true,sensitivity:'base'})||(reg(a)-reg(b));
+  return reg(a)-reg(b)});
+ rows.forEach(r=>list.appendChild(r))};
+window.adminSortUsers=function(v){window.__adminSortChoice=v;applyAdminSort()};
 async function paintOnlineDots(){
  if(!(typeof canSeePresence==='function'?canSeePresence():(isAdmin&&adminId(user)==='elsamahy')))return; /* edit 97: primary + Elhalwany only; Yassmen no */
  let rows=$$q('#app .admin-user-row');
  let map=await presenceMap(),now=Date.now(),onCount=0;
  rows.forEach(row=>{let name=row.dataset.name;if(!name)return;
   let on=!!(map[name]&&(now-map[name]<90000));if(on)onCount++;
+  row.dataset.lastseen=map[name]||0; /* edit 98: sort + منذ كذا */
+  let ls=row.querySelector('[data-lastseen-lbl]');
+  if(ls)ls.textContent=on?'':agoLabel(map[name]||0,now);
   let dot=row.querySelector('[data-presence]'),lbl=row.querySelector('[data-presence-lbl]');
   if(!dot){dot=document.createElement('span');dot.dataset.presence=name;
    lbl=document.createElement('span');lbl.dataset.presenceLbl=name;
@@ -261,7 +298,8 @@ async function paintOnlineDots(){
  /* Edit 88: online count as a stat box beside students/messages boxes */
  let osn=document.getElementById('onlineStatNum'),oss=document.getElementById('onlineStatSub');
  if(osn)osn.textContent=onCount;
- if(oss)oss.textContent='من '+rows.length+' • '+(rows.length-onCount)+' غير متصل'}
+ if(oss)oss.textContent='من '+rows.length+' • '+(rows.length-onCount)+' غير متصل';
+ applyAdminSort() /* edit 98: keep online-first / last-seen live every 10s */}
 window.paintOnlineDots=paintOnlineDots;
 setInterval(paintOnlineDots,10000);
 
