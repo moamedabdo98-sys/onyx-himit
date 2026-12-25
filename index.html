@@ -157,6 +157,25 @@ bdi{unicode-bidi:isolate}.qline{unicode-bidi:isolate}.qline.ltr{direction:ltr;te
 
 #newVer{position:fixed;inset-inline:14px;bottom:14px;z-index:9999;max-width:520px;margin:auto;background:linear-gradient(135deg,#14102e,#3b2d6b);color:#fff;border:2px solid var(--gold);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.4);padding:14px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
 #newVer button{background:var(--gold);color:#2e2203;font-weight:900;border-radius:12px;padding:10px 18px;white-space:nowrap}
+
+/* 🌙 exam-night summary (edit 23) */
+.en-hero{position:relative;overflow:hidden;border-radius:24px;padding:26px 22px;color:#fff;background:linear-gradient(135deg,#14102e,#241a52 58%,#3b2a7a);box-shadow:var(--shadow)}
+.en-hero:before{content:"✦ ✧ ✦";position:absolute;inset-inline-end:18px;top:12px;color:#f5d76e;letter-spacing:10px;opacity:.85}
+.en-hero h3{margin:4px 0;font-size:clamp(24px,4vw,36px);font-weight:900}.en-hero p{margin:4px 0;color:#cfd6f5;font-weight:700}
+.en-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.en-stat{background:#ffffff1c;border:1px solid #ffffff33;border-radius:999px;padding:6px 14px;font-weight:900;font-size:14px}
+.en-plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.en-step{background:var(--surface);border:2px solid var(--border);border-radius:16px;padding:12px;text-align:center;font-weight:800}
+.en-step b{display:block;font-size:20px}.en-nav{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}
+.en-chip{border-radius:999px;padding:7px 13px;font-weight:900;background:var(--surface);border:2px solid var(--border)}
+.en-unit{scroll-margin-top:110px;background:var(--surface);border:2px solid var(--border);border-radius:20px;padding:18px;box-shadow:var(--shadow)}
+.en-unit h4{margin:0 0 10px;font-size:19px;font-weight:900;line-height:1.5}
+.en-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start}
+.en-box{border-radius:16px;padding:13px 15px;background:var(--surface2)}
+.en-box h5{margin:0 0 8px;font-size:15px;font-weight:900}.en-box ul{margin:0;padding-inline-start:20px}.en-box li{margin:5px 0}
+.en-alert{border:2px dashed #ec4899;background:color-mix(in srgb,#ec4899 8%,var(--surface));border-radius:16px;padding:12px 15px;font-weight:800}
+.en-check{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.en-check div{background:var(--goodbg);color:var(--good);border-radius:14px;padding:12px;font-weight:900}
+@media(max-width:640px){.en-unit{padding:14px}.en-hero{padding:20px 16px}}
 </style></head><body>
 <canvas id="ambient"></canvas>
 <header><div class="hwrap">
@@ -718,6 +737,73 @@ function lectureBody(x,u){
  ${exs.length?`<h4 class="lec-h">✅ مثال محلول</h4>${exs.slice(0,2).map(e=>`<div class="lec-ex"><b>${esc(e.q||e.question||e.title||e.problem||'مثال')}</b><br><b>الحل:</b> ${esc(e.solution||e.answer||e.explain_ar||'')}</div>`).join('')}`:''}
  ${trigs.length>1?`<h4 class="lec-h">👀 لو شفت… افتكر</h4><div class="tblwrap"><table><tr><th style="background:${x.soft};color:${x.hue}">لو شفت 👀</th><th style="background:var(--surface2)">افتكر 💡</th></tr>${trigs.slice(0,8).map(t=>`<tr><td><b>${esc(trigSee(t))}</b></td><td>${esc(trigRem(t))}</td></tr>`).join('')}</table></div>`:''}`;
 }
+
+/* 🌙 ليلة الامتحان — زبدة سريعة: جداول ومخططات وأكواد من غير زحمة (edit 23) */
+function examNight(x){
+ const pal=[x.hue,'#c9a227','#0ea5a4','#ec4899','#3b82f6','#f97316'];
+ const trigTotal=x.units.reduce((a,u)=>a+(u.triggers||[]).length,0);
+ const formTotal=x.units.reduce((a,u)=>a+(u.formulas||[]).length,0);
+ const codeTotal=x.units.reduce((a,u)=>a+(u.code_examples||[]).length,0);
+ const mins=Math.max(15,x.units.length*3);
+ const zibda=u=>bookShort(keypts(u)[0]||trigRem((u.triggers||[])[0])||bookParas(u)[0]||title(u),150);
+ const points=u=>{
+   let k=keypts(u).slice(0,3);
+   if(k.length<3)k=k.concat(bookParas(u).filter(t=>!k.includes(t)).slice(0,3-k.length));
+   if(k.length<3)k=k.concat((u.triggers||[]).map(t=>trigRem(t)).filter(Boolean).slice(0,3-k.length));
+   return k.slice(0,3);
+ };
+ const formCell=f=>typeof f==='string'?f:((f.name?f.name+': ':'')+(f.formula||'')+(f.notes_ar?' — '+f.notes_ar:''));
+ let h=`<section class="en-hero"><div style="font-size:34px">🌙</div>
+ <h3>ليلة الامتحان — ${esc(x.ar)}</h3>
+ <p>الزبدة بس، بترتيب يتلحق: بص على الجدول، راجع كل محاضرة في دقايق، وبعدين امتحن نفسك. من غير شرح طويل 🎯</p>
+ <div class="en-stats"><span class="en-stat">📚 ${x.units.length} محاضرة/وحدة</span><span class="en-stat">👀 ${trigTotal} «لو شفت افتكر»</span>
+ ${formTotal?`<span class="en-stat">🧮 ${formTotal} قانون/قاعدة</span>`:''}${codeTotal?`<span class="en-stat">💻 ${codeTotal} مثال كود</span>`:''}
+ <span class="en-stat">⏱️ حوالي ${mins} دقيقة مراجعة سريعة</span></div></section>
+ <div class="en-plan">
+  <div class="en-step"><b>1️⃣ الجدول</b>زبدة كل محاضرة في سطر</div>
+  <div class="en-step"><b>2️⃣ المخطط</b>الصورة بتثبّت الفكرة</div>
+  <div class="en-step"><b>3️⃣ الافتكار</b>لو شفت… افتكر على طول</div>
+  <div class="en-step"><b>4️⃣ الامتحان</b>اختبر نفسك قبل ما تنام</div></div>
+ ${bookDiagram(x,x.units[0],0)}
+ <article class="glass" style="padding:18px"><h3 style="margin-top:0;font-weight:900">📊 خريطة الليلة — كل محاضرة في سطر</h3>
+ <div class="tblwrap"><table><tr><th style="background:${x.soft};color:${x.hue}">#</th><th style="background:${x.soft};color:${x.hue}">المحاضرة</th><th style="background:${x.soft};color:${x.hue}">الزبدة 🎯</th><th style="background:${x.soft};color:${x.hue}">ركّز على 👀</th></tr>
+ ${x.units.map((u,i)=>`<tr><td><b>${i+1}</b></td><td><button class="pressable" style="font-weight:900;text-align:start;padding:0;min-height:0" onclick="document.getElementById('en-${x.id}-${i}').scrollIntoView({behavior:'smooth'})">${esc(bookShort(title(u),70))} ←</button></td>
+ <td>${esc(zibda(u))}</td><td>${(u.triggers||[])[0]?'<b>'+esc(trigSee(u.triggers[0]))+'</b>':'—'}</td></tr>`).join('')}</table></div></article>
+ <nav class="en-nav" aria-label="محاضرات ليلة الامتحان">${x.units.map((u,i)=>`<button class="en-chip pressable" style="border-color:${pal[i%pal.length]};color:${pal[i%pal.length]}" onclick="document.getElementById('en-${x.id}-${i}').scrollIntoView({behavior:'smooth'})">${i+1}. ${esc(bookShort(title(u),34))}</button>`).join('')}</nav>`;
+ h+=x.units.map((u,i)=>{
+  const c=pal[i%pal.length],trigs=(u.triggers||[]).slice(0,3),forms=(u.formulas||[]).slice(0,4);
+  const codes=(u.code_examples||[]).slice().sort((a,b)=>String(a).length-String(b).length).slice(0,1);
+  const ex=(u.worked_examples||[])[0];
+  return `<article class="en-unit" id="en-${x.id}-${i}" style="border-top:6px solid ${c}">
+  <h4><span class="numchip" style="background:${c};color:#fff;height:34px;min-width:34px">${i+1}</span> ${esc(title(u))}</h4>
+  <div class="en-grid">
+   <div class="en-box" style="background:color-mix(in srgb,${c} 10%,var(--surface))"><h5 style="color:${c}">🎯 الزبدة في 3 نقط</h5>
+   <ul>${points(u).map(k=>`<li>${esc(bookShort(k,240))}</li>`).join('')}</ul></div>
+   ${trigs.length?`<div><h5 style="margin:0 0 8px;font-weight:900">👀 لو شفت… افتكر</h5><div class="tblwrap"><table>
+   <tr><th style="background:${x.soft};color:${x.hue}">لو شفت</th><th style="background:var(--surface2)">افتكر 💡</th></tr>
+   ${trigs.map(t=>`<tr><td><b>${esc(trigSee(t))}</b></td><td>${esc(trigRem(t))}</td></tr>`).join('')}</table></div></div>`:''}
+  </div>
+  ${forms.length?`<h5 style="margin:14px 0 8px;font-weight:900">🧮 القوانين اللي تتلحق</h5><div class="tblwrap"><table>
+   <tr><th style="background:${x.soft};color:${x.hue}">#</th><th style="background:${x.soft};color:${x.hue}">القانون / القاعدة</th></tr>
+   ${forms.map((f,j)=>`<tr><td>${j+1}</td><td dir="auto"><b>${esc(formCell(f))}</b></td></tr>`).join('')}</table></div>`:''}
+  ${codes.length?`<h5 style="margin:14px 0 8px;font-weight:900">💻 كود واحد يلخّص الفكرة</h5>${codes.map(cd=>codeBlock(cd,x.id==='cs'?'C++':'C#')).join('')}`:''}
+  ${!codes.length&&ex?`<div class="en-box" style="margin-top:14px;background:var(--goodbg);color:var(--good)"><h5>✅ مثال محلول سريع</h5>
+   <b>${esc(ex.q||ex.question||ex.title||ex.problem||'مثال')}</b><br>الحل: ${esc(bookShort(ex.solution||ex.answer||ex.explain_ar||'',320))}</div>`:''}
+  ${trigs[0]?`<div class="en-alert" style="margin-top:14px">⚠️ دي اللي بتيجي في الامتحان: لو شفت <b>${esc(trigSee(trigs[0]))}</b> ← ${esc(trigRem(trigs[0]))}</div>`:''}
+  </article>`;
+ }).join('');
+ h+=`<article class="glass" style="padding:18px"><h3 style="margin-top:0;font-weight:900">✅ قبل ما تقفل — اتأكد إنك تقدر</h3>
+ <div class="en-check"><div>🎯 تقول زبدة كل محاضرة في سطر</div><div>👀 تفتكر الافتكارات من غير ما تبص</div>
+ <div>${formTotal?'🧮 تكتب القوانين الأساسية من ذاكرتك':codeTotal?'💻 تتبّع أي كود وتطلع الناتج':'📖 تشرح كل فكرة بمثال من عندك'}</div>
+ <div>📝 تحل امتحان سريع وتشوف غلطاتك</div></div>
+ <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">
+ <button class="pill pressable" style="background:${x.hue};color:#fff;font-weight:900" onclick="curTab='exams';subject('${x.id}')">📝 امتحن نفسك دلوقتي</button>
+ <button class="pill pressable" style="background:var(--surface2);font-weight:900" onclick="curTab='bank';bankFilter='all';bankPage=0;subject('${x.id}')">🏦 راجع بنك الأسئلة</button>
+ <button class="pill pressable" style="background:var(--surface2);font-weight:900" onclick="window.scrollTo({top:0,behavior:'smooth'})">⬆️ ارجع لأول الليلة</button></div>
+ <p class="dim" style="font-weight:800;margin-bottom:0">خلصت؟ نام وانت مطمن، وبالتوفيق للجميع 🎓</p></article>`;
+ return h;
+}
+
 function subject(id){adminOpen=false;navEnter('subject',id);paintChrome();let x=DATA.find(v=>v.id===id),s=store(),qs=allQ(x),done=x.units.filter((u,i)=>s.done[id+i]).length,code=CODEQ.filter(c=>c.subject===id).length;
 let doneQ=Object.keys(s.ans).filter(k=>k.startsWith(id+'q')).length,rightQ=Object.keys(s.ans).filter(k=>k.startsWith(id+'q')&&s.ans[k]).length,body='';
 if(curTab==='lectures'){body=`<p class="dim" style="font-weight:700">${x.units.length} محاضرة/وحدة، كل واحدة بملخصها ونقاطها الجوهرية وأسئلتها من صلبها — لأن سؤال الامتحان بييجي من كل محاضرة 🎯 دوس على أي محاضرة عشان تفتحها 👇</p>
@@ -752,8 +838,7 @@ else if(sumMode==='full')body+=x.units.map((u,i)=>`<article class="card lift" st
 ${(u.code_examples||[]).map(c=>codeBlock(c,'C#')).join('')}${(u.formulas||[]).length?`<h4>🧮 القوانين</h4><div style="display:grid;gap:8px">${u.formulas.map(f=>`<span style="border-radius:12px;padding:8px 12px;font-weight:700;background:${x.soft}">${esc(f)}</span>`).join('')}</div>`:''}
 ${(u.worked_examples||[]).map(e=>`<div class="tile" style="margin-top:8px"><b>${esc(e.q||e.question||e.title||'')}</b><br><b style="color:${x.hue}">الحل:</b> ${esc(e.solution||e.answer||e.explain_ar||'')}</div>`).join('')}
 ${(u.triggers||[]).length?`<div class="tile" style="margin-top:12px"><b>👀 لو شفت افتكر</b>${u.triggers.map(t=>`<p style="margin:6px 0"><b>${esc(trigSee(t))}</b> ← ${esc(trigRem(t))}</p>`).join('')}</div>`:''}</article>`).join('');
-else if(sumMode==='exam')body+=`<article style="background:#14102e;color:#f2f4fb;border-radius:18px;padding:20px;text-align:center"><div style="font-size:30px">🌙</div><b>ليلة الامتحان — ${x.ar}</b><p style="color:#a3acc4">الزبدة بس، للمراجعة الأخيرة</p></article>`+
-x.units.map(u=>`<article class="glass" style="padding:16px;border-inline-start:5px solid ${x.hue}"><b>${esc(title(u))}</b>${list(keypts(u).slice(0,4))}</article>`).join('');
+else if(sumMode==='exam')body+=examNight(x);
 else if(sumMode==='qa')body+=x.units.map(u=>`<article class="glass" style="padding:20px"><h3 style="font-weight:900;margin-top:0">${esc(title(u))}</h3>
 ${(u.triggers||[]).map(t=>`<div class="tile" style="margin-top:8px;padding:14px"><b>👀 لو شفت «${esc(trigSee(t))}» — تفتكر إيه؟</b><br><button class="pill pressable" style="background:${x.hue};color:#fff;margin-top:8px" onclick="this.nextElementSibling.style.display='block'">اكشف</button><div style="display:none;margin-top:8px;padding:10px;border-radius:12px;background:var(--goodbg);color:var(--good)">💡 ${esc(trigRem(t))}</div></div>`).join('')||keypts(u).slice(0,4).map(k=>`<div class="tile" style="margin-top:8px;padding:14px"><b>⭐ إيه أهم ما يميز المحاضرة دي؟</b><br><button class="pill pressable" style="background:${x.hue};color:#fff;margin-top:8px" onclick="this.nextElementSibling.style.display='block'">اكشف</button><div style="display:none;margin-top:8px;padding:10px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${esc(k)}</div></div>`).join('')}</article>`).join('');
 else body+=x.units.map((u,i)=>`<article class="glass" style="padding:20px"><div style="max-width:448px;margin:auto;text-align:center;border-radius:999px;padding:10px 20px;background:${x.hue};color:#fff;font-weight:900">${esc(title(u))}</div>
