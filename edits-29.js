@@ -75,6 +75,13 @@ body.print-lb #lbPrintArea{display:block;max-width:none;margin:0;padding:9mm 10m
 .chatReactBar{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;align-items:center}
 .chatReactBtn{border:0;background:rgba(0,0,0,.15);border-radius:999px;padding:2px 7px;font-size:15px;cursor:pointer;line-height:1.4}
 .chatReactBtn:hover{transform:scale(1.2)}
+.onyxStars{display:inline-flex;gap:1px;align-items:center;vertical-align:middle;margin-inline-start:6px;font-size:20px;line-height:1}
+.onyxStar{filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+.onyxStarGold{color:#ffd700;text-shadow:0 0 6px #ffd700,0 0 14px rgba(255,183,0,.95),0 0 24px rgba(255,140,0,.65);animation:onyxGoldShine 1.6s ease-in-out infinite alternate}
+@keyframes onyxGoldShine{from{filter:brightness(1) drop-shadow(0 0 3px #ffd700)}to{filter:brightness(1.45) drop-shadow(0 0 10px #ffb700)}}
+.starTable{width:100%;border-collapse:collapse;margin-top:10px;overflow:hidden;border-radius:14px}
+.starTable th,.starTable td{padding:10px 12px;border:1px solid var(--border);text-align:center;font-weight:900}
+.starTable th{background:rgba(201,162,39,.18)}
 .chatReactChip{background:rgba(0,0,0,.22);border:1.5px solid var(--gold);border-radius:999px;padding:1px 8px;font-size:13px;font-weight:900}
 #onyxToast{position:fixed;bottom:22px;inset-inline-start:50%;transform:translateX(50%);z-index:99;background:var(--surface);color:inherit;border:3px solid var(--gold);border-radius:16px;padding:13px 20px;font-weight:900;box-shadow:var(--shadow);cursor:pointer;animation:drawerIn .3s both;max-width:92vw}
 `;document.head.appendChild(css);
@@ -95,6 +102,24 @@ function statsBreakdown(s){let right=Object.values(s.ans||{}).filter(Boolean).le
  return{right,ansN:Object.keys(s.ans||{}).length,doneN:done,exams,bonus,
   total:right*10+done*20+exams*50+bonus}}
 function totalPoints(s){return statsBreakdown(s).total}
+/* Edit 70: star tiers beside the name. Every 500 points = a star in a
+   new colour; 5000 = shiny gold. Above 5000 it accumulates: 5500 =
+   shiny gold (5000) + bronze (500), 6000 = gold + silver, 10000 = two
+   shiny golds, and so on. Below 500 no tier star yet. */
+const STAR_TIERS=[[500,'برونزية','#cd7f32'],[1000,'فضية','#c0c8d4'],[1500,'زمردية','#10b981'],[2000,'زرقاء','#3b82f6'],[2500,'بنفسجية','#a855f7'],[3000,'وردية','#ec4899'],[3500,'برتقالية','#f97316'],[4000,'سماوية','#06b6d4'],[4500,'ياقوتية','#e11d48']];
+function starTierList(pts){pts=Math.max(0,Math.floor(+pts||0));let out=[],gold=Math.floor(pts/5000),rem=pts%5000;
+ for(let i=0;i<gold;i++)out.push({pts:5000,name:'ذهبية برّاقة',color:'#ffd700',gold:true});
+ let t=Math.floor(rem/500);if(t>0){let x=STAR_TIERS[t-1];out.push({pts:x[0],name:x[1],color:x[2]})}
+ return out}
+function starTierHtml(pts){let list=starTierList(pts);if(!list.length)return'';
+ let label=list.map(x=>'نجمة '+x.name+' ('+x.pts+')').join(' + ');
+ return `<span class="onyxStars" role="img" aria-label="${label}" title="${label}">${list.map(x=>x.gold?'<span class="onyxStar onyxStarGold">★</span>':`<span class="onyxStar" style="color:${x.color}">★</span>`).join('')}</span>`}
+function starTableHtml(){let rows=STAR_TIERS.map(x=>`<tr><td><span class="onyxStar" style="color:${x[2]};font-size:24px">★</span></td><td>${x[1]}</td><td>${x[0]} نقطة</td></tr>`).join('')
+ +`<tr><td><span class="onyxStar onyxStarGold" style="font-size:26px">★</span></td><td>ذهبية برّاقة ✨</td><td>5000 نقطة</td></tr>`;
+ return `<p class="dim" style="font-weight:800">كل 500 نقطة نجمة بلون جديد جنب اسمك، وعند 5000 بتبقى <b>ذهبية برّاقة</b>. فوق 5000 النجوم بتتجمع: 5500 = ذهبية برّاقة + برونزية، 6000 = ذهبية + فضية، 10000 = ذهبيتين برّاقتين، وهكذا.</p>
+ <table class="starTable"><thead><tr><th>النجمة</th><th>اسمها</th><th>من كام نقطة</th></tr></thead><tbody>${rows}</tbody></table>
+ <p class="dim" style="font-weight:800;margin-top:10px">أمثلة للتجميع: 5500 ${starTierHtml(5500)} • 7500 ${starTierHtml(7500)} • 10000 ${starTierHtml(10000)} • 10500 ${starTierHtml(10500)}</p>`}
+window.onyxStarTierHtml=starTierHtml;window.onyxStarTierList=starTierList;
 window.onyxStats=statsBreakdown;
 window.onyxBreakdownHtml=function(st){if(!st||st.right==null)return'';
  let t=st.right*10+(st.doneN||0)*20+(st.exams||0)*50+(st.bonus||0);
@@ -246,7 +271,7 @@ function drawerHtml(){
  return `<div id="onyxDrawerBg" onclick="closeDrawer()"></div><aside id="onyxDrawer" aria-label="القائمة الجانبية">
   <div style="display:flex;align-items:center;gap:14px">${user?avatarHtml('avatarImg'):''}
    <div><b style="font-size:19px">${user?escH(user):'أهلًا بيك 👋'}</b>${user?adminBadge(user):''}
-   ${user?`<div class="dim" style="font-size:13px;font-weight:800">⭐ ${totalPoints(s)} نقطة</div>`:''}</div>
+   ${user?`<div class="dim" style="font-size:13px;font-weight:800">⭐ ${totalPoints(s)} نقطة${starTierHtml(totalPoints(s))}</div>`:''}</div>
    <button class="pressable" style="margin-inline-start:auto;font-size:22px;background:transparent;border:0;color:inherit;cursor:pointer" onclick="closeDrawer()" aria-label="إغلاق">✕</button></div>
   ${item('🏠','الرئيسية','goHome()')}
   ${item('📝','الامتحانات','showExams()')}
@@ -547,7 +572,7 @@ function paintLbRows(){let el=$q('#lbRows');if(!el)return;let rows=lbCache,off=l
    <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
    <button type="button" class="lbNameBtn" data-public-profile="${escH(r.name)}" title="شوف ملفه" aria-label="ملف ${escH(r.name)}" style="display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:start">
    ${r.avatar&&/^data:image\//.test(r.avatar)?`<img class="avatarImg" src="${escH(r.avatar)}" alt="">`:'<span style="font-size:28px">👤</span>'}
-   <b style="text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:4px">${escH(r.name)}</b>${adminBadge(r.name)}</button>${friendBtnHtml(r.name)}<span style="margin-inline-start:auto;font-weight:900">⭐ ${r.pts}</span></div>`}).join('')
+   <b style="text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:4px">${escH(r.name)}</b>${adminBadge(r.name)}${starTierHtml(r.pts)}</button>${friendBtnHtml(r.name)}<span style="margin-inline-start:auto;font-weight:900">⭐ ${r.pts}</span></div>`}).join('')
    +lbPagerHtml('lb',lbPage,rows.length)
    :'<p class="dim">لسه مفيش نقاط في الفترة دي — حل أول سؤال وافتح الصدارة 💪</p>'}
 /* Edit 56: public profile from the leaderboard. Clicking a name shows ONLY
@@ -576,7 +601,7 @@ window.openPublicProfile=function(name){
   <button type="button" aria-label="اقفل" onclick="closePublicProfile()" style="position:absolute;top:12px;inset-inline-end:12px;background:none;border:0;font-size:22px;cursor:pointer;color:inherit">✕</button>
   ${r.avatar&&/^data:image\//.test(r.avatar)?`<img src="${escH(r.avatar)}" alt="" style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:4px solid var(--gold)">`:'<div style="font-size:84px;line-height:1">👤</div>'}
   <h2 style="margin:12px 0 4px;font-size:26px;font-weight:900">${escH(r.name)}${adminBadge(r.name)}</h2>
-  <div style="font-size:30px;font-weight:900;margin:8px 0 18px">⭐ ${r.pts||0}</div>
+  <div style="font-size:30px;font-weight:900;margin:8px 0 18px">⭐ ${r.pts||0}${starTierHtml(r.pts||0)}</div>
   <div id="publicFriendAction">${publicFriendActionHtml(r.name)}</div>
   ${primary?`<div id="publicFullStats" style="margin-top:22px;text-align:start">
     <h3 style="margin:0 0 10px;text-align:center">👑 إحصائيات كاملة — ليك انت بس</h3>
@@ -620,7 +645,7 @@ window.printLeaderboardPage=function(){
  let rows=lbCache.slice(0,10).map((r,i)=>`<div class="lbPrintRow">
    <b class="lbPrintRank">${['🥇','🥈','🥉'][i]||(i+1)}</b>
    ${r.avatar&&/^data:image\//.test(r.avatar)?`<img class="avatarImg" src="${escH(r.avatar)}" alt="">`:'<svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="14" r="8" fill="#5b3a8e"/><path d="M5 40c2-9 8-13 16-13s14 4 16 13z" fill="#5b3a8e"/></svg>'}
-   <b class="lbPrintName">${escH(r.name)}</b>
+   <b class="lbPrintName">${escH(r.name)}</b>${starTierHtml(r.pts)}
    <span class="lbPrintStars">${r.pts} ⭐</span></div>`).join('')
    ||'<p style="color:#fff;font-weight:900">لسه مفيش نقاط في الفترة دي 💪</p>';
  let div=document.createElement('div');div.id='lbPrintArea';div.dir='rtl';
@@ -641,7 +666,7 @@ function renderLeaderboard(){
  `<div class="seg">${[['all','🌟 الكل'],...DATA.map(x=>[x.id,x.icon+' '+x.ar])].map(([id,l])=>`<button class="${lbSubject===id?'on':''}" onclick="lbSet('s','${id}')">${l}</button>`).join('')}</div>
   <div class="seg">${[['daily','📅 يومية'],['weekly','🗓️ أسبوعية'],['monthly','🌙 شهرية']].map(([id,l])=>`<button class="${lbPeriod===id?'on':''}" onclick="lbSet('p','${id}')">${l}</button>`).join('')}</div>
   <div id="lbRows"><p class="dim">بنجيب الترتيب…</p></div>
-  <p class="dim">النقاط بتتحسب من إجاباتك الصح والمحاضرات والامتحانات في كل مادة لوحدها.</p>`)+
+  <p class="dim">النقاط بتتحسب من إجاباتك الصح والمحاضرات والامتحانات في كل مادة لوحدها. وجنب اسمك نجمة مستواك: كل 500 نقطة لون جديد، و5000 ذهبية برّاقة، وفوقها النجوم بتتجمع (جدول الألوان كله في الإعدادات ⚙️).</p>`)+
  card('👥 صدارة الغرف — متوسط نقاط الأعضاء',
   `<div id="roomLbRows"><p class="dim">بنجيب ترتيب الغرف…</p></div>
    <p class="dim">نقاط الغرفة = مجموع نقاط كل أعضائها ÷ عددهم، عشان الغرفة الصغيرة الشاطرة تنافس الكبيرة بعدل ⚖️</p>`)+'</section>';scrollTo(0,0);
@@ -693,7 +718,7 @@ function renderProfile(){
    done,units:x.units.length,ex:ex.length,exAvg,pts:subjPoints(s,x.id)}});
  app.innerHTML=head('👤 ملفي وإنجازاتي')+
  card('👤 حسابي',`<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">${avatarHtml('avatarBig')}
-   <div><h2 style="margin:0">${escH(user)}${adminBadge(user)}</h2>
+   <div><h2 style="margin:0">${escH(user)}${adminBadge(user)}${starTierHtml(totalPoints(s))}</h2>
    <p style="font-size:19px;margin:8px 0">⭐ <b>${totalPoints(s)}</b> نقطة • 🔥 سلسلة <b>${streak}</b> يوم • 📅 أيام مذاكرة <b>${days.length}</b></p>
    ${onyxBreakdownHtml(statsBreakdown(s))}
    <p class="dim" style="font-weight:800">${totalPoints(s)>=1000?'🏆 أسطورة ONYX':totalPoints(s)>=500?'🥇 نجم الدفعة':totalPoints(s)>=200?'🥈 ماشي صح يا بطل':'🌱 البداية دايمًا صعبة، كمل وهتوصل'}</p>
@@ -751,7 +776,7 @@ function renderSettings(){
    <button class="ditem pressable" onclick="bigView('offline')"><span class="di">📴</span>وضع الأوفلاين</button>
    <button class="ditem pressable" onclick="bigView('notes')"><span class="di">📝</span>ملاحظاتي</button>
    <button class="ditem pressable" style="background:#e11d48;color:#fff" onclick="if(confirm('تسجل خروج؟'))logout()"><span class="di">🚪</span>تسجيل الخروج</button>
-  </div>`)+'</section>';scrollTo(0,0);
+  </div>`)+card('⭐ جدول قيم النجوم',starTableHtml())+'</section>';scrollTo(0,0);
 }
 /* ---------- friend requests: send / accept / reject (edit 49) ----------
    Central via onyx_friend_* RPCs (v49 SQL). Pre-SQL/offline fallback:
@@ -893,7 +918,7 @@ window.friendRespond=async function(from,accept){
  else renderFriends()};
 function friendRow(f,btns){return `<div class="lbrow">
  ${f.avatar&&/^data:image\//.test(f.avatar)?`<img class="avatarImg" src="${escH(f.avatar)}" alt="">`:'<span style="font-size:28px">👤</span>'}
- <b>${escH(f.name)}${adminBadge(f.name)}</b>
+ <b>${escH(f.name)}${adminBadge(f.name)}${f.pts!=null?starTierHtml(f.pts):''}</b>
  ${f.pts!=null?`<span class="dim" style="font-size:13px;font-weight:700">⭐ ${f.pts}</span>`:''}
  <span style="margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap">${btns||''}</span></div>`}
 function renderFriends(){
