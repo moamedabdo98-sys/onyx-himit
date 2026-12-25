@@ -764,6 +764,7 @@ async function adminStudentName(u){
   <h1 style="margin:10px 0 0;font-size:28px;font-weight:900">${esc(u)}${adminBadge(u)}</h1>
   ${adminDates[u]?`<p class="dim" style="margin:6px 0 0;font-weight:700">مسجّل من ${fmtDate(adminDates[u])}</p>`:''}
   <p class="dim" style="font-size:13px;margin:10px 0 0">🔒 عرض محدود للبرايمري أدمن: إحصائيات وشهادة بس — من غير كلمة سر ولا ملاحظات ولا إجابات الطالب.</p>
+  <div id="adminStudentFriend" style="margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"></div>
  </div>
  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:16px">
   ${stat('⭐ '+(st.pts||0),'نقطة')}${stat('❓ '+(st.solved||0),'سؤال حلّه')}
@@ -773,7 +774,8 @@ async function adminStudentName(u){
  ${window.onyxBreakdownHtml?onyxBreakdownHtml(st):''}
  ${st.right==null?'<p class="dim" style="font-weight:800">تفاصيل النقاط هتظهر بعد تشغيل ملف SQL الجديد مرة واحدة.</p>':''}
  <div style="margin-top:20px">${window.certHtml?certHtml(u,{pts:st.pts||0,streak:streakFromDays(st.days),right:st.right,ansN:st.ansN||0,doneN:st.doneN,exams:st.exams,bonus:st.bonus,avatar:st.avatar||null}):'<p class="dim">الشهادة مش متاحة دلوقتي.</p>'}</div>
- </section>`}
+ </section>`;
+ if(window.paintAdminStudentFriend)paintAdminStudentFriend(u)}
 async function pinOne(f,next){if(!f)return;
 if(f.id!=null){let atok=localStorage.getItem('onyx_admin_token'),done=false;
 if(atok){let rr=await rpc('onyx_admin_pin',{p_aid:adminId(user),p_token:atok,p_id:f.id,p_pinned:next});done=!rr.err&&!!rr.v}
@@ -1876,7 +1878,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=61;
+ const ONYX_BUILD=62;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -1906,4 +1908,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=49"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=61"></script></body></html>
+</script><script src="big-update.js?v=49"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=62"></script></body></html>

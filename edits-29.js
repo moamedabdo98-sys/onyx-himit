@@ -661,14 +661,34 @@ document.addEventListener('click',async e=>{
  let acc=e.target.closest&&e.target.closest('[data-friend-accept]');
  let rej=e.target.closest&&e.target.closest('[data-friend-reject]');
  let inProfile=!!(e.target.closest&&e.target.closest('#publicProfile'));
+ let inAdmin=!!(e.target.closest&&e.target.closest('#adminStudentFriend'));
  if(add){add.disabled=true;let oldT=add.textContent;add.textContent='⏳';
   let st=await sendFriendRequest(add.dataset.friendAdd);
-  if(st){if(inProfile)openPublicProfile(add.dataset.friendAdd);else renderLeaderboard()}
+  if(st){if(inAdmin)paintAdminStudentFriend(add.dataset.friendAdd);
+   else if(inProfile)openPublicProfile(add.dataset.friendAdd);else renderLeaderboard()}
   else{add.disabled=false;add.textContent=oldT}}
  else if(acc){acc.disabled=true;await friendRespond(acc.dataset.friendAccept,true);
-  if(inProfile)openPublicProfile(acc.dataset.friendAccept)}
+  if(inAdmin)paintAdminStudentFriend(acc.dataset.friendAccept);
+  else if(inProfile)openPublicProfile(acc.dataset.friendAccept)}
  else if(rej){rej.disabled=true;await friendRespond(rej.dataset.friendReject,false);
-  if(inProfile)openPublicProfile(rej.dataset.friendReject)}});
+  if(inAdmin)paintAdminStudentFriend(rej.dataset.friendReject);
+  else if(inProfile)openPublicProfile(rej.dataset.friendReject)}});
+/* Edit 62: friend button inside the primary-admin student view, so he can
+   send/accept a friend request (and open the chat once friends) without
+   leaving the student's account page. Same states as everywhere else. */
+window.paintAdminStudentFriend=async function(name){
+ let el=$q('#adminStudentFriend');if(!el||!name)return;
+ if(name===user){el.innerHTML='<span class="dim" style="font-weight:800">ده حسابك انت 👑</span>';return}
+ el.innerHTML='<span class="dim" style="font-weight:800">⏳</span>';
+ let d=await friendData();setFriendState(d);
+ if(!$q('#adminStudentFriend'))return;
+ let has=a=>(a||[]).some(f=>f.name===name);
+ if(has(d.friends))el.innerHTML=`<button class="pill pressable" disabled style="font-weight:900;padding:10px 22px">🤝 صديق</button>`+friendChatBtnHtml(name);
+ else if(has(d.outgoing))el.innerHTML=`<button class="pill pressable" disabled style="font-weight:900;padding:10px 22px">⏳ طلب الصداقة مستني الرد</button>`;
+ else if(has(d.incoming))el.innerHTML=
+  `<button class="pill pressable" data-friend-accept="${escH(name)}" style="background:var(--goodbg);color:var(--good);font-weight:900;padding:10px 22px">✅ اقبل طلب الصداقة</button>
+   <button class="pill pressable" data-friend-reject="${escH(name)}" style="background:var(--badbg);color:var(--bad);font-weight:900;padding:10px 22px">❌ ارفض</button>`;
+ else el.innerHTML=`<button class="pill pressable" data-friend-add="${escH(name)}" style="background:var(--gold);color:#2e2203;font-weight:900;padding:10px 22px">🤝 ابعت طلب صداقة</button>`};
 async function sendFriendRequest(to){
  let r=await rpc('onyx_friend_send',friendAuth({p_to:to}),10000);
  if(!r.err&&r.v){let st=r.v.status||r.v;
@@ -711,6 +731,7 @@ window.friendRespond=async function(from,accept){
   save(s)}
  alert(accept?'بقيتوا أصحاب 🤝🎉':'اترفض الطلب');
  await refreshNotifications();
+ if($q('#adminStudentFriend'))return; /* edit 62: stay on the student view */
  if(lastBigView==='notifications')renderNotifications();
  else if(lastBigView==='leaderboard')renderLeaderboard();
  else renderFriends()};
