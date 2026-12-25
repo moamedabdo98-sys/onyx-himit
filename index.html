@@ -193,7 +193,7 @@ window.addEventListener('error',function(){setTimeout(function(){var a=document.
 setTimeout(function(){var a=document.getElementById('app');if(a&&!a.dataset.rendered){try{if(typeof render==='function'){render();a.dataset.rendered='1';return}}catch(e){}fallback()}},4000);
 window.__onyxMarkRendered=function(){var a=document.getElementById('app');if(a)a.dataset.rendered='1'}})();
 </script>
-<script src="data.js?v=1798155720"></script><script src="code-data.js?v=1798155720"></script><script src="extra-data.js?v=1798155720"></script>
+<script src="data.js?v=1798155720"></script><script src="code-data.js?v=1798155720"></script><script src="extra-data.js?v=58"></script>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 seal.innerHTML=`<svg class="seal anim-seal" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="35%" cy="30%"><stop offset="0" stop-color="#f2dc8a"/><stop offset=".55" stop-color="#c9a227"/><stop offset="1" stop-color="#8a6d14"/></radialGradient><path id="tp" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs><circle cx="50" cy="50" r="48" fill="url(#g)" stroke="#fff8e1" stroke-width="2"/><circle cx="50" cy="50" r="44.5" fill="none" stroke="rgba(90,68,8,.65)" stroke-dasharray="2.5"/><circle cx="50" cy="50" r="29" fill="rgba(138,109,20,.35)" stroke="rgba(255,248,225,.85)" stroke-width="1.4"/><text font-family="Georgia" font-size="10.5" font-weight="800" letter-spacing="2.2" fill="#4a3806"><textPath href="#tp">ABDELRAHMAN ELSAMAHY ★ AE ★</textPath></text><text x="50" y="60" text-anchor="middle" font-family="Georgia" font-size="27" font-weight="900" fill="#fff8e1">AE</text></svg>`;
@@ -230,7 +230,7 @@ const readProg=k=>{try{let v=JSON.parse(localStorage.getItem(k)||'{}');return v&
    gracefully stays local + backup. */
 function mergeProgress(local,remote){let a=(local&&typeof local==='object')?local:{},b=(remote&&typeof remote==='object')?remote:{};
  let out={...b,...a};delete out.__allowShrink;
- for(let k of ['done','ans','pick'])out[k]={...(b[k]||{}),...(a[k]||{})};
+ for(let k of ['done','ans','pick','defSeen'])out[k]={...(b[k]||{}),...(a[k]||{})};
  out.pos={...(b.pos||{})};for(let k in (a.pos||{})){let cur=out.pos[k];if(!cur||((a.pos[k]&&a.pos[k].at)||0)>=((cur&&cur.at)||0))out.pos[k]=a.pos[k]}
  let ex=new Map();[...(Array.isArray(b.exams)?b.exams:[]),...(Array.isArray(a.exams)?a.exams:[])].forEach(e=>{if(e)ex.set([e.subject,e.at||e.date||'',e.score,e.total].join('|'),e)});out.exams=[...ex.values()];
  let ew={};[...Object.keys(b.examWrong||{}),...Object.keys(a.examWrong||{})].forEach(k=>{ew[k]=[...new Set([...((b.examWrong||{})[k]||[]),...((a.examWrong||{})[k]||[])])]});
@@ -274,7 +274,7 @@ function writeProgress(n,s,opts){let out;
  localStorage.setItem('onyx_'+n,JSON.stringify(out));
  try{localStorage.setItem('onyx_backup_'+n,JSON.stringify(out))}catch(e){}
  return out}
-const store=()=>{let s=readProg('onyx_'+user);s.done=s.done||{};s.ans=s.ans||{};s.pick=s.pick||{};s.pos=s.pos||{};delete s.__allowShrink;return s},
+const store=()=>{let s=readProg('onyx_'+user);s.done=s.done||{};s.ans=s.ans||{};s.pick=s.pick||{};s.pos=s.pos||{};s.defSeen=s.defSeen||{};delete s.__allowShrink;return s},
 save=(s,opts)=>{if(!user)return;if(opts&&opts.allowShrink){allowShrinkSave=true;shrinkGen++}writeProgress(user,s,opts);sbSaveProgress()};
 async function hash(t){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
 const SB_URL='https://wdsycgbabnnksdcifqwb.supabase.co',SB_KEY='sb_publishable_3pigDHtxGKHcKHXmIKt4lQ_G6RzgSy-';
@@ -980,16 +980,218 @@ function optRender(op){
 }
 const shuf=(opts,seed)=>{if(!opts||opts.length<3)return opts;let h=2166136261;for(let ch of String(seed))h=Math.imul(h^ch.charCodeAt(0),16777619);let a=[...opts];for(let i=a.length-1;i>0;i--){h=Math.imul(h^h>>>13,16777619);let j=(h>>>0)%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 function qNorm(q){let opts,ans,ex;if(Array.isArray(q.answer)){opts=q.answer;ans=String(q.explain_ar||'');ex=String(q.options||'')}else{opts=Array.isArray(q.choices)?q.choices:Array.isArray(q.options)?q.options:[];ans=String(q.answer_text||q.answer||q.a||'');ex=String(q.explain_ar||'')}if(opts.length&&!opts.some(o=>String(o).trim()===ans.trim())){let m=opts.find(o=>ans.trim().startsWith(String(o).trim()));if(m!==undefined){ex=(ex?ex+' ':'')+ans;ans=String(m)}}return{opts,ans,ex}}
+/* Edit 58: definition questions get a writing box and are graded by
+   CONCEPTS/keywords, not by matching the model wording. A student may
+   answer in Arabic or English, in their own words: each concept below
+   lists Arabic + English synonyms, the required concepts are the ones
+   present in the model answer, and >=60% of them = correct. Example
+   (algorithm): finite + definite steps + solves a problem + not tied
+   to a specific programming language. Partial answers show which
+   concepts are missing and can be edited and re-checked; revealing the
+   model answer turns later checks into practice (no points). */
+const defNorm=s=>String(s??'').toLowerCase()
+ .replace(/[\u064B-\u0652\u0640]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+ .replace(/[^a-z0-9\u0600-\u06FF+*/=<>|!()-]+/g,' ').replace(/\s+/g,' ').trim();
+const DEF_CONCEPTS=[
+ ['منتهية / finite',['finite','finiteness','terminat','منتهي','منتهيه','ينتهي','تنتهي','محدود الخطوات','عدد محدود من الخطوات']],
+ ['خطوات محددة وواضحة / definite steps',null,[['خطوات','خطوه','steps','step','instructions','instruction','تعليمات'],['محدد','واضح','مرتب','definite','well defined','well-defined','clear','ordered','sequence','تسلسل']]],
+ ['مش مرتبطة بلغة برمجة معينة / language-independent',['independent of','not tied to','not specific to','language independent','لا يرتبط بلغه','مش مرتبط بلغه','لا ترتبط بلغه','مش مرتبطه بلغه','لا يتبع لغه','مش بيتبع لغه','مش بتتبع لغه','لا تتبع لغه','بتتبع لغه معينه لا','بدون لغه برمجه معينه','من غير لغه برمجه معينه','any programming language','any language','اي لغه برمجه']],
+ ['حل مشكلة / solve a problem',null,[['حل','يحل','solve','solving','solution'],['مشكله','problem','مساله','task','مهمه']]],
+ ['مدخلات / input',['input','inputs','مدخلات','ادخال','يدخل','تدخل','enter','enters','entered']],
+ ['مخرجات / output',['output','outputs','مخرجات','اخراج','يخرج','presents','present','يعرض','نتيجه المعالجه']],
+ ['معالجة / processing',['processing','process','معالجه','يعالج','تعالج']],
+ ['بيانات / data',['data','بيانات','البيانات']],
+ ['معلومات / information',['information','معلومات','المعلومات']],
+ ['ذاكرة / memory',['memory','ذاكره','الذاكره']],
+ ['تخزين / store',['store','stores','stored','storage','تخزن','يخزن','تخزين','يحفظ','حاويه','container']],
+ ['قيمة / value',['value','values','قيمه','القيمه','القيم']],
+ ['اسم / named',['named','name','noun','مسماه','مسمي','اسم','الاسم']],
+ ['نوع / type',['data type','نوع','النوع']],
+ ['عنوان / address',['address','عنوان','العنوان']],
+ ['أثناء التشغيل / during execution',['during execution','while running','اثناء تشغيل','اثناء التشغيل','موقتا','temporarily','temporary']],
+ ['رمز / symbol',['symbol','رمز','الرمز']],
+ ['عملية أو فعل / operation',['operation','operations','action','فعل','عمليه','ينفذ فعل','performs','perform']],
+ ['تعبير / expression',['expression','تعبير','التعبير']],
+ ['مقارنة / compare',['compare','compared','comparison','تقارن','يقارن','مقارنه']],
+ ['مرة واحدة / once',['once','one time','مره واحده']],
+ ['شرط / condition',['condition','conditions','شرط','الشرط','الشروط']],
+ ['صح أو غلط / true or false',['true','false','صح او غلط','صحيح او خطا']],
+ ['لا يتوقف / never stops',['never','no stop','لا يتوقف','بلا توقف','مبيقفش','لا يصبح','ابدا']],
+ ['حلقة / loop',['loop','حلقه','الحلقه','تكرار']],
+ ['كتلة كود / code block',['block of code','code block','كتله كود','مجموعه اوامر','مجموعه تعليمات','كود']],
+ ['مهمة محددة / specific task',['specific task','defined task','task','مهمه محدده','مهمه معينه','وظيفه محدده','مهمه']],
+ ['استدعاء وإعادة استخدام / call & reuse',['call','called','reuse','reused','استدعاء','استدعاوها','نستدعي','يستدعي','استدعي','اعاده استخدام','يعاد استخدام','نستخدمه تاني']],
+ ['قيمة ابتدائية / initial value',['initial value','initial','قيمه ابتدائيه','قيمه اوليه','ابتدائيه']],
+ ['عند الإعلان أو قبل الاستخدام / at declaration or before use',['declaration','declared','before use','before using','عند اعلان','قبل استخدام','قبل استخدامه']],
+ ['لا تتغير / immutable',['immutable','does not change','cannot change','لا تتغير','مبتتغيرش','ثابته بعد انشائها']],
+ ['جديد دون تعديل الأصلي / new, original unchanged',['new string','original unchanged','without modifying','string جديد','دون تعديل الاصلي','من غير تعديل الاصلي']],
+ ['نتيجة / result',['result','results','نتيجه','النتيجه']],
+ ['تفسير / interpret',['interpret','interpreted','يفسر','تفسير','مفهومه']],
+ ['تشفير / encode or encrypt',['encode','encoded','encrypt','encrypted','تشفير','ترميز','يشفر']],
+ ['موضع الرقم / digit position',['position','positional','مكان الرقم','موضع الرقم','position number']],
+ ['الأساس / base',['base','الاساس','اساس النظام']],
+ ['استلاف / borrow',['borrow','borrowing','استلاف','يستلف','نستلف']],
+ ['ترحيل / carry',['carry','ترحيل','نرحل','يرحل']],
+ ['جهاز / device',['device','devices','جهاز','اجهزه']],
+ ['برنامج قيد التنفيذ / program in execution',['program in execution','running program','برنامج قيد التنفيذ','برنامج بيتنفذ','برنامج شغال']],
+ ['خفيف / lightweight',['lightweight','خفيف','اخف']],
+ ['مشاركة / shares',['shares','shared','sharing','يشارك','تشارك','مشتركه','مشترك']],
+ ['جدولة / scheduler',['scheduler','scheduling','مجدول','جدوله']],
+ ['دائرة إلكترونية / electronic circuit',['electronic circuit','دائره الكترونيه','دايره الكترونيه']],
+ ['عملية منطقية / logical operation',['logical operation','logic operation','عمليه منطقيه']],
+ ['كل التركيبات الممكنة / all combinations',['all possible combinations','all combinations','كل التركيبات','جميع التركيبات','كل الاحتمالات']],
+ ['مكونات مترابطة / interrelated components',['interrelated','components','مكونات مترابطه','اجزاء مترابطه','عناصر مترابطه']],
+ ['هدف مشترك / common goal',['common goal','هدف مشترك','هدف واحد']],
+ ['أشخاص / people',['people','اشخاص','الناس','افراد']],
+ ['تقنية / technology',['technology','تقنيه','تكنولوجيا']],
+ ['إجراءات / procedures',['procedures','procedure','اجراءات','عمليات واجراءات']],
+ ['جمع وتخزين واسترجاع / collect, store, retrieve',['collect','retrieve','retrieval','جمع','استرجاع','يجمع','يسترجع']],
+ ['شكل أو تخطيط التوصيل / layout of connections',['layout','shape','شكل توصيل','تخطيط','طريقه توصيل','شكل الشبكه']],
+ ['أجهزة متصلة بشبكة / devices connected in a network',null,[['devices','device','اجهزه','جهاز'],['connected','connect','network','متصله','توصيل','شبكه']]],
+ ['شيء تُخزن عنه بيانات / thing data is stored about',['thing about which','entity is','شيء تخزن','حاجه بنخزن','كيان']],
+ ['خاصية / attribute or property',['attribute','property','properties','خاصيه','صفه','خصائص']],
+ ['ربط الإدارات / connects departments',['departments','department','ادارات','اقسام الشركه','الاقسام']],
+ ['عملية أعمال واحدة كاملة / one complete business process',['complete business process','one process','عمليه اعمال واحده','عمليه واحده كامله']],
+ ['تجارة بالمحمول اللاسلكي / wireless mobile commerce',['mobile','wireless','smartphone','محمول','لاسلكي','هاتف','موبايل']],
+ ['قرب شديد من جهاز الدفع / held very close to terminal',['very close','close to','near the terminal','قريب جدا','قرب شديد','جنب جهاز الدفع']],
+ ['دفع / payment',['payment','pay','دفع','يدفع','محفظه']],
+ ['أنماط خفية / hidden patterns',['hidden patterns','patterns','انماط خفيه','انماط مخفيه','نمط خفي']],
+ ['اكتشاف / discover',['discover','discovery','اكتشاف','يكتشف','استخراج']],
+ ['تنبؤ / prediction',['prediction','predict','تنبؤ','يتنبا','توقع']],
+ ['حماية المعلومات الشخصية / protect personal information',['personal information','personal data','معلومات شخصيه','بيانات شخصيه']],
+ ['تحكم الفرد / individual control',['control over','individual control','تحكم الفرد','يتحكم','السيطره']],
+ ['جمع واستخدام ومشاركة / collected, used, shared',null,[['collected','جمعها','جمع'],['used','استخدامها','استخدام'],['shared','مشاركتها','مشاركه']]],
+ ['عمليات المكتبة / library operations',['library operations','library','عمليات المكتبه','المكتبه']],
+ ['تطبيق واحد وقاعدة مشتركة / single application, shared database',['single application','shared database','تطبيق واحد','قاعده بيانات مشتركه','قاعده مشتركه']],
+ ['إدخال مرة واحدة وتحديث تلقائي / entered once, updates automatically',['entered once','updates automatically','مره واحده','تحديث تلقائي','بيتحدث تلقائي']],
+ ['شوائب / impurity',['impurity','impurities','شوائب','شائبه']],
+ ['كمية متحكم فيها / controlled amount',['controlled','متحكم فيها','كميه محدده','كميه متحكم']],
+ ['سيليكون نقي / pure silicon',['pure silicon','silicon','سيليكون نقي','السيليكون النقي','السيليكون','سيليكون']],
+ ['زيادة الموصلية / increase conductivity',['conductivity','موصليه','الموصليه','يوصل اكتر']],
+ ['خاصية المادة / material property',['material property','property of the material','خاصيه الماده','خاصيه للماده']],
+ ['مقاومة التيار / opposes current',['opposes current','opposition to current','مقاومه التيار','يعيق التيار','يقاوم التيار']],
+ ['طول ومساحة مقطع / length and cross-sectional area',['cross sectional','cross-section','مساحه مقطع','مساحه المقطع','الطول']],
+ ['مصدر جهد واحد / single voltage source',['voltage source','مصدر جهد','منبع جهد']],
+ ['جهد الدائرة المفتوحة / open-circuit voltage',['open circuit','open-circuit','دائره مفتوحه','جهد اللاحمل']],
+ ['على التوالي / in series',['in series','series with','على التوالي','توالي']],
+ ['إطفاء المصادر المستقلة / independent sources turned off',['sources turned off','independent sources','اطفاء المصادر','مصادر مستقله']],
+ ['تحويل / converts',['convert','converts','conversion','تحويل','يحول','تحول']],
+ ['متردد إلى مستمر / AC to DC',null,[['alternating','ac','متردد'],['direct','dc','مستمر']]],
+ ['اتجاه واحد / one direction',['one direction','single direction','اتجاه واحد']],
+ ['نسبة تيار المجمع إلى القاعدة / collector to base current ratio',['collector','مجمع','المجمع']],
+ ['كسب التيار / current gain',['current gain','gain','كسب التيار','كسب']],
+ ['كسب واحد والخرج يساوي الدخل / unity gain, Vout = Vin',['unity gain','vout = vin','vout=vin','كسبه واحد','كسب واحد','الخرج يساوي الدخل']],
+ ['مقاومة دخل عالية / high input resistance',['high input resistance','input resistance','مقاومه دخل عاليه','مقاومه دخل كبيره']],
+ ['عزل المصدر عن الحمل / isolate source from load',['isolate','isolation','buffer','عزل','يعزل','مطابقه']],
+ ['يعتمد على المداخل الحالية فقط / depends only on present inputs',['present inputs','current inputs','present combination','مداخل حاليه','المداخل الحاليه','الحاليه فقط']],
+ ['بدون ذاكرة / no memory',['no memory','without memory','بدون ذاكره','من غير ذاكره','لا يتذكر']],
+ ['اختيار دون ترتيب / choose without order',['without order','order does not matter','دون اعتبار للترتيب','من غير ترتيب','الترتيب مش مهم','من غير ما الترتيب','بدون ترتيب','الترتيب لا يهم','الترتيب يهم']],
+ ['صيغة التوافيق / combination formula',['n!/(r!(n','n! / (r!','factorial','صيغه التوافيق','قانون التوافيق']],
+ ['حذف صف وعمود / delete row and column',null,[['delete','remove','حذف','نشيل','نحذف'],['row','صف'],['column','عمود']]],
+ ['محدد أصغر / smaller determinant',['determinant','المحدد من','محدد من الرتبه']],
+ ['تبديل الصفوف والأعمدة / swap rows and columns',null,[['swap','transpose','تبديل','نبدل','تبادل'],['rows','row','صفوف','الصفوف','صفوفها'],['columns','column','اعمده','الاعمده','اعمدتها']]],
+ ['افتراض الصحة عند k / assume true at k',['assume','assumption','افتراض','نفترض','فرض']],
+ ['إثبات عند k+1 / prove for k+1',['k+1','k + 1','الخطوه التاليه','القيمه التاليه']],
+ ['مساواة / equality',['equality','equal','مساواه','تساوي','يساوي']],
+ ['تصح لجميع القيم / true for all values',['all values','every value','لجميع القيم','لكل القيم','جميع قيم']],
+ ['البعد عن نقطة الأصل / distance from origin',['distance from','origin','بعد','المسافه من','نقطه الاصل','الاصل']],
+ ['جذر مجموع المربعين / sqrt(x²+y²)',['sqrt','جذر','x2+y2','مجموع مربع']],
+ ['درجة البسط أصغر من المقام / numerator degree < denominator',null,[['numerator','بسط','البسط'],['denominator','مقام','المقام'],['smaller','less','اصغر','اقل']]],
+ ['حساب وبرمجة وتحليل / computation, programming, analysis',['computation','computing','حساب','حوسبه']],
+ ['عن بُعد / remote',['remote','remotely','عن بعد','من مكان بعيد','من بعيد']],
+ ['نظام روبوتي / robotic system',['robotic','robot','روبوت','روبوتى','روبوتي']],
+ ['ينتشر بين الأجهزة / spreads between computers',['spread','spreading','ينتشر','انتشار','بين الاجهزه','بين الكمبيوترات']],
+ ['يعطل التشغيل / interferes with operation',['interfer','disrupt','يعطل','يتدخل','يضر','يؤذي']],
+ ['قبل الاسم / before a noun',['before a noun','before the noun','قبل الاسم','يسبق الاسم','تسبق الاسم']],
+ ['معرفة أو نكرة / definite or indefinite',['definite','indefinite','معرفه','نكره','محدد او غير محدد']],
+ ['مصطلحات خاصة بمجال / special terms of a subject',['special words','special terms','مصطلحات','كلمات خاصه','الفاظ خاصه']],
+ ['سلوك وممارسات رقمية / behaviour and practices in digital spaces',['behaviour','behavior','norms','practices','سلوك','ممارسات','عادات']],
+ ['يحل محل الاسم / stands in place of a noun',['in place of a noun','replace a noun','يحل محل الاسم','بدل الاسم','مكان الاسم']],
+ ['يناسب السياق والسؤال / fits context and question',['fits the context','context','يناسب السياق','حسب السياق','مناسب للسؤال']],
+ ['إدارة وصيانة موقع / manages and maintains a website',['manages','maintains','website','يدير','يصون','صيانه موقع','اداره موقع']],
+ ['اكتشاف وإزالة البرمجيات الخبيثة / find and remove malware',['malicious','malware','remove','ازاله','يزيل','خبيثه','ضاره']]
+];
+function defHitWord(t,w){let n=defNorm(w);if(n.length<2)return false;
+ if(/^[a-z0-9]/.test(n))return new RegExp('(^|[\\s(])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(t);
+ return t.includes(n)}
+function defConceptHit(c,text){let t=' '+defNorm(text)+' ';
+ if(c[2])return c[2].every(group=>group.some(w=>defHitWord(t,w)));
+ return (c[1]||[]).some(w=>defHitWord(t,w))}
+function defGrade(question,answer,explain,student){
+ let model=String(answer||'')+' '+String(explain||'');
+ let required;
+ if(/algorithm|خوارزمي/i.test(question||'')){
+  required=DEF_CONCEPTS.filter(c=>/^(منتهية|خطوات محددة|مش مرتبطة|حل مشكلة)/.test(c[0]));
+ }else{
+  required=DEF_CONCEPTS.filter(c=>defConceptHit(c,model)).slice(0,6);
+ }
+ if(!required.length){ /* fallback: meaningful model words */
+  let stop=new Set(defNorm('the a an is are of to in and or that it its with for on by as at from be this which what').split(' '));
+  let words=[...new Set(defNorm(answer).split(' ').filter(w=>w.length>3&&!stop.has(w)))].slice(0,6);
+  required=words.map(w=>[w,[w]]);
+ }
+ let matched=required.filter(c=>defConceptHit(c,student));
+ let missing=required.filter(c=>!defConceptHit(c,student));
+ let pct=required.length?Math.round(matched.length/required.length*100):0;
+ return{required,matched,missing,pct,ok:pct>=60&&matched.length>=(required.length>1?2:1),partial:pct>=30};
+}
+const isDefQ=(q,opts)=>!opts.length&&(q.type==='definition'||/^\s*(define|عرّف|عرف)\b/i.test(q.q||q.question||''));
+function defFeedbackHtml(g,practice){
+ let head=g.ok?`✅ صح بالمفاهيم — ${g.pct}% (${g.matched.length} من ${g.required.length} مفاهيم أساسية)`
+  :g.partial?`🟡 قريب — ${g.pct}% (${g.matched.length} من ${g.required.length})، كمّل الناقص وحاول تاني`
+  :`❌ لسه مش كفاية — ${g.pct}% (${g.matched.length} من ${g.required.length} مفاهيم أساسية)`;
+ return `<b>${head}</b>${practice?' <span class="dim">(تدريب بعد كشف الإجابة — من غير نقط)</span>':''}`
+  +(g.matched.length?`<div style="margin-top:8px">✔️ ذكرت: ${g.matched.map(c=>esc(c[0])).join(' • ')}</div>`:'')
+  +(g.missing.length?`<div style="margin-top:6px">➕ ناقصك: ${g.missing.map(c=>esc(c[0])).join(' • ')}</div>`:'');
+}
+function checkDef(btn,key,sid,j){
+ let card=btn.closest('article'),ta=card.querySelector('.defwrite'),res=card.querySelector('.defresult'),
+     model=card.querySelector('.defmodel'),expl=card.querySelector('.explain');
+ let text=(ta.value||'').trim();
+ if(text.length<3){res.style.display='block';res.style.background='var(--badbg)';res.style.color='var(--bad)';
+  res.innerHTML='✍️ اكتب التعريف بكلماتك الأول، وبعدين دوس «صحّح بالمفاهيم».';ta.focus();return}
+ let g=defGrade(card.dataset.question,card.dataset.answer,card.dataset.explain,text);
+ let s=store();s.defSeen=s.defSeen||{};let practice=!!s.defSeen[key]&&s.ans[key]!==true;
+ res.style.display='block';
+ res.style.background=g.ok?'var(--goodbg)':g.partial?'var(--surface2)':'var(--badbg)';
+ res.style.color=g.ok?'var(--good)':g.partial?'var(--text)':'var(--bad)';
+ res.innerHTML=defFeedbackHtml(g,practice)+(g.ok?'<div style="margin-top:8px">'+pickEnc(ENC_OK)+'</div>':'');
+ if(g.ok){if(model)model.style.display='block';if(expl)expl.style.display='block';
+  if(!card.querySelector('.confetti'))card.insertAdjacentHTML('afterbegin',`<div class="confetti">${['🎉','⭐','✨','🎊','💛'].map((e,i)=>`<span style="animation-delay:${i*.07}s">${e}</span>`).join('')}</div>`)}
+ s.pick[key]=text;
+ if(!practice)s.ans[key]=g.ok;
+ if(sid!==undefined)s.pos[sid+':'+curTab+':'+(curTab==='bank'?bankFilter:trainMode)]={j,page:curTab==='bank'?bankPage:trainPage,at:Date.now()};
+ save(s);
+ try{localStorage.removeItem('onyx_def_draft_'+user+'_'+key)}catch(e){}
+}
+function revealDef(btn,key){
+ let card=btn.closest('article'),model=card.querySelector('.defmodel'),expl=card.querySelector('.explain'),res=card.querySelector('.defresult');
+ if(model)model.style.display='block';if(expl)expl.style.display='block';
+ let s=store();s.defSeen=s.defSeen||{};
+ if(s.ans[key]!==true){s.defSeen[key]=1;if(s.ans[key]===undefined)s.ans[key]=false;save(s)}
+ if(res&&s.ans[key]!==true){res.style.display='block';res.style.background='var(--surface2)';res.style.color='var(--text)';
+  res.innerHTML='👀 دي الإجابة النموذجية — اقراها، وبعدين اكتبها بكلماتك ودوس «صحّح بالمفاهيم» للتدريب.'}
+ btn.disabled=true;btn.style.opacity=.5;
+}
 function questionCard(x,o,j,disp){let q=o.q,{opts,ans,ex}=qNorm(q),st=store();opts=shuf(opts,x.id+'q'+j+(q.q||q.question)),key=x.id+'q'+j,saved=st.ans[key],picked=st.pick[key];
-return `<article id="q-${key}" class="glass anim-rise" style="padding:20px;position:relative"><div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
+let defQ=isDefQ(q,opts),defSeen=!!(st.defSeen&&st.defSeen[key]),defDraft='';try{defDraft=localStorage.getItem('onyx_def_draft_'+user+'_'+key)||''}catch(e){}
+let defText=defDraft||(typeof picked==='string'?picked:''),defG=(defQ&&defText&&saved!==undefined)?defGrade(q.q||q.question,ans,ex,defText):null;
+return `<article id="q-${key}" class="glass anim-rise" style="padding:20px;position:relative" ${defQ?`data-question="${esc(q.q||q.question)}" data-answer="${esc(ans)}" data-explain="${esc(ex)}"`:''}><div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
 <span class="badge" style="background:${x.soft};color:${x.hue}">${esc(o.unit)}</span><span class="badge" style="background:var(--surface2)">${TYPE_AR[q.type]||(opts.length?'🔘 اختيار من متعدد':'✍️ سؤال مفتوح')}</span></div>
 <div style="margin-top:12px;font-size:18px;font-weight:800" class="rel">${qRender(q.q||q.question,disp!=null?disp:(j>=10000?j-9999:j+1))}</div>
  <button class="pill pressable" style="margin-top:10px" onclick="trToggleCard(this)">🌐 ترجمة</button><div class="trbox"></div>
 ${opts.length?opts.map(op=>{let done=saved!==undefined,isAns=op.trim()===ans.trim(),isPick=picked!==undefined&&op.trim()===String(picked).trim();return optBtn(op,`pick(this,'${esc(ans).replace(/'/g,"\\'")}','${key}','${x.id}',${j})`,done&&isAns?' right':done&&isPick?' wrong':'',done?'disabled':'',done&&isPick?' <span dir="rtl">👈 إجابتك</span>':'')}).join('')
+:defQ?`<label style="margin-top:12px;font-size:14px;color:var(--golddeep)">✍️ اكتب التعريف بكلماتك (عربي أو إنجليزي) — التصحيح بالمفاهيم والكلمات الأساسية، مش بالنص</label>
+<textarea class="defwrite" rows="4" dir="auto" placeholder="اكتب تعريفك هنا..." oninput="try{localStorage.setItem('onyx_def_draft_'+user+'_${key}',this.value)}catch(e){}">${esc(defText)}</textarea>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+<button class="pill pressable" style="background:${x.hue};color:#fff;font-weight:900" onclick="checkDef(this,'${key}','${x.id}',${j})">🧪 صحّح بالمفاهيم</button>
+<button class="pill pressable" ${defSeen||saved===true?'disabled style="opacity:.5"':''} onclick="revealDef(this,'${key}')">👀 اكشف الإجابة النموذجية</button></div>
+<div class="defresult" style="display:${defG?'block':'none'};margin-top:12px;padding:14px;border-radius:12px;font-weight:800;${defG?`background:${defG.ok?'var(--goodbg)':defG.partial?'var(--surface2)':'var(--badbg)'};color:${defG.ok?'var(--good)':defG.partial?'var(--text)':'var(--bad)'}`:''}">${defG?defFeedbackHtml(defG,defSeen&&saved!==true):''}</div>
+<div class="defmodel" style="display:${saved===true||defSeen?'block':'none'};margin-top:12px;padding:12px 16px;border-radius:12px;background:var(--goodbg);color:var(--good)"><b>✅ الإجابة النموذجية:</b> ${qRender(ans)}</div>`
 :`<button class="pill pressable" style="background:${x.hue};color:#fff" onclick="this.nextElementSibling.style.display='block';let e=this.closest('article').querySelector('.explain');if(e)e.style.display='block'">اكشف الإجابة</button>
 <div style="display:none;margin-top:12px;padding:12px 16px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${qRender(ans)}</div>`}
-<div class="ex" style="display:${saved!==undefined?'block':'none'};margin-top:12px;padding:12px 16px;border-radius:12px;${saved!==undefined?`background:${saved?'var(--goodbg)':'var(--badbg)'};color:${saved?'var(--good)':'var(--bad)'}`:''}">${saved!==undefined?(saved?'✅ إجابتك محفوظة — صح':'❌ إجابتك محفوظة — الصح متعلّم بالأخضر'):''}</div>
-${ex?`<p class="dim explain" style="font-size:14px;display:${saved!==undefined?'block':'none'}">💡 ${qRich(ex)}</p>`:''}</article>`}
+<div class="ex" style="display:${saved!==undefined?'block':'none'};margin-top:12px;padding:12px 16px;border-radius:12px;${saved!==undefined?`background:${saved?'var(--goodbg)':'var(--badbg)'};color:${saved?'var(--good)':'var(--bad)'}`:''}">${saved!==undefined?(saved?'✅ إجابتك محفوظة — صح':defQ?'✍️ محاولتك محفوظة — عدّل تعريفك ودوس «صحّح بالمفاهيم» تاني':'❌ إجابتك محفوظة — الصح متعلّم بالأخضر'):''}</div>
+${ex?`<p class="dim explain" style="font-size:14px;display:${saved!==undefined&&(!defQ||saved===true||defSeen)?'block':'none'}">💡 ${qRich(ex)}</p>`:''}</article>`}
 function pick(b,ans,key,sid,j){let ok=b.textContent.trim()===ans.trim(),card=b.closest('article');
 [...card.querySelectorAll('.opt')].forEach(o=>{o.disabled=true;if(o.textContent.trim()===ans.trim())o.classList.add('right','anim-pop')});
 if(!ok)b.classList.add('wrong','anim-shake');
@@ -1674,7 +1876,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=57;
+ const ONYX_BUILD=58;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -1704,4 +1906,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=49"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=57"></script></body></html>
+</script><script src="big-update.js?v=49"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=58"></script></body></html>
