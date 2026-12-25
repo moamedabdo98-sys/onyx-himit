@@ -577,7 +577,7 @@ function periodStart(p){let d=new Date();d.setHours(0,0,0,0);
  d.setDate(1);return d.getTime()}
 /* Edit 35: internal localStorage keys (onyx_code_draft_<n> code drafts etc.)
    are not students, and known test accounts never appear in rankings. */
-const LB_INTERNAL=new Set(['user','users','token','admin_token','feedback','reset_codes','user_dates','pinned_msgs','dismissed_build','device_accounts','presence','theme','build']);
+const LB_INTERNAL=new Set(['user','users','token','admin_token','feedback','reset_codes','user_dates','pinned_msgs','dismissed_build','device_accounts','presence','theme','build','group_announce_seen']);
 const isTestName=n=>/^(code_draft(_\d+)?|reemtest|test|tester|demo|طالب تجريبي)$/i.test(String(n||'').trim());
 function localAccountNames(){
  let names=new Set([user,...deviceAccounts()]);
@@ -1912,6 +1912,64 @@ function fixCounts(){try{
    if(!/المجموع/.test(n.nodeValue))n.nodeValue+=' • المجموع '+total+' سؤال 🎯'}});
 }catch(e){}}
 setInterval(()=>{repairInline();fixCounts()},1500);
+
+
+/* ---------- Edit 92: one-time WhatsApp group announcement ----------
+   Center popup, shown ONCE per account: existing students see it on
+   their next entry, new students right after registering (after the
+   optional avatar step), then never again. Seen state is kept in
+   progress (big.groupAnnounceSeen, syncs across devices) plus a
+   per-account device list as an offline fallback. It cannot be
+   dismissed by tapping the backdrop or Esc -- only by entering the
+   group from the popup button or pressing «تمام، فهمت» -- so nobody
+   can ignore it by accident. The header «جروب الموقع» button stays
+   available afterwards. */
+const GROUP_ANNOUNCE_URL='https://chat.whatsapp.com/C1mz9OdpvAK0SptvzmiHF0';
+function groupAnnounceWho(){return user?(adminId(user)||String(user).trim().toLowerCase()):null}
+function groupAnnounceDeviceSeen(){try{let a=JSON.parse(localStorage.getItem('onyx_group_announce_seen')||'[]');
+ return Array.isArray(a)&&a.includes(groupAnnounceWho())}catch(e){return false}}
+function groupAnnounceSeen(){if(!user)return true;
+ try{let[,b]=B();if(b.groupAnnounceSeen)return true}catch(e){}
+ return groupAnnounceDeviceSeen()}
+function markGroupAnnounceSeen(){try{let a=JSON.parse(localStorage.getItem('onyx_group_announce_seen')||'[]');
+  if(!Array.isArray(a))a=[];let who=groupAnnounceWho();
+  if(who&&!a.includes(who)){a.push(who);localStorage.setItem('onyx_group_announce_seen',JSON.stringify(a))}}catch(e){}
+ try{if(user){let[s,b]=B();if(!b.groupAnnounceSeen){b.groupAnnounceSeen=Date.now();save(s)}}}catch(e){}}
+window.closeGroupAnnounce=function(){markGroupAnnounceSeen();
+ let w=$q('#groupAnnounce');if(w)w.remove();
+ document.documentElement.style.overflow='';document.body.style.overflow=''};
+function showGroupAnnounce(){if(!user||$q('#groupAnnounce')||groupAnnounceSeen())return;
+ let w=document.createElement('div');w.id='groupAnnounce';
+ w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
+ w.setAttribute('aria-label','إعلان جروب موقع الدفعة على واتساب');
+ w.style.cssText='position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,5,20,.68);backdrop-filter:blur(4px)';
+ w.innerHTML=`<section class="glass anim-pop" style="max-width:520px;width:100%;padding:28px 24px;max-height:92vh;overflow:auto;text-align:center;border-radius:24px;border:2px solid #25d366">
+  <div style="width:84px;height:84px;margin:auto;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 12px 32px rgba(37,211,102,.45)">
+   <svg viewBox="0 0 24 24" aria-hidden="true" style="width:48px;height:48px;fill:#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg>
+  </div>
+  <h2 style="margin:16px 0 8px;font-size:25px;font-weight:900;line-height:1.5">📢 جروب موقع الدفعة على واتساب</h2>
+  <p style="margin:0;font-size:17px;font-weight:800;line-height:1.9">كل جديد عن ONYX، التحديثات، الصدارة، والمسابقات هيوصلك أول بأول. ادخل الجروب وخليك دايمًا في الصورة 🔥</p>
+  <p style="margin:16px 0 0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--gold) 16%,var(--surface));border:2px dashed var(--gold);font-weight:900;line-height:1.85">⚠️ الدخول للجروب من الموقع فقط — من الزرار اللي تحت أو زرار «جروب الموقع» فوق.</p>
+  <a class="pressable" href="${GROUP_ANNOUNCE_URL}" target="_blank" rel="noopener" onclick="closeGroupAnnounce()"
+     style="display:block;margin-top:20px;padding:15px;border-radius:14px;background:#25d366;color:#07351c;font-size:19px;font-weight:900;text-decoration:none;box-shadow:0 10px 26px rgba(37,211,102,.4)">ادخل الجروب من هنا 💬</a>
+  <button type="button" class="pill pressable" style="margin-top:14px;padding:12px 30px;font-weight:900" onclick="closeGroupAnnounce()">تمام، فهمت ✅</button>
+  <p class="dim" style="margin:12px 0 0;font-size:13.5px;font-weight:700">الإعلان ده بيظهر مرة واحدة بس — وبعدها تقدر تدخل الجروب في أي وقت من زرار «جروب الموقع» اللي فوق.</p>
+ </section>`;
+ document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';
+ document.body.appendChild(w);
+ let a=w.querySelector('a');if(a)a.focus({preventScroll:true})}
+/* Wait for login/registration (and the avatar step for new accounts).
+   Someone already logged in on load waits a few seconds so the initial
+   progress pull can bring the seen flag from another device first. */
+let groupAnnounceReadyAt=user?Date.now()+4000:0,groupAnnounceWasUser=!!user;
+let groupAnnounceTimer=setInterval(()=>{
+ if($q('#groupAnnounce')){clearInterval(groupAnnounceTimer);return}
+ if(!user){groupAnnounceWasUser=false;return}
+ if(!groupAnnounceWasUser){groupAnnounceWasUser=true;groupAnnounceReadyAt=Date.now()+700}
+ if(Date.now()<groupAnnounceReadyAt)return;
+ if($q('#avatarStep'))return; /* new registration: avatar step first */
+ if(groupAnnounceSeen()){markGroupAnnounceSeen();clearInterval(groupAnnounceTimer);return}
+ clearInterval(groupAnnounceTimer);showGroupAnnounce()},500);
 
 /* ---------- init ---------- */
 buildHeader();paintChrome();heartbeat();ledgerTick();syncLedger();
