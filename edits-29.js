@@ -56,7 +56,7 @@ body.print-lb #lbPrintArea{display:block;color:#111;font-family:inherit;padding:
 `;document.head.appendChild(css);
 
 /* ---------- helpers on existing store ---------- */
-function B(){let s=store();s.big=s.big||{};let b=s.big;b.notes=b.notes||{};b.days=b.days||[];b.rooms=b.rooms||[];b.challenges=b.challenges||[];b.ledger=b.ledger||[];b.flashKnown=b.flashKnown||{};return[s,b]}
+function B(){let s=store();s.big=s.big||{};let b=s.big;b.notes=b.notes||{};b.days=b.days||[];b.rooms=b.rooms||[];b.challenges=b.challenges||[];b.ledger=b.ledger||[];b.flashKnown=b.flashKnown||{};b.deletedRooms=b.deletedRooms||{};return[s,b]}
 function subjPoints(s,id){let right=Object.keys(s.ans||{}).filter(k=>k.startsWith(id+'q')&&s.ans[k]).length;
  let done=Object.keys(s.done||{}).filter(k=>k.startsWith(id)&&s.done[k]&&/^\d+$/.test(k.slice(id.length))).length;
  let exams=(s.exams||[]).filter(e=>e.subject===id).length;return right*10+done*20+exams*50}
@@ -360,6 +360,7 @@ function dedupeRoomRows(rows){
   cur.total=overlap?Math.max(cur.total||0,r.total||0):(cur.total||0)+(r.total||0);
   cur.member_count=cur.members.length||Math.max(cur.member_count||0,r.member_count||0);
   cur.average=cur.member_count?Math.round(cur.total/cur.member_count*10)/10:0;
+  if(!cur.creator&&r.creator)cur.creator=r.creator;
   if(cur.name===cur.code&&r.name!==r.code){cur.name=r.name;cur.code=r.code}
   else if(r.name===cur.code){/* keep real name/code pair */}
  }
@@ -372,10 +373,10 @@ async function roomLeaderboardRows(){
  names.forEach(name=>{if(!name)return;let d={};try{d=JSON.parse(localStorage.getItem('onyx_'+name)||'{}')}catch(e){}
   pts[name]=totalPoints(d);
   ((d.big&&d.big.rooms)||[]).forEach(r=>{if(!r||!r.code)return;
-   let cur=rooms.get(r.code)||{code:r.code,name:r.name,members:new Set()};
+   let cur=rooms.get(r.code)||{code:r.code,name:r.name,creator:r.creator||null,members:new Set()};
    (r.members||[]).forEach(m=>{if(!isTestName(m))cur.members.add(m)});rooms.set(r.code,cur)})});
  return dedupeRoomRows([...rooms.values()].map(r=>{let members=[...r.members],total=members.reduce((a,m)=>a+(pts[m]||0),0);
-  return{code:r.code,name:r.name,members,member_count:members.length,total,
+  return{code:r.code,name:r.name,creator:r.creator||null,members,member_count:members.length,total,
    average:members.length?Math.round(total/members.length*10)/10:0}}))}
 window.refreshLeaderboard=function(){let b=$q('#lbRefresh');
  if(b){b.disabled=true;b.textContent='⏳ بيحدّث…'}renderLeaderboard()};
@@ -753,11 +754,37 @@ window.bigView=function(v){
  return origBigView(v);
 };
 
-/* ---------- study rooms: max 10 members + chat (edit 44) ---------- */
-const ROOM_MAX=10;
+/* ---------- study rooms: max 10 members + chat (edit 44);
+   edit 55: max 3 rooms per user (create+join), creator/primary delete,
+   primary-admin-only oversight of ALL rooms. Other admins are normal
+   room users: no bypass anywhere. ---------- */
+const ROOM_MAX=10,ROOM_USER_MAX=3;
 let chatCode=null,chatTimer=null,chatLastId=0,chatCentral=true;
+let primaryViewRoom=null,primaryRoomsCache=[];
 function roomTok(){return isAdmin?localStorage.getItem('onyx_admin_token'):localStorage.getItem('onyx_token')}
 function roomAuth(code,extra){return{p_name:user,p_aid:isAdmin?adminId(user):null,p_token:roomTok(),p_code:code,...(extra||{})}}
+function visibleRooms(b){let del=b.deletedRooms||{};
+ return (b.rooms||[]).filter(r=>r&&r.code&&!((r.blockedAt||0)>(r.joinedAt||0))
+  &&!(del[r.code]&&del[r.code]>=(r.joinedAt||0)))}
+function roomLimitMsg(){return 'وصلت لحد الغرف: 3 غرف بس لكل واحد، الإنشاء والدخول مع بعض 👥 مش هتقدر تعمل أو تدخل غرفة جديدة غير لما عدد غرفك يقل عن 3.'}
+function canDeleteRoom(r){return !!r&&(isPrimary()||(!!r.creator&&r.creator===user))}
+function markRoomDeleted(code){
+ let[s,b]=B();b.deletedRooms=b.deletedRooms||{};b.deletedRooms[code]=Date.now();
+ b.rooms=(b.rooms||[]).filter(x=>x.code!==code);save(s)}
+async function roomJoinRpc(name,code){
+ let res=await rpc('onyx_room_join3',{...roomAuth(code),p_room_name:name});
+ if(res.err||!(res.v&&typeof res.v==='object'&&res.v.status))
+  res=await rpc('onyx_room_join2',{...roomAuth(code),p_room_name:name});
+ return{res,status:res.v&&typeof res.v==='object'?res.v.status:res.v}}
+function applyRoomRpc(code,v){
+ if(!v||typeof v!=='object')return;
+ let[s,b]=B(),r=(b.rooms||[]).find(x=>x.code===code);if(!r)return;let ch=false;
+ if(v.name&&r.name===code&&v.name!==code){r.name=v.name;ch=true}
+ if(v.creator&&r.creator!==v.creator){r.creator=v.creator;ch=true}
+ if(Array.isArray(v.members)&&v.members.length){
+  let m=[...new Set([...(r.members||[]),...v.members])];
+  if(m.length!==(r.members||[]).length){r.members=m;ch=true}}
+ if(ch)save(s)}
 window.createRoom=async function(){
  /* Edit 50: creating takes a NAME and mints a random code; joining an
     existing room is by CODE ONLY (below), so knowing/guessing a room
@@ -766,50 +793,121 @@ window.createRoom=async function(){
  if(!name)return alert('اكتب اسم الغرفة الجديدة ✍️');
  let[,b0]=B(),code;
  do{code='ROOM-'+Math.floor(100000+Math.random()*900000)}
- while(b0.rooms.some(r=>r.code===code));
- return joinRoomByCode(name,code,false)};
+ while(b0.rooms.some(r=>r.code===code)||(b0.deletedRooms||{})[code]);
+ return joinRoomByCode(name,code,false,true)};
 window.bigRoom=async function(){
  /* Edit 50: room entry by code only, straight into the room chat. */
  let code=($q('#roomName')||{}).value?.trim().toUpperCase();
  if(!code)return alert('اكتب كود الغرفة ✍️');
  if(!/^ROOM-\d+$/.test(code))
   return alert('الدخول للغرفة بالكود بس 🔐 اكتب الكود زي ROOM-123456 — الاسم لوحده ما يدخّلكش');
- return joinRoomByCode(code,code,true)};
-async function joinRoomByCode(name,code,direct){
+ return joinRoomByCode(code,code,true,false)};
+async function joinRoomByCode(name,code,direct,isCreate){
  let[s,b]=B();
+ if((b.deletedRooms||{})[code])
+  return alert('الغرفة دي اتمسحت ومش هينفع تدخلها تاني 🗑️');
  let r=b.rooms.find(r=>r.code===code);
- if(r&&(r.blockedAt||0)>(r.joinedAt||0)){ /* was full: ask server before unblocking */
-  let res=await rpc('onyx_room_join3',{...roomAuth(code),p_room_name:name});
-  if(res.err||!(res.v&&typeof res.v==='object'&&res.v.status))res=await rpc('onyx_room_join2',{...roomAuth(code),p_room_name:name});
-  let status=res.v&&typeof res.v==='object'?res.v.status:res.v;
+ let visible=!!r&&visibleRooms(b).includes(r);
+ /* Edit 55: 3 rooms total per user; primary admin exempt. Rooms already
+    joined over the limit are grandfathered -- only NEW create/join stops. */
+ if(!visible&&!isPrimary()&&visibleRooms(b).length>=ROOM_USER_MAX)
+  return alert(roomLimitMsg());
+ if(r&&(r.blockedAt||0)>(r.joinedAt||0)){ /* was full/limited: ask server before unblocking */
+  let{res,status}=await roomJoinRpc(name,code);
+  if(!res.err&&status==='deleted'){markRoomDeleted(code);
+   alert('الغرفة دي اتمسحت من اللي عملها أو الإدارة الرئيسية 🗑️');return renderRooms()}
   if(!res.err&&status==='full')return alert('الغرفة دي لسه كاملة ('+ROOM_MAX+'/'+ROOM_MAX+' أعضاء) 👥');
+  if(!res.err&&status==='room_limit')return alert(roomLimitMsg());
   if(!res.err&&status==='ok'){let[s2,b2]=B(),r2=b2.rooms.find(x=>x.code===code);
    r2.joinedAt=Date.now();if(res.v.name&&r2.name===code)r2.name=res.v.name;
    if(!r2.members.includes(user))r2.members.push(user);save(s2);
+   applyRoomRpc(code,res.v);
    return direct?openRoomChat(code):renderRooms()}
   return alert('السيرفر مش بيرد دلوقتي، حاول تاني 📡')}
- if(!r){r={name,code,members:[],joinedAt:Date.now()};b.rooms.push(r)}
+ if(!r){r={name,code,members:[],joinedAt:Date.now()};if(isCreate)r.creator=user;b.rooms.push(r)}
  if(!r.members.includes(user)){
   if(r.members.length>=ROOM_MAX)return alert('الغرفة دي كاملة ('+ROOM_MAX+'/'+ROOM_MAX+' أعضاء) 👥 اعمل غرفة تانية أو استنى مكان يفضى');
   r.members.push(user)}
  save(s);
- /* central authority on the 10-member cap (v44 SQL); pre-SQL/offline the
-    local cap above applies and sync retries later */
- let res=await rpc('onyx_room_join3',{...roomAuth(code),p_room_name:name});
- if(res.err||!(res.v&&typeof res.v==='object'&&res.v.status))res=await rpc('onyx_room_join2',{...roomAuth(code),p_room_name:name});
- let status=res.v&&typeof res.v==='object'?res.v.status:res.v;
- if(!res.err&&res.v&&typeof res.v==='object'&&res.v.name&&res.v.name!==code){
-  let[s3,b3]=B(),r3=b3.rooms.find(x=>x.code===code);
-  if(r3&&r3.name===code&&r3.name!==res.v.name){r3.name=res.v.name;save(s3)}}
- if(!res.err&&status==='full'){
+ /* central authority on the 10-member cap + 3-room limit + deleted
+    tombstone (v55 SQL); pre-SQL/offline the local rules above apply */
+ let{res,status}=await roomJoinRpc(name,code);
+ applyRoomRpc(code,res.v);
+ if(!res.err&&status==='deleted'){markRoomDeleted(code);
+  alert('الغرفة دي اتمسحت من اللي عملها أو الإدارة الرئيسية 🗑️');return renderRooms()}
+ if(!res.err&&(status==='full'||status==='room_limit')){
   let[s2,b2]=B(),r2=b2.rooms.find(x=>x.code===code);
   if(r2){r2.blockedAt=Date.now();save(s2)}
-  alert('الغرفة دي كاملة ('+ROOM_MAX+'/'+ROOM_MAX+' أعضاء) 👥 ما قدرتش تدخلها');return renderRooms()}
+  alert(status==='full'?'الغرفة دي كاملة ('+ROOM_MAX+'/'+ROOM_MAX+' أعضاء) 👥 ما قدرتش تدخلها':roomLimitMsg());
+  return renderRooms()}
  if(!res.err&&status==='ok'){let[s2,b2]=B(),r2=b2.rooms.find(x=>x.code===code);
   if(r2){r2.joinedAt=Date.now();save(s2)}}
  await syncRoomMembers(true);
  if(direct)return openRoomChat(code);
  renderRooms()}
+
+/* Edit 55: delete a room -- creator or PRIMARY ADMIN only, enforced again
+   on the server. Other admins delete only rooms they created. */
+window.deleteRoom=async function(code,fromAdmin){
+ let[,b]=B();
+ let room=(b.rooms||[]).find(x=>x.code===code)
+  ||primaryRoomsCache.find(x=>x.code===code)
+  ||(primaryViewRoom&&primaryViewRoom.code===code?primaryViewRoom:null);
+ if(!room)return;
+ if(!canDeleteRoom(room))
+  return alert('حذف الغرفة للي عملها أو البرايمري أدمن بس 🔒');
+ if(!confirm('متأكد؟ غرفة «'+room.name+'» هتتمسح نهائيًا بالشات بتاعها عند كل الأعضاء، ومش هترجع تاني.'))return;
+ let res=await rpc('onyx_room_delete',roomAuth(code),10000);
+ let status=res.v&&typeof res.v==='object'?res.v.status:res.v;
+ if(!res.err&&status==='forbidden')
+  return alert('حذف الغرفة للي عملها أو البرايمري أدمن بس 🔒');
+ let central=!res.err&&['ok','deleted','notfound'].includes(status);
+ markRoomDeleted(code);
+ if(primaryViewRoom&&primaryViewRoom.code===code)primaryViewRoom=null;
+ alert(central?'اتمسحت الغرفة نهائيًا 🗑️'
+  :'اتمسحت الغرفة من عندك 🗑️ الحذف ما وصلش للسيرفر دلوقتي (نت أو ملف SQL الجديد لسه ما اتشغلش)، فممكن تفضل ظاهرة عند الباقيين لحد ما الحذف المركزي يتفعل.');
+ if(fromAdmin){paintPrimaryRooms();return}
+ renderRooms()};
+
+/* Edit 55: PRIMARY ADMIN ONLY -- every room, open any chat for oversight
+   without joining (no member seat, no 3-room count), delete any room.
+   The section is not rendered for Yassmen/El-Halawany and the server
+   RPCs reject them; they use rooms like normal users. */
+window.paintPrimaryRooms=async function(){
+ let el=$q('#primaryRooms');if(!el||!isPrimary())return;
+ el.innerHTML=card('👑 كل الغرف — برايمري أدمن بس','<p class="dim" style="font-weight:800">بنجيب كل الغرف…</p>');
+ let res=await rpc('onyx_primary_rooms_list',
+  {p_aid:'elsamahy',p_token:localStorage.getItem('onyx_admin_token')},15000);
+ el=$q('#primaryRooms');if(!el)return;
+ if(res.err||!Array.isArray(res.v)){
+  el.innerHTML=card('👑 كل الغرف — برايمري أدمن بس',
+   '<p class="dim" style="font-weight:800">⚠️ قائمة كل الغرف ومراقبة الشات محتاجة تشغيل <b dir="ltr">supabase-v55.sql</b> مرة واحدة في Supabase. القسم ده بيظهر ليك انت بس كبرايمري أدمن، وياسمين والحلواني ما يشوفوهوش أصلًا.</p>');
+  return}
+ primaryRoomsCache=res.v;
+ el.innerHTML=card('👑 كل الغرف ('+res.v.length+') — برايمري أدمن بس',
+  (res.v.map((r,i)=>`<div class="planDay">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
+     <b style="font-size:18px">👥 ${escH(r.name)}</b>
+     <span class="badge" style="background:var(--goodbg);color:var(--good)">${r.member_count}/${ROOM_MAX} عضو</span></div>
+    <p class="dim" style="font-weight:700;margin:8px 0">كود: <code dir="ltr">${escH(r.code)}</code> • اللي عملها: ${escH(r.creator||'—')} • الأعضاء: ${(r.members||[]).map(escH).join('، ')||'—'}${r.last_activity?' • آخر نشاط: '+fmtDate(new Date(r.last_activity).getTime()):''}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+     <button class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900;padding:10px 20px" onclick="primaryOpenRoom(${i})">👁️ افتح الشات للمراقبة</button>
+     <button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900;padding:10px 20px" onclick="deleteRoom('${r.code}',true)">🗑️ امسح الغرفة</button>
+    </div></div>`).join('')
+   ||'<p class="dim" style="font-weight:800">لسه مفيش غرف.</p>')
+  +'<p class="dim" style="font-weight:700">تقدر تفتح شات أي غرفة للمراقبة من غير ما تدخل عضو فيها، وتمسح أي غرفة لو لقيت تجاوز. ده ليك انت بس كبرايمري أدمن.</p>')};
+window.primaryOpenRoom=function(i){
+ if(!isPrimary())return alert('مراقبة الغرف للبرايمري أدمن بس 🔒');
+ let room=primaryRoomsCache[i];if(!room)return;
+ let[s,b]=B(),local=(b.rooms||[]).find(x=>x.code===room.code);
+ if(local)return openRoomChat(room.code);
+ if((room.members||[]).includes(user)){ /* already a member centrally */
+  b.rooms.push({name:room.name,code:room.code,creator:room.creator||null,
+   members:[...(room.members||[])],joinedAt:Date.now()});save(s);
+  return openRoomChat(room.code)}
+ /* view-only placeholder: never saved, never auto-joined by syncRooms */
+ primaryViewRoom={...room,members:[...(room.members||[])]};
+ chatCode=room.code;chatLastId=0;chatCentral=true;bigView('roomchat')};
 
 /* Edit 53: room leaderboard said 3 members while inside the room showed 1.
    Local room.members only ever contained SELF (joining adds only you), and
@@ -830,16 +928,20 @@ async function syncRoomMembers(force){
    let merged=[...new Set([...(room.members||[]),...(o.members||[])].filter(m=>m&&!isTestName(m)))];
    if(merged.length!==(room.members||[]).length||merged.some(m=>!(room.members||[]).includes(m))){
      room.members=merged;changed=true}
+   if(o.creator&&room.creator!==o.creator){room.creator=o.creator;changed=true}
    if(room.name===room.code&&o.name&&o.name!==o.code){room.name=o.name;changed=true}});
   if(changed)save(s2);
   return changed}catch(e){return false}}
 function paintRoomMembers(){
- let[,b]=B(),r=b.rooms.find(x=>x.code===chatCode);if(!r)return;
+ let[,b]=B(),r=(b.rooms||[]).find(x=>x.code===chatCode)
+  ||(primaryViewRoom&&primaryViewRoom.code===chatCode?primaryViewRoom:null);
+ if(!r)return;
  let c=$q('#roomMemberCount'),l=$q('#roomMembersLine');
- if(c)c.textContent=(r.members||[]).length+'/'+ROOM_MAX+' عضو';
- if(l)l.textContent='الأعضاء: '+(r.members||[]).map(x=>x).join('، ')}
+ if(c)c.textContent=(r.member_count!=null?r.member_count:(r.members||[]).length)+'/'+ROOM_MAX+' عضو';
+ if(l)l.textContent='الأعضاء: '+(r.members||[]).join('، ')}
 let healedRoomCodes=new Set();
 function renderRooms(){
+ primaryViewRoom=null;
  navEnter('big-room');paintChrome();let[,b]=B();
  /* Edit 45: local duplicate named after another room's code -> hide it
     (blocked stamp sticks through progress merge) and heal code-names. */
@@ -848,8 +950,9 @@ function renderRooms(){
    r.blockedAt=Date.now();changed=true}});
  if(changed){let[s]=B();save(s)}
  syncRoomMembers(true).then(ch=>{if(ch&&$q('#roomName'))renderRooms()});
+ let mine=visibleRooms(b);
  app.innerHTML=head('👥 غرفة مذاكرة')+
- card('👥 غرف المذاكرة',`<p class="dim" style="font-weight:800">اعمل غرفة وشارك كودها مع صحابك، والدخول بالكود بس على طول. كل غرفة <b>10 أعضاء كحد أقصى</b> وفيها شات للأعضاء 💬</p>
+ card('👥 غرف المذاكرة',`<p class="dim" style="font-weight:800">اعمل غرفة وشارك كودها مع صحابك، والدخول بالكود بس على طول. كل غرفة <b>10 أعضاء كحد أقصى</b> وفيها شات للأعضاء 💬 وكل واحد ليه <b>3 غرف بس</b> إنشاء ودخول مع بعض${isPrimary()?' — وانت كبرايمري أدمن من غير حد 👑':` (انت في ${mine.length}/3)`}.</p>
   <label style="font-weight:900">🔐 ادخل غرفة موجودة بالكود بس</label>
   <input id="roomName" dir="ltr" placeholder="ROOM-123456" onkeydown="if(event.key==='Enter')bigRoom()">
   <button class="submit pressable" onclick="bigRoom()">ادخل بالكود على طول 🚪</button>
@@ -857,16 +960,19 @@ function renderRooms(){
   <input id="roomCreateName" placeholder="اسم الغرفة الجديدة…" onkeydown="if(event.key==='Enter')createRoom()">
   <button class="pill pressable" style="font-weight:900;padding:12px 22px" onclick="createRoom()">اعمل غرفة وطلّع كودها 👥</button>
   <p class="dim" style="font-weight:700">شارك الكود بس مع اللي عايزهم يدخلوا — الاسم لوحده ما يدخّلش حد.</p>
-  <div style="display:grid;gap:12px;margin-top:16px">${b.rooms.filter(r=>!((r.blockedAt||0)>(r.joinedAt||0))).map(r=>`
+  <div style="display:grid;gap:12px;margin-top:16px">${mine.map(r=>`
    <div class="planDay">
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
      <b style="font-size:18px">👥 ${escH(r.name)}</b>
      <span class="badge" style="background:${(r.members||[]).length>=ROOM_MAX?'var(--badbg)':'var(--goodbg)'};color:${(r.members||[]).length>=ROOM_MAX?'var(--bad)':'var(--good)'}">${(r.members||[]).length}/${ROOM_MAX} عضو${(r.members||[]).length>=ROOM_MAX?' — كاملة':''}</span></div>
-    <p class="dim" style="font-weight:700;margin:8px 0">كود: <code dir="ltr">${escH(r.code)}</code> • الأعضاء: ${(r.members||[]).map(escH).join('، ')||'—'}</p>
-    <button class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900;padding:10px 20px" onclick="openRoomChat('${r.code}')">💬 افتح شات الغرفة</button>
+    <p class="dim" style="font-weight:700;margin:8px 0">كود: <code dir="ltr">${escH(r.code)}</code>${r.creator?' • اللي عملها: '+escH(r.creator):''} • الأعضاء: ${(r.members||[]).map(escH).join('، ')||'—'}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+     <button class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900;padding:10px 20px" onclick="openRoomChat('${r.code}')">💬 افتح شات الغرفة</button>
+     ${canDeleteRoom(r)?`<button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900;padding:10px 20px" onclick="deleteRoom('${r.code}')">🗑️ امسح الغرفة</button>`:''}
+    </div>
    </div>`).join('')||'<p class="dim">لسه مفيش غرف — اعمل أول غرفة وشارك اسمها مع صحابك 👥</p>'}</div>`)+'</section>';
  scrollTo(0,0)}
-window.openRoomChat=function(code){chatCode=code;chatLastId=0;chatCentral=true;bigView('roomchat')};
+window.openRoomChat=function(code){primaryViewRoom=null;chatCode=code;chatLastId=0;chatCentral=true;bigView('roomchat')};
 function chatMsgHtml(m){
  let mine=m.name===user,at=m.at?new Date(m.at):null;
  return `<div style="display:flex;${mine?'justify-content:flex-start':'justify-content:flex-end'}">
@@ -876,49 +982,80 @@ function chatMsgHtml(m){
    ${at?`<div style="font-size:11px;opacity:.75;font-weight:700">${at.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit'})}</div>`:''}
   </div></div>`}
 function renderRoomChat(){
- navEnter('big-roomchat');paintChrome();let[,b]=B(),r=b.rooms.find(x=>x.code===chatCode);
+ navEnter('big-roomchat');paintChrome();let[,b]=B();
+ let local=(b.rooms||[]).find(x=>x.code===chatCode);
+ let viewing=!!primaryViewRoom&&primaryViewRoom.code===chatCode&&!local;
+ let r=local||(viewing?primaryViewRoom:null);
  if(!r)return renderRooms();
+ let viewOnly=viewing&&!(r.members||[]).includes(user);
  app.innerHTML=head('💬 شات غرفة '+escH(r.name))+
- card('👥 '+escH(r.name)+` — <span id="roomMemberCount">${(r.members||[]).length}/${ROOM_MAX} عضو</span>`,
-  `<p class="dim" id="roomMembersLine" style="font-weight:700;margin:0">الأعضاء: ${(r.members||[]).map(escH).join('، ')}</p>
+ card('👥 '+escH(r.name)+` — <span id="roomMemberCount">${r.member_count!=null?r.member_count:(r.members||[]).length}/${ROOM_MAX} عضو</span>`,
+  `${viewOnly?'<p style="font-weight:900;background:var(--badbg);color:var(--bad);border-radius:12px;padding:10px 14px">👑 مراقبة برايمري أدمن: انت بتتفرج على الشات بس ومش عضو في الغرفة دي، فمش هتقدر تبعت. لو لقيت تجاوز امسح الغرفة من الزرار تحت.</p>':''}
+   <p class="dim" id="roomMembersLine" style="font-weight:700;margin:0">الأعضاء: ${(r.members||[]).map(escH).join('، ')}</p>
+   ${r.creator?`<p class="dim" style="font-weight:700;margin:4px 0 0">اللي عمل الغرفة: ${escH(r.creator)} • كود: <code dir="ltr">${escH(r.code)}</code></p>`:''}
    <div id="chatBox" style="max-height:52vh;overflow-y:auto;padding:6px 2px"><p class="dim">بنجيب الرسائل…</p></div>
    <p class="dim" id="chatNote" style="font-size:12px;font-weight:700"></p>
-   <div style="display:flex;gap:8px;margin-top:10px">
+   ${viewOnly?'':`<div style="display:flex;gap:8px;margin-top:10px">
     <input id="chatInput" placeholder="اكتب رسالتك للغرفة…" maxlength="500" style="flex:1;min-width:0;margin:0"
      onkeydown="if(event.key==='Enter')sendRoomChat()">
     <button class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900;padding:10px 22px" onclick="sendRoomChat()">ابعت 📩</button>
-   </div>
-   <button class="pill pressable" style="margin-top:12px" onclick="bigView('room')">→ كل الغرف</button>`)+'</section>';
+   </div>`}
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+    <button class="pill pressable" onclick="${viewing?'adminPanel()':"bigView('room')"}">→ ${viewing?'لوحة الإدارة':'كل الغرف'}</button>
+    ${canDeleteRoom(r)?`<button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900" onclick="deleteRoom('${r.code}')">🗑️ امسح الغرفة</button>`:''}
+   </div>`)+'</section>';
  scrollTo(0,0);loadRoomChat(true);syncRoomMembers(true).then(()=>paintRoomMembers());
  clearInterval(chatTimer);
  chatTimer=setInterval(()=>{if(!$q('#chatBox')){clearInterval(chatTimer);return}loadRoomChat(false);syncRoomMembers().then(()=>paintRoomMembers())},5000)}
 async function loadRoomChat(first){
  let box=$q('#chatBox');if(!box||!chatCode)return;
  let r=await rpc('onyx_room_chat_list',{...roomAuth(chatCode),p_after:first?0:chatLastId},10000);
+ if(!r.err&&r.v&&r.v.status==='deleted'){markRoomDeleted(chatCode);
+  primaryViewRoom=null;alert('الغرفة دي اتمسحت 🗑️');renderRooms();return}
  if(!r.err&&r.v&&Array.isArray(r.v.messages)){
   chatCentral=true;let note=$q('#chatNote');if(note)note.textContent='';
+  if(primaryViewRoom&&primaryViewRoom.code===chatCode){
+   if(r.v.name)primaryViewRoom.name=r.v.name;
+   if(r.v.creator)primaryViewRoom.creator=r.v.creator;
+   if(Array.isArray(r.v.members))primaryViewRoom.members=r.v.members;
+   if(r.v.member_count!=null)primaryViewRoom.member_count=r.v.member_count}
+  applyRoomRpc(chatCode,r.v);paintRoomMembers();
   let msgs=r.v.messages;
-  if(first)box.innerHTML=msgs.length?msgs.map(chatMsgHtml).join(''):'<p class="dim">لسه مفيش رسائل — ابدأ الكلام مع صحابك 💬</p>';
+  if(first)box.innerHTML=msgs.length?msgs.map(chatMsgHtml).join(''):'<p class="dim">لسه مفيش رسائل 💬</p>';
   else if(msgs.length){if(chatLastId===0)box.innerHTML='';box.insertAdjacentHTML('beforeend',msgs.map(chatMsgHtml).join(''))}
   if(msgs.length){chatLastId=Math.max(chatLastId,...msgs.map(m=>+m.id||0));box.scrollTop=box.scrollHeight}
   return}
- /* pre-v44 SQL / offline: this device's local chat */
+ /* pre-v44/v55 SQL / offline: this device's local chat (members only) */
  chatCentral=false;let note=$q('#chatNote');
- if(note)note.textContent='📴 الشات شغال على الجهاز ده بس لحد ما الشات المركزي يتفعل.';
- let[,b]=B(),room=b.rooms.find(x=>x.code===chatCode),msgs=(room&&room.chat)||[];
- box.innerHTML=msgs.length?msgs.map(chatMsgHtml).join(''):'<p class="dim">لسه مفيش رسائل — ابدأ الكلام مع صحابك 💬</p>';
+ let[,b]=B(),room=(b.rooms||[]).find(x=>x.code===chatCode),msgs=(room&&room.chat)||[];
+ if(note)note.textContent=room
+  ?'📴 الشات شغال على الجهاز ده بس لحد ما الشات المركزي يتفعل.'
+  :'⚠️ مراقبة شات أي غرفة محتاجة تشغيل supabase-v55.sql مرة واحدة.';
+ box.innerHTML=msgs.length?msgs.map(chatMsgHtml).join(''):'<p class="dim">لسه مفيش رسائل 💬</p>';
  box.scrollTop=box.scrollHeight}
 window.sendRoomChat=async function(){
- let inp=$q('#chatInput'),msg=(inp.value||'').trim();if(!msg||!chatCode)return;
+ let inp=$q('#chatInput');if(!inp||!chatCode)return;
+ if(primaryViewRoom&&primaryViewRoom.code===chatCode)
+  return alert('دي مراقبة برايمري أدمن بس، مش هتقدر تبعت وانت مش عضو 👑');
+ let msg=(inp.value||'').trim();if(!msg)return;
  inp.value='';
- let[,bb]=B(),room0=bb.rooms.find(x=>x.code===chatCode);
- await rpc('onyx_room_join2',{...roomAuth(chatCode),p_room_name:(room0&&room0.name)||chatCode});
+ let[,bb]=B(),room0=(bb.rooms||[]).find(x=>x.code===chatCode);
+ let jr=await rpc('onyx_room_join2',{...roomAuth(chatCode),p_room_name:(room0&&room0.name)||chatCode});
+ let jstatus=jr.v&&typeof jr.v==='object'?jr.v.status:jr.v;
+ if(!jr.err&&jstatus==='deleted'){markRoomDeleted(chatCode);
+  alert('الغرفة دي اتمسحت 🗑️');return renderRooms()}
+ if(!jr.err&&jstatus==='room_limit')return alert(roomLimitMsg());
  let r=await rpc('onyx_room_chat_send',{...roomAuth(chatCode),p_msg:msg},10000);
  if(!r.err&&r.v&&r.v.status==='ok'){chatCentral=true;await loadRoomChat(false);return}
+ if(!r.err&&r.v&&r.v.status==='deleted'){markRoomDeleted(chatCode);
+  alert('الغرفة دي اتمسحت 🗑️');return renderRooms()}
+ if(!r.err&&r.v&&r.v.status==='room_limit')return alert(roomLimitMsg());
+ if(!r.err&&r.v&&r.v.status==='view_only')
+  return alert('دي مراقبة برايمري أدمن بس، مش هتقدر تبعت وانت مش عضو 👑');
  if(!r.err&&r.v&&r.v.status==='full')return alert('الغرفة كاملة ('+ROOM_MAX+'/'+ROOM_MAX+' أعضاء) 👥');
  if(!r.err&&r.v&&r.v.status==='not_member')return alert('انت مش عضو في الغرفة دي 👥');
  /* fallback: keep it on this device */
- let[s,b]=B(),room=b.rooms.find(x=>x.code===chatCode);if(!room)return;
+ let[s,b]=B(),room=(b.rooms||[]).find(x=>x.code===chatCode);if(!room)return;
  room.chat=[...(room.chat||[]),{name:user,msg,at:Date.now()}].slice(-200);save(s);loadRoomChat(true)};
 
 /* ---------- voice questions: male/female + play/stop ---------- */
