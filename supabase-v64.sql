@@ -1,0 +1,1991 @@
+-- ONYX v64 (run ONCE: Supabase -> SQL Editor -> New query -> paste all -> Run)
+-- Edit 64 (seen indicator) + edit 61 (reply/quote) on top of
+-- v57/v55/v49 (includes everything before it). The quoted snapshot is
+-- re-derived on the server from the quoted message id inside the SAME
+-- conversation, so a quote cannot be forged or pulled from another chat.
+-- ONE run replaces supabase-v57.sql and all earlier files -- do not run
+-- those separately. Safe to re-run (create-or-replace / if-not-exists).
+-- Prerequisite: supabase-hardening.sql already ran (2026-12-24).
+-- Existing students/messages/progress rows are not deleted or reset.
+
+-- ===================== v29 contents (verbatim) =====================
+create table if not exists public.presence (
+  name text primary key,
+  device text,
+  last_seen timestamptz not null default now()
+);
+alter table public.presence enable row level security;
+
+create table if not exists public.device_accounts (
+  device text not null,
+  name text not null,
+  created_at timestamptz not null default now(),
+  primary key (device, name)
+);
+alter table public.device_accounts enable row level security;
+
+create table if not exists public.points_ledger (
+  id text primary key,
+  name text not null,
+  subject text not null,
+  pts int not null,
+  at timestamptz not null
+);
+alter table public.points_ledger enable row level security;
+create index if not exists points_ledger_at_idx on public.points_ledger (at);
+create index if not exists points_ledger_name_idx on public.points_ledger (name);
+
+-- claim this account on this device; refuse a 3rd distinct account
+create or replace function public.onyx_device_claim(p_name text, p_token text, p_device text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare n int;
+begin
+  if not public.onyx_student_ok(p_name, p_token) then
+    return jsonb_build_object('status','auth');
+  end if;
+  if exists (select 1 from public.device_accounts where device = p_device and name = p_name) then
+    return jsonb_build_object('status','ok');
+  end if;
+  select count(*) into n from public.device_accounts where device = p_device;
+  if n >= 2 then return jsonb_build_object('status','limit'); end if;
+  insert into public.device_accounts (device, name) values (p_device, p_name)
+  on conflict do nothing;
+  return jsonb_build_object('status','ok');
+end $$;
+
+create or replace function public.onyx_heartbeat(p_name text, p_aid text, p_token text, p_device text)
+returns boolean language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not (public.onyx_student_ok(p_name, p_token) or public.onyx_admin_ok(p_aid, p_token)) then
+    return false;
+  end if;
+  insert into public.presence (name, device, last_seen)
+  values (coalesce(nullif(trim(p_name),''), p_aid), p_device, now())
+  on conflict (name) do update set device = excluded.device, last_seen = now();
+  return true;
+end $$;
+
+-- online list: PRIMARY ADMIN (elsamahy) only
+create or replace function public.onyx_presence_list(p_aid text, p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  if p_aid <> 'elsamahy' or not public.onyx_admin_ok(p_aid, p_token) then return null; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('name', name, 'last_seen', last_seen))
+                   from public.presence), '[]'::jsonb);
+end $$;
+
+create or replace function public.onyx_points_sync(p_name text, p_token text, p_events jsonb)
+returns boolean language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not public.onyx_student_ok(p_name, p_token) then return false; end if;
+  if p_events is null or jsonb_typeof(p_events) <> 'array' then return false; end if;
+  insert into public.points_ledger (id, name, subject, pts, at)
+  select e->>'id', p_name, e->>'subject',
+         least(greatest((e->>'pts')::int, 0), 100000),
+         to_timestamp(((e->>'t')::bigint) / 1000.0)
+  from jsonb_array_elements(p_events) e
+  where e->>'id' is not null and e->>'subject' is not null
+  on conflict (id) do nothing;
+  return true;
+end $$;
+
+create or replace function public.onyx_leaderboard(p_subject text, p_from timestamptz)
+returns jsonb language sql stable security definer set search_path = public, extensions as $$
+  select coalesce(jsonb_agg(row_to_json(t)::jsonb order by t.pts desc), '[]'::jsonb)
+  from (
+    select l.name as name, sum(l.pts)::int as pts,
+           (select p.data->'big'->>'avatar' from public.progress p where p.name = l.name) as avatar
+    from public.points_ledger l
+    where l.at >= p_from and (p_subject = 'all' or l.subject = p_subject)
+    group by l.name
+    order by pts desc
+    limit 50
+  ) t
+$$;
+
+revoke execute on function public.onyx_device_claim(text,text,text) from public;
+revoke execute on function public.onyx_heartbeat(text,text,text,text) from public;
+revoke execute on function public.onyx_presence_list(text,text) from public;
+revoke execute on function public.onyx_points_sync(text,text,jsonb) from public;
+revoke execute on function public.onyx_leaderboard(text,timestamptz) from public;
+grant execute on function public.onyx_device_claim(text,text,text) to anon, authenticated;
+grant execute on function public.onyx_heartbeat(text,text,text,text) to anon, authenticated;
+grant execute on function public.onyx_presence_list(text,text) to anon, authenticated;
+grant execute on function public.onyx_points_sync(text,text,jsonb) to anon, authenticated;
+grant execute on function public.onyx_leaderboard(text,timestamptz) to anon, authenticated;
+
+revoke all on public.presence, public.device_accounts, public.points_ledger
+  from anon, authenticated;
+
+
+-- ===================== v31: merged progress =====================
+
+create table if not exists public.progress (
+  name text primary key,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.progress enable row level security;
+
+create table if not exists public.admin_progress (
+  aid text primary key,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.admin_progress enable row level security;
+
+-- Union-merge two progress blobs. New wins per key; nothing is dropped
+-- unless the client explicitly asked to shrink (reset button).
+create or replace function public.onyx_merge_progress(p_old jsonb, p_new jsonb)
+returns jsonb language plpgsql immutable set search_path = public, extensions as $$
+declare
+  o jsonb := case when jsonb_typeof(p_old) = 'object' then p_old else '{}'::jsonb end;
+  n jsonb := case when jsonb_typeof(p_new) = 'object' then p_new else '{}'::jsonb end;
+  r jsonb; k text; v jsonb; ob jsonb; nb jsonb; big jsonb;
+begin
+  if n->'__allowShrink' = 'true'::jsonb then
+    return n - '__allowShrink';
+  end if;
+  n := n - '__allowShrink';
+  r := o || n;
+  foreach k in array array['ans','done','pick'] loop
+    r := jsonb_set(r, array[k],
+      coalesce(case when jsonb_typeof(o->k) = 'object' then o->k end, '{}'::jsonb)
+      || coalesce(case when jsonb_typeof(n->k) = 'object' then n->k end, '{}'::jsonb));
+  end loop;
+  -- pos: union, newer "at" wins per key
+  v := coalesce(case when jsonb_typeof(o->'pos') = 'object' then o->'pos' end, '{}'::jsonb);
+  for k, big in select key, value from jsonb_each(
+      coalesce(case when jsonb_typeof(n->'pos') = 'object' then n->'pos' end, '{}'::jsonb)) loop
+    if not (v ? k)
+       or coalesce(case when big->>'at' ~ '^[0-9]+$' then (big->>'at')::bigint end, 0)
+          >= coalesce(case when (v->k)->>'at' ~ '^[0-9]+$'
+                            then ((v->k)->>'at')::bigint end, 0) then
+      v := jsonb_set(v, array[k], big);
+    end if;
+  end loop;
+  r := jsonb_set(r, array['pos'], v);
+  -- exams: union by subject|at|score|total, new copy wins
+  select coalesce(jsonb_agg(e order by e->>'subject', e->>'at'), '[]'::jsonb) into v
+  from (select distinct on (key) e from (
+          select 1 as src, e,
+                 coalesce(e->>'subject','') || '|' || coalesce(e->>'at', e->>'date','')
+                 || '|' || coalesce(e->>'score','') || '|' || coalesce(e->>'total','') as key
+          from jsonb_array_elements(
+            case when jsonb_typeof(o->'exams') = 'array' then o->'exams' else '[]'::jsonb end) e
+          union all
+          select 2, e,
+                 coalesce(e->>'subject','') || '|' || coalesce(e->>'at', e->>'date','')
+                 || '|' || coalesce(e->>'score','') || '|' || coalesce(e->>'total','')
+          from jsonb_array_elements(
+            case when jsonb_typeof(n->'exams') = 'array' then n->'exams' else '[]'::jsonb end) e
+        ) s order by key, src desc) t;
+  r := jsonb_set(r, array['exams'], v);
+  -- examWrong: union per subject; lastExamQ: shallow union
+  v := '{}'::jsonb;
+  for k in select distinct key from (
+      select key from jsonb_each(coalesce(case when jsonb_typeof(o->'examWrong') = 'object'
+        then o->'examWrong' end, '{}'::jsonb))
+      union
+      select key from jsonb_each(coalesce(case when jsonb_typeof(n->'examWrong') = 'object'
+        then n->'examWrong' end, '{}'::jsonb))) s loop
+    v := jsonb_set(v, array[k], coalesce((
+      select jsonb_agg(distinct x) from (
+        select x from jsonb_array_elements(
+          case when jsonb_typeof((o->'examWrong')->k) = 'array'
+               then (o->'examWrong')->k else '[]'::jsonb end) x
+        union
+        select x from jsonb_array_elements(
+          case when jsonb_typeof((n->'examWrong')->k) = 'array'
+               then (n->'examWrong')->k else '[]'::jsonb end) x) u), '[]'::jsonb));
+  end loop;
+  if v <> '{}'::jsonb then r := jsonb_set(r, array['examWrong'], v); end if;
+  if o ? 'lastExamQ' or n ? 'lastExamQ' then
+    r := jsonb_set(r, array['lastExamQ'],
+      coalesce(case when jsonb_typeof(o->'lastExamQ') = 'object' then o->'lastExamQ' end, '{}'::jsonb)
+      || coalesce(case when jsonb_typeof(n->'lastExamQ') = 'object' then n->'lastExamQ' end, '{}'::jsonb));
+  end if;
+  -- big: shallow union + sub-unions, bonus keeps the max
+  ob := coalesce(case when jsonb_typeof(o->'big') = 'object' then o->'big' end, '{}'::jsonb);
+  nb := coalesce(case when jsonb_typeof(n->'big') = 'object' then n->'big' end, '{}'::jsonb);
+  big := ob || nb;
+  foreach k in array array['notes','flashKnown'] loop
+    big := jsonb_set(big, array[k],
+      coalesce(case when jsonb_typeof(ob->k) = 'object' then ob->k end, '{}'::jsonb)
+      || coalesce(case when jsonb_typeof(nb->k) = 'object' then nb->k end, '{}'::jsonb));
+  end loop;
+  select coalesce(jsonb_agg(distinct x), '[]'::jsonb) into v from (
+    select x from jsonb_array_elements(
+      case when jsonb_typeof(ob->'days') = 'array' then ob->'days' else '[]'::jsonb end) x
+    union
+    select x from jsonb_array_elements(
+      case when jsonb_typeof(nb->'days') = 'array' then nb->'days' else '[]'::jsonb end) x) u;
+  big := jsonb_set(big, array['days'], v);
+  foreach k in array array['ledger','rooms','challenges'] loop
+    select coalesce(jsonb_agg(e), '[]'::jsonb) into v
+    from (select distinct on (key) e from (
+            select 1 as src, e, coalesce(e->>'id', e::text) as key
+            from jsonb_array_elements(
+              case when jsonb_typeof(ob->k) = 'array' then ob->k else '[]'::jsonb end) e
+            union all
+            select 2, e, coalesce(e->>'id', e::text)
+            from jsonb_array_elements(
+              case when jsonb_typeof(nb->k) = 'array' then nb->k else '[]'::jsonb end) e
+          ) s order by key, src desc) t;
+    big := jsonb_set(big, array[k], v);
+  end loop;
+  big := jsonb_set(big, array['bonus'], to_jsonb(greatest(
+    coalesce(case when ob->>'bonus' ~ '^-?[0-9]+(\.[0-9]+)?$'
+                  then (ob->>'bonus')::numeric end, 0),
+    coalesce(case when nb->>'bonus' ~ '^-?[0-9]+(\.[0-9]+)?$'
+                  then (nb->>'bonus')::numeric end, 0))));
+  r := jsonb_set(r, array['big'], big);
+  return r;
+end $$;
+
+-- Student save: merge with the stored row, return the merged progress.
+-- (Return type changes boolean -> jsonb, so drop the old function first.)
+drop function if exists public.onyx_save_progress(text, text, jsonb);
+create function public.onyx_save_progress(p_name text, p_token text, p_data jsonb)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare merged jsonb;
+begin
+  if not public.onyx_student_ok(p_name, p_token) then return null; end if;
+  if p_data is null or jsonb_typeof(p_data) <> 'object'
+     or pg_column_size(p_data) > 500000 then return null; end if;
+  insert into public.progress (name, data, updated_at)
+  values (p_name, p_data - '__allowShrink', now())
+  on conflict (name) do update
+    set data = public.onyx_merge_progress(public.progress.data, p_data),
+        updated_at = now()
+  returning data into merged;
+  return merged;
+end $$;
+
+-- Admin progress: same merge, keyed by admin id, admin token required.
+create or replace function public.onyx_admin_save_progress(p_aid text, p_token text, p_data jsonb)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare merged jsonb;
+begin
+  if not public.onyx_admin_ok(p_aid, p_token) then return null; end if;
+  if p_data is null or jsonb_typeof(p_data) <> 'object'
+     or pg_column_size(p_data) > 500000 then return null; end if;
+  insert into public.admin_progress (aid, data, updated_at)
+  values (p_aid, p_data - '__allowShrink', now())
+  on conflict (aid) do update
+    set data = public.onyx_merge_progress(public.admin_progress.data, p_data),
+        updated_at = now()
+  returning data into merged;
+  return merged;
+end $$;
+
+create or replace function public.onyx_admin_progress(p_aid text, p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  if not public.onyx_admin_ok(p_aid, p_token) then return null; end if;
+  return coalesce((select data from public.admin_progress where aid = p_aid), '{}'::jsonb);
+end $$;
+
+-- Counts for the PRIMARY ADMIN only: verify admin + student restores.
+create or replace function public.onyx_admin_progress_counts(p_aid text, p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  if p_aid <> 'elsamahy' or not public.onyx_admin_ok(p_aid, p_token) then return null; end if;
+  return jsonb_build_object(
+    'admins', coalesce((select jsonb_agg(jsonb_build_object(
+        'aid', aid,
+        'ans', (select count(*) from jsonb_object_keys(case when jsonb_typeof(data->'ans') = 'object' then data->'ans' else '{}'::jsonb end)),
+        'done', (select count(*) from jsonb_object_keys(case when jsonb_typeof(data->'done') = 'object' then data->'done' else '{}'::jsonb end)),
+        'pick', (select count(*) from jsonb_object_keys(case when jsonb_typeof(data->'pick') = 'object' then data->'pick' else '{}'::jsonb end)),
+        'exams', case when jsonb_typeof(data->'exams') = 'array'
+                      then jsonb_array_length(data->'exams') else 0 end,
+        'updated_at', updated_at) order by aid)
+      from public.admin_progress), '[]'::jsonb),
+    'students_top', coalesce((select jsonb_agg(row_to_json(t)::jsonb) from (
+        select name,
+          (select count(*) from jsonb_object_keys(case when jsonb_typeof(data->'ans') = 'object' then data->'ans' else '{}'::jsonb end)) as ans,
+          (select count(*) from jsonb_object_keys(case when jsonb_typeof(data->'done') = 'object' then data->'done' else '{}'::jsonb end)) as done,
+          (select count(*) from jsonb_object_keys(case when jsonb_typeof(data->'pick') = 'object' then data->'pick' else '{}'::jsonb end)) as pick,
+          updated_at
+        from public.progress
+        order by ans desc limit 50) t), '[]'::jsonb));
+end $$;
+
+revoke execute on function public.onyx_merge_progress(jsonb, jsonb) from public, anon, authenticated;
+revoke execute on function public.onyx_save_progress(text, text, jsonb) from public;
+revoke execute on function public.onyx_admin_save_progress(text, text, jsonb) from public;
+revoke execute on function public.onyx_admin_progress(text, text) from public;
+revoke execute on function public.onyx_admin_progress_counts(text, text) from public;
+grant execute on function public.onyx_save_progress(text, text, jsonb) to anon, authenticated;
+grant execute on function public.onyx_admin_save_progress(text, text, jsonb) to anon, authenticated;
+grant execute on function public.onyx_admin_progress(text, text) to anon, authenticated;
+grant execute on function public.onyx_admin_progress_counts(text, text) to anon, authenticated;
+
+revoke all on public.progress, public.admin_progress from anon, authenticated;
+
+-- ===================== v32: multi-device sync =====================
+
+create table if not exists public.student_sessions (
+  name text not null,
+  token_hash text not null,
+  exp timestamptz not null,
+  created_at timestamptz not null default now(),
+  primary key (name, token_hash)
+);
+alter table public.student_sessions enable row level security;
+
+create table if not exists public.admin_sessions (
+  aid text not null,
+  token_hash text not null,
+  exp timestamptz not null,
+  created_at timestamptz not null default now(),
+  primary key (aid, token_hash)
+);
+alter table public.admin_sessions enable row level security;
+
+-- A token is valid if it is the legacy single session OR any live
+-- per-device session, so phone + laptop stay logged in together.
+create or replace function public.onyx_student_ok(p_name text, p_token text) returns boolean
+language sql stable security definer set search_path = public, extensions as
+$$ select coalesce((select session_hash = public.onyx_sha(p_token) and session_exp > now()
+                    from public.students where name = p_name), false)
+        or exists (select 1 from public.student_sessions
+                   where name = p_name and token_hash = public.onyx_sha(p_token)
+                     and exp > now()) $$;
+
+create or replace function public.onyx_admin_ok(p_aid text, p_token text) returns boolean
+language sql stable security definer set search_path = public, extensions as
+$$ select coalesce((select session_hash = public.onyx_sha(p_token) and session_exp > now()
+                    from public.admins where id = p_aid), false)
+        or exists (select 1 from public.admin_sessions
+                   where aid = p_aid and token_hash = public.onyx_sha(p_token)
+                     and exp > now()) $$;
+
+-- Login: same contract as hardening, but adds a device session instead of
+-- invalidating the other devices. Still returns server progress so the
+-- client merges it BEFORE first render, then pushes the union back.
+create or replace function public.onyx_login(p_name text, p_password text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare r public.students%rowtype; tok text; prog jsonb;
+begin
+  if p_name is null or length(trim(p_name)) = 0 or length(p_name) > 80
+     or p_password is null or length(p_password) < 6 then
+    return jsonb_build_object('status','invalid');
+  end if;
+  insert into public.students (name, pass_hash)
+  values (p_name, public.onyx_sha(p_password))
+  on conflict (name) do nothing;
+  select * into r from public.students where name = p_name;
+  if r.pass_hash is null then return jsonb_build_object('status','cancelled'); end if;
+  if r.pass_hash <> public.onyx_sha(p_password) then
+    return jsonb_build_object('status','wrong');
+  end if;
+  tok := gen_random_uuid()::text || gen_random_uuid()::text;
+  update public.students
+     set session_hash = public.onyx_sha(tok), session_exp = now() + interval '30 days'
+   where name = p_name;
+  delete from public.student_sessions where name = p_name and exp <= now();
+  insert into public.student_sessions (name, token_hash, exp)
+  values (p_name, public.onyx_sha(tok), now() + interval '30 days')
+  on conflict do nothing;
+  select data into prog from public.progress where name = p_name;
+  return jsonb_build_object('status','ok','token',tok,'progress',prog);
+end $$;
+
+create or replace function public.onyx_admin_login(p_aid text, p_password text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare r public.admins%rowtype; tok text;
+begin
+  select * into r from public.admins where id = p_aid;
+  if not found or r.pass_hash <> public.onyx_sha('onyx-admin:' || p_aid || ':' || coalesce(p_password,'')) then
+    return jsonb_build_object('status','wrong');
+  end if;
+  tok := gen_random_uuid()::text || gen_random_uuid()::text;
+  update public.admins
+     set session_hash = public.onyx_sha(tok), session_exp = now() + interval '30 days'
+   where id = p_aid;
+  delete from public.admin_sessions where aid = p_aid and exp <= now();
+  insert into public.admin_sessions (aid, token_hash, exp)
+  values (p_aid, public.onyx_sha(tok), now() + interval '30 days')
+  on conflict do nothing;
+  return jsonb_build_object('status','ok','token',tok);
+end $$;
+
+-- Student pull outside login (startup / focus / periodic sync).
+create or replace function public.onyx_get_progress(p_name text, p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  if not public.onyx_student_ok(p_name, p_token) then return null; end if;
+  return coalesce((select data from public.progress where name = p_name), '{}'::jsonb);
+end $$;
+
+-- Recovery / admin reset must kill EVERY device session (as hardening did
+-- for the single session), now including the per-device ones.
+create or replace function public.onyx_recover(p_name text, p_code text, p_new_password text)
+returns boolean language plpgsql security definer set search_path = public, extensions as $$
+declare n int;
+begin
+  if p_new_password is null or length(p_new_password) < 6 then return false; end if;
+  update public.students
+     set pass_hash = public.onyx_sha(p_new_password),
+         reset_hash = null, reset_exp = null, session_hash = null, session_exp = null
+   where name = p_name
+     and reset_hash = public.onyx_sha('onyx-reset:' || p_name || ':' || p_code)
+     and reset_exp > now();
+  get diagnostics n = row_count;
+  if n > 0 then delete from public.student_sessions where name = p_name; end if;
+  return n > 0;
+end $$;
+
+create or replace function public.onyx_admin_issue_reset(p_aid text, p_token text, p_name text)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare code text; n int;
+begin
+  if not public.onyx_admin_ok(p_aid, p_token) then return null; end if;
+  code := lpad(floor(random() * 1000000)::int::text, 6, '0');
+  update public.students
+     set pass_hash = null,
+         reset_hash = public.onyx_sha('onyx-reset:' || p_name || ':' || code),
+         reset_exp = now() + interval '48 hours',
+         session_hash = null, session_exp = null
+   where name = p_name;
+  get diagnostics n = row_count;
+  if n = 0 then return null; end if;
+  delete from public.student_sessions where name = p_name;
+  return code;
+end $$;
+
+create or replace function public.onyx_admin_reset_user(p_aid text, p_token text, p_name text)
+returns boolean language plpgsql security definer set search_path = public, extensions as $$
+declare n int;
+begin
+  if not public.onyx_admin_ok(p_aid, p_token) then return false; end if;
+  delete from public.progress where name = p_name;
+  delete from public.student_sessions where name = p_name;
+  delete from public.students where name = p_name;
+  get diagnostics n = row_count;
+  return n > 0;
+end $$;
+
+revoke execute on function public.onyx_login(text, text) from public;
+revoke execute on function public.onyx_admin_login(text, text) from public;
+revoke execute on function public.onyx_get_progress(text, text) from public;
+revoke execute on function public.onyx_recover(text, text, text) from public;
+revoke execute on function public.onyx_admin_issue_reset(text, text, text) from public;
+revoke execute on function public.onyx_admin_reset_user(text, text, text) from public;
+grant execute on function public.onyx_login(text, text) to anon, authenticated;
+grant execute on function public.onyx_admin_login(text, text) to anon, authenticated;
+grant execute on function public.onyx_get_progress(text, text) to anon, authenticated;
+grant execute on function public.onyx_recover(text, text, text) to anon, authenticated;
+grant execute on function public.onyx_admin_issue_reset(text, text, text) to anon, authenticated;
+grant execute on function public.onyx_admin_reset_user(text, text, text) to anon, authenticated;
+
+revoke all on public.student_sessions, public.admin_sessions from anon, authenticated;
+
+-- ===================== v33: rooms leaderboard (average) =====================
+
+create table if not exists public.rooms (
+  code text primary key,
+  name text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.rooms enable row level security;
+
+create table if not exists public.room_members (
+  code text not null references public.rooms(code) on delete cascade,
+  name text not null,
+  joined_at timestamptz not null default now(),
+  primary key (code, name)
+);
+alter table public.room_members enable row level security;
+
+-- Same points formula as the client: right*10 + done*20 + exams*50 + bonus.
+create or replace function public.onyx_progress_points(p_data jsonb)
+returns int language sql immutable set search_path = public, extensions as $$
+  select coalesce((select count(*)::int * 10 from jsonb_each(
+            case when jsonb_typeof(p_data->'ans') = 'object' then p_data->'ans'
+                 else '{}'::jsonb end)
+          where value = 'true'::jsonb), 0)
+       + coalesce((select count(*)::int * 20 from jsonb_each(
+            case when jsonb_typeof(p_data->'done') = 'object' then p_data->'done'
+                 else '{}'::jsonb end)
+          where value = 'true'::jsonb), 0)
+       + case when jsonb_typeof(p_data->'exams') = 'array'
+              then jsonb_array_length(p_data->'exams') * 50 else 0 end
+       + coalesce(case when p_data->'big'->>'bonus' ~ '^-?[0-9]+(\.[0-9]+)?$'
+                       then (p_data->'big'->>'bonus')::numeric end, 0)::int
+$$;
+
+create or replace function public.onyx_member_points(p_name text)
+returns int language sql stable security definer set search_path = public, extensions as $$
+  select coalesce(
+    (select public.onyx_progress_points(data) from public.progress where name = p_name),
+    (select public.onyx_progress_points(data) from public.admin_progress
+      where aid = case lower(trim(p_name))
+        when 'السماحي' then 'elsamahy' when 'elsamahy' then 'elsamahy'
+        when 'el-samahy' then 'elsamahy' when 'el samahy' then 'elsamahy'
+        when 'eng el-samahy' then 'elsamahy'
+        when 'ياسمين' then 'yassmen' when 'ياسمين عطية' then 'yassmen'
+        when 'yassmen' then 'yassmen' when 'yassmen atiya' then 'yassmen'
+        when 'الحلواني' then 'elhalawany' when 'elhalawany' then 'elhalawany'
+        when 'el-halawany' then 'elhalawany' when 'el halawany' then 'elhalawany'
+        when 'eng el-halawany' then 'elhalawany'
+        else '' end),
+    0)
+$$;
+
+-- Create/join a room centrally. Student or admin token; the room code is
+-- derived from the room name by the client, first name for a code wins.
+create or replace function public.onyx_room_join(
+  p_name text, p_aid text, p_token text, p_room_name text, p_code text)
+returns boolean language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return false;
+  end if;
+  if p_name is null or length(trim(p_name)) = 0 or length(p_name) > 80
+     or p_room_name is null or length(trim(p_room_name)) = 0 or length(p_room_name) > 80
+     or p_code is null or p_code !~ '^ROOM-[0-9]{1,10}$' then
+    return false;
+  end if;
+  insert into public.rooms (code, name) values (p_code, trim(p_room_name))
+  on conflict (code) do nothing;
+  insert into public.room_members (code, name) values (p_code, trim(p_name))
+  on conflict do nothing;
+  return true;
+end $$;
+
+-- Ranking by average member points; member count + total shown alongside.
+create or replace function public.onyx_rooms_leaderboard()
+returns jsonb language sql stable security definer set search_path = public, extensions as $$
+  select coalesce(jsonb_agg(row_to_json(t)::jsonb order by t.average desc, t.total desc),
+                  '[]'::jsonb)
+  from (
+    select r.code as code, r.name as name,
+           count(m.name)::int as member_count,
+           coalesce(jsonb_agg(m.name order by m.name), '[]'::jsonb) as members,
+           coalesce(sum(public.onyx_member_points(m.name)), 0)::int as total,
+           round(coalesce(sum(public.onyx_member_points(m.name)), 0)::numeric
+                 / greatest(count(m.name), 1), 1) as average
+    from public.rooms r
+    join public.room_members m on m.code = r.code
+    group by r.code, r.name
+    order by average desc, total desc
+    limit 50
+  ) t
+$$;
+
+revoke execute on function public.onyx_progress_points(jsonb) from public, anon, authenticated;
+revoke execute on function public.onyx_member_points(text) from public, anon, authenticated;
+revoke execute on function public.onyx_room_join(text, text, text, text, text) from public;
+revoke execute on function public.onyx_rooms_leaderboard() from public;
+grant execute on function public.onyx_room_join(text, text, text, text, text) to anon, authenticated;
+grant execute on function public.onyx_rooms_leaderboard() to anon, authenticated;
+
+revoke all on public.rooms, public.room_members from anon, authenticated;
+
+-- ===================== v35: leaderboard counts historical points =====================
+-- Edit 35: the old onyx_leaderboard only summed points_ledger rows, so points
+-- earned before the ledger existed (or by admins, who never wrote ledger
+-- rows) showed 0, and students without ledger rows were missing entirely.
+-- Now every student + admin appears, and the unrecorded remainder
+-- (computed total from progress - recorded ledger total) counts in the
+-- current period. Test/internal names are hidden. Safe to run over v33;
+-- includes everything above, so run this file instead of v33.
+
+create or replace function public.onyx_subject_points(p_data jsonb, p_subject text)
+returns int language sql immutable set search_path = public, extensions as $$
+  select coalesce((select count(*)::int * 10 from jsonb_each(
+            case when jsonb_typeof(p_data->'ans') = 'object' then p_data->'ans'
+                 else '{}'::jsonb end)
+          where value = 'true'::jsonb and key like p_subject || 'q%'), 0)
+       + coalesce((select count(*)::int * 20 from jsonb_each(
+            case when jsonb_typeof(p_data->'done') = 'object' then p_data->'done'
+                 else '{}'::jsonb end)
+          where value = 'true'::jsonb
+            and key ~ ('^' || p_subject || '[0-9]+$')), 0)
+       + case when jsonb_typeof(p_data->'exams') = 'array'
+              then (select count(*)::int * 50
+                    from jsonb_array_elements(p_data->'exams') e
+                    where e->>'subject' = p_subject)
+              else 0 end
+$$;
+
+create or replace function public.onyx_leaderboard(p_subject text, p_from timestamptz)
+returns jsonb language sql stable security definer set search_path = public, extensions as $$
+  select coalesce(jsonb_agg(row_to_json(t)::jsonb order by t.pts desc, t.name), '[]'::jsonb)
+  from (
+    select a.name as name,
+           (coalesce(l.period_pts, 0)
+            + greatest(a.computed - coalesce(l.all_pts, 0), 0))::int as pts,
+           a.avatar as avatar
+    from (
+      select p.name as name,
+             case when p_subject = 'all' then public.onyx_progress_points(p.data)
+                  else public.onyx_subject_points(p.data, p_subject) end as computed,
+             p.data->'big'->>'avatar' as avatar
+      from public.progress p
+      union all
+      select case ap.aid when 'elsamahy' then 'السماحي'
+                         when 'yassmen' then 'ياسمين'
+                         when 'elhalawany' then 'الحلواني' else ap.aid end,
+             case when p_subject = 'all' then public.onyx_progress_points(ap.data)
+                  else public.onyx_subject_points(ap.data, p_subject) end,
+             ap.data->'big'->>'avatar'
+      from public.admin_progress ap
+    ) a
+    left join (
+      select name,
+             sum(pts) filter (where (at >= p_from or id like 'seed-%')
+               and (p_subject = 'all' or subject = p_subject)) as period_pts,
+             sum(pts) filter (where p_subject = 'all' or subject = p_subject) as all_pts
+      from public.points_ledger group by name
+    ) l on l.name = a.name
+    where a.name !~* '^(code_draft(_[0-9]+)?|reemtest|test|tester|demo)$'
+    order by pts desc, a.name
+    limit 100
+  ) t
+$$;
+
+revoke execute on function public.onyx_subject_points(jsonb, text) from public, anon, authenticated;
+revoke execute on function public.onyx_leaderboard(text, timestamptz) from public;
+grant execute on function public.onyx_leaderboard(text, timestamptz) to anon, authenticated;
+
+
+-- ===================== Edit 37: leaderboard includes ALL registered =====================
+-- Diagnosis 2026-12-25: 60 students registered but central leaderboard
+-- returned [] -- v35 SQL had not been run (only v33), and the v33 function
+-- summed points_ledger only, which was empty. Even v35 only iterated the
+-- progress table, so a registered student whose progress row had not been
+-- created yet was invisible. Now: every registered student (students table)
+-- LEFT JOIN progress, plus admins; points computed from progress (correct
+-- answers/done lectures/exams/bonus) with unrecorded remainder in current
+-- period; solved = answered-question count so solvers are visible even
+-- before any ledger row exists. Run THIS file once instead of v35/v33.
+
+create or replace function public.onyx_leaderboard(p_subject text, p_from timestamptz)
+returns jsonb language sql stable security definer set search_path = public, extensions as $$
+  select coalesce(jsonb_agg(row_to_json(t)::jsonb order by t.pts desc, t.solved desc, t.name), '[]'::jsonb)
+  from (
+    select a.name as name,
+           (coalesce(l.period_pts, 0)
+            + greatest(a.computed - coalesce(l.all_pts, 0), 0))::int as pts,
+           a.solved as solved,
+           a.avatar as avatar
+    from (
+      select s.name as name,
+             case when p_subject = 'all' then public.onyx_progress_points(coalesce(p.data,'{}'::jsonb))
+                  else public.onyx_subject_points(coalesce(p.data,'{}'::jsonb), p_subject) end as computed,
+             coalesce((select count(*)::int from jsonb_each(
+               case when jsonb_typeof(p.data->'ans')='object' then p.data->'ans' else '{}'::jsonb end)
+               where p_subject='all' or key like p_subject || 'q%'),0) as solved,
+             p.data->'big'->>'avatar' as avatar
+      from public.students s
+      left join public.progress p on p.name = s.name
+      union all
+      select case ap.aid when 'elsamahy' then 'السماحي'
+                         when 'yassmen' then 'ياسمين'
+                         when 'elhalawany' then 'الحلواني' else ap.aid end,
+             case when p_subject = 'all' then public.onyx_progress_points(ap.data)
+                  else public.onyx_subject_points(ap.data, p_subject) end,
+             coalesce((select count(*)::int from jsonb_each(
+               case when jsonb_typeof(ap.data->'ans')='object' then ap.data->'ans' else '{}'::jsonb end)
+               where p_subject='all' or key like p_subject || 'q%'),0),
+             ap.data->'big'->>'avatar'
+      from public.admin_progress ap
+    ) a
+    left join (
+      select name,
+             sum(pts) filter (where (at >= p_from or id like 'seed-%')
+               and (p_subject = 'all' or subject = p_subject)) as period_pts,
+             sum(pts) filter (where p_subject = 'all' or subject = p_subject) as all_pts
+      from public.points_ledger group by name
+    ) l on l.name = a.name
+    where a.name !~* '^(code_draft(_[0-9]+)?|reemtest|test|tester|demo)$'
+    order by pts desc, solved desc, a.name
+    limit 200
+  ) t
+$$;
+
+revoke execute on function public.onyx_leaderboard(text, timestamptz) from public;
+grant execute on function public.onyx_leaderboard(text, timestamptz) to anon, authenticated;
+
+
+-- ===================== Edit 38: strictly unique username =====================
+-- Username is the account identity for recovery/reset codes, rooms and
+-- leaderboard, so duplicates must be impossible -- including look-alikes:
+-- different case, extra spaces, Arabic hamza/taa-marbuta/alef-maqsura
+-- variants, diacritics and tatweel all count as the SAME name.
+-- Registration with a taken name is rejected ('duplicate' / 'exists'),
+-- never creates a second account. Recovery and admin reset-code issuing
+-- resolve the account by the same normalised name, so the code always
+-- lands on the one unique account. Run THIS file once instead of v37.
+
+create or replace function public.onyx_norm_name(p text) returns text
+language sql immutable set search_path = public, extensions as $$
+  select regexp_replace(
+           translate(lower(trim(coalesce(p,''))),
+                     'أإآةىؤئـًٌٍَُِّْٰ',
+                     'اااهيوي'),
+           '\s+', ' ', 'g')
+$$;
+
+-- Hard guarantee where possible: unique index on normalised name.
+-- If legacy look-alike duplicates already exist this is skipped (login
+-- below still rejects new duplicates) instead of failing the whole file.
+do $$ begin
+  create unique index if not exists students_norm_name_uidx
+    on public.students (public.onyx_norm_name(name));
+exception when others then
+  raise notice 'norm unique index skipped (legacy duplicates?): %', sqlerrm;
+end $$;
+
+create or replace function public.onyx_login(p_name text, p_password text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare r public.students%rowtype; tok text; prog jsonb; v_name text; v_created boolean := false;
+begin
+  v_name := regexp_replace(trim(coalesce(p_name,'')), '\s+', ' ', 'g');
+  if length(v_name) = 0 or length(v_name) > 80
+     or p_password is null or length(p_password) < 6 then
+    return jsonb_build_object('status','invalid');
+  end if;
+  -- one unique account per normalised name
+  select * into r from public.students
+   where public.onyx_norm_name(name) = public.onyx_norm_name(v_name)
+   order by (name = v_name) desc limit 1;
+  if not found then
+    begin
+      insert into public.students (name, pass_hash)
+      values (v_name, public.onyx_sha(p_password));
+    exception when unique_violation then
+      return jsonb_build_object('status','duplicate');
+    end;
+    v_created := true;
+    select * into r from public.students where name = v_name;
+  elsif r.name <> v_name then
+    -- look-alike of an existing account: never a second registration
+    return jsonb_build_object('status','duplicate','name',r.name);
+  end if;
+  if r.pass_hash is null then return jsonb_build_object('status','cancelled'); end if;
+  if r.pass_hash <> public.onyx_sha(p_password) then
+    return jsonb_build_object('status','exists');
+  end if;
+  tok := gen_random_uuid()::text || gen_random_uuid()::text;
+  update public.students
+     set session_hash = public.onyx_sha(tok), session_exp = now() + interval '30 days'
+   where name = r.name;
+  delete from public.student_sessions where name = r.name and exp <= now();
+  insert into public.student_sessions (name, token_hash, exp)
+  values (r.name, public.onyx_sha(tok), now() + interval '30 days')
+  on conflict do nothing;
+  select data into prog from public.progress where name = r.name;
+  return jsonb_build_object('status','ok','token',tok,'progress',prog,'name',r.name,'created',v_created);
+end $$;
+
+-- Recovery: resolve the unique account by normalised name; reset hash is
+-- checked against the stored exact name.
+create or replace function public.onyx_recover(p_name text, p_code text, p_new_password text)
+returns boolean language plpgsql security definer set search_path = public, extensions as $$
+declare n int; v_name text;
+begin
+  if p_new_password is null or length(p_new_password) < 6 then return false; end if;
+  select name into v_name from public.students
+   where public.onyx_norm_name(name) = public.onyx_norm_name(p_name) limit 1;
+  if v_name is null then return false; end if;
+  update public.students
+     set pass_hash = public.onyx_sha(p_new_password),
+         reset_hash = null, reset_exp = null, session_hash = null, session_exp = null
+   where name = v_name
+     and reset_hash = public.onyx_sha('onyx-reset:' || v_name || ':' || p_code)
+     and reset_exp > now();
+  get diagnostics n = row_count;
+  if n > 0 then delete from public.student_sessions where name = v_name; end if;
+  return n > 0;
+end $$;
+
+-- Admin issuing a reset code: same normalised resolution, code bound to
+-- the stored exact unique name.
+create or replace function public.onyx_admin_issue_reset(p_aid text, p_token text, p_name text)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare code text; n int; v_name text;
+begin
+  if not public.onyx_admin_ok(p_aid, p_token) then return null; end if;
+  select name into v_name from public.students
+   where public.onyx_norm_name(name) = public.onyx_norm_name(p_name) limit 1;
+  if v_name is null then return null; end if;
+  code := lpad(floor(random() * 1000000)::int::text, 6, '0');
+  update public.students
+     set pass_hash = null,
+         reset_hash = public.onyx_sha('onyx-reset:' || v_name || ':' || code),
+         reset_exp = now() + interval '48 hours',
+         session_hash = null, session_exp = null
+   where name = v_name;
+  get diagnostics n = row_count;
+  if n = 0 then return null; end if;
+  delete from public.student_sessions where name = v_name;
+  return code;
+end $$;
+
+revoke execute on function public.onyx_norm_name(text) from public, anon, authenticated;
+
+-- ===================== Edit 41: auto-register local accounts on open =====================
+-- Local-only accounts (created while the server did not answer, e.g.
+-- كيرلس هاني) never appeared in the admin panel: on open the student is
+-- already logged in locally with no central token, and registration only
+-- happened on a fresh manual login. The device stores only the SHA-256
+-- password hash (onyx_users) -- the same value stored here as pass_hash --
+-- so this RPC registers/claims the account by that hash, with the same
+-- normalised-unique-name rules as onyx_login, and issues a session token.
+-- Knowing the hash is equivalent to knowing the stored credential; hashes
+-- are never exposed by any RPC. Run THIS file once instead of v38.
+create or replace function public.onyx_register_local(p_name text, p_pass_hash text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare r public.students%rowtype; tok text; prog jsonb; v_name text;
+begin
+  v_name := regexp_replace(trim(coalesce(p_name,'')), '\s+', ' ', 'g');
+  if length(v_name) = 0 or length(v_name) > 80
+     or p_pass_hash is null or p_pass_hash !~ '^[0-9a-f]{64}$' then
+    return jsonb_build_object('status','invalid');
+  end if;
+  select * into r from public.students
+   where public.onyx_norm_name(name) = public.onyx_norm_name(v_name)
+   order by (name = v_name) desc limit 1;
+  if not found then
+    begin
+      insert into public.students (name, pass_hash) values (v_name, p_pass_hash);
+    exception when unique_violation then
+      return jsonb_build_object('status','duplicate');
+    end;
+    select * into r from public.students where name = v_name;
+  elsif r.name <> v_name then
+    return jsonb_build_object('status','duplicate','name',r.name);
+  end if;
+  if r.pass_hash is null then return jsonb_build_object('status','cancelled'); end if;
+  if r.pass_hash <> p_pass_hash then
+    return jsonb_build_object('status','exists');
+  end if;
+  tok := gen_random_uuid()::text || gen_random_uuid()::text;
+  update public.students
+     set session_hash = public.onyx_sha(tok), session_exp = now() + interval '30 days'
+   where name = r.name;
+  delete from public.student_sessions where name = r.name and exp <= now();
+  insert into public.student_sessions (name, token_hash, exp)
+  values (r.name, public.onyx_sha(tok), now() + interval '30 days')
+  on conflict do nothing;
+  select data into prog from public.progress where name = r.name;
+  return jsonb_build_object('status','ok','token',tok,'progress',prog,'name',r.name);
+end $$;
+revoke execute on function public.onyx_register_local(text, text) from public;
+grant execute on function public.onyx_register_local(text, text) to anon, authenticated;
+
+
+-- ===================== v43: primary-admin student account (limited) =====================
+-- Aggregates only. No password/hash, notes, answers or session data ever
+-- leave this function, and only the primary admin's valid session gets
+-- anything at all (Yassmen/Elhalwany -> null).
+create or replace function public.onyx_admin_student_account(p_aid text, p_token text, p_name text)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+declare v_data jsonb; v_created timestamptz; v_name text;
+begin
+  if p_aid <> 'elsamahy' or not public.onyx_admin_ok(p_aid, p_token) then return null; end if;
+  select s.name, s.created_at, coalesce(p.data, '{}'::jsonb)
+    into v_name, v_created, v_data
+    from public.students s
+    left join public.progress p on p.name = s.name
+   where public.onyx_norm_name(s.name) = public.onyx_norm_name(p_name)
+   order by (s.name = p_name) desc limit 1;
+  if v_name is null then
+    -- admins are not students rows; their progress lives in admin_progress
+    select ap.data into v_data from public.admin_progress ap
+     where ap.aid = case p_name when 'السماحي' then 'elsamahy'
+                                 when 'ياسمين' then 'yassmen'
+                                 when 'الحلواني' then 'elhalawany' end;
+    if v_data is null then return null; end if;
+    v_name := p_name;
+  end if;
+  return jsonb_build_object(
+    'name', v_name,
+    'created_at', v_created,
+    'pts', public.onyx_progress_points(v_data),
+    'solved', (select count(*)::int from jsonb_each(
+                 case when jsonb_typeof(v_data->'ans')='object' then v_data->'ans' else '{}'::jsonb end)),
+    'right', (select count(*)::int from jsonb_each(
+                case when jsonb_typeof(v_data->'ans')='object' then v_data->'ans' else '{}'::jsonb end)
+              where value = 'true'::jsonb),
+    'ansN', (select count(*)::int from jsonb_each(
+               case when jsonb_typeof(v_data->'ans')='object' then v_data->'ans' else '{}'::jsonb end)),
+    'doneN', (select count(*)::int from jsonb_each(
+                case when jsonb_typeof(v_data->'done')='object' then v_data->'done' else '{}'::jsonb end)
+              where value = 'true'::jsonb),
+    'exams', case when jsonb_typeof(v_data->'exams')='array'
+                  then jsonb_array_length(v_data->'exams') else 0 end,
+    'days', coalesce((select jsonb_agg(x) from (
+                select jsonb_array_elements_text(
+                  case when jsonb_typeof(v_data->'big'->'days')='array'
+                       then v_data->'big'->'days' else '[]'::jsonb end) as x
+                order by x desc limit 90) t), '[]'::jsonb),
+    'avatar', v_data->'big'->>'avatar');
+end $$;
+revoke execute on function public.onyx_admin_student_account(text, text, text) from public;
+grant execute on function public.onyx_admin_student_account(text, text, text) to anon, authenticated;
+
+
+-- ===================== v44: room chat + max 10 members =====================
+create table if not exists public.room_messages (
+  id bigint generated always as identity primary key,
+  code text not null,
+  name text not null,
+  msg text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists room_messages_code_id_idx
+  on public.room_messages (code, id);
+alter table public.room_messages enable row level security;
+revoke all on public.room_messages from anon, authenticated;
+
+-- Join with the 10-member cap. Returns 'ok' (member, incl. already-member),
+-- 'full' (10 members already and caller is not one of them), 'invalid'.
+create or replace function public.onyx_room_join2(
+  p_name text, p_aid text, p_token text, p_room_name text, p_code text)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare n int;
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return 'invalid';
+  end if;
+  if p_name is null or length(trim(p_name)) = 0 or length(p_name) > 80
+     or p_room_name is null or length(trim(p_room_name)) = 0 or length(p_room_name) > 80
+     or p_code is null or p_code !~ '^ROOM-[0-9]{1,10}$' then
+    return 'invalid';
+  end if;
+  insert into public.rooms (code, name) values (p_code, trim(p_room_name))
+  on conflict (code) do nothing;
+  perform 1 from public.rooms where code = p_code for update;
+  if exists (select 1 from public.room_members
+              where code = p_code and name = trim(p_name)) then
+    return 'ok';
+  end if;
+  select count(*) into n from public.room_members where code = p_code;
+  if n >= 10 then return 'full'; end if;
+  insert into public.room_members (code, name) values (p_code, trim(p_name))
+  on conflict do nothing;
+  return 'ok';
+end $$;
+
+-- Same cap on the original boolean join (existing clients / sync).
+create or replace function public.onyx_room_join(
+  p_name text, p_aid text, p_token text, p_room_name text, p_code text)
+returns boolean language plpgsql security definer set search_path = public, extensions as $$
+begin
+  return public.onyx_room_join2(p_name, p_aid, p_token, p_room_name, p_code) = 'ok';
+end $$;
+
+create or replace function public.onyx_room_chat_send(
+  p_name text, p_aid text, p_token text, p_code text, p_msg text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare v_id bigint; v_join text;
+begin
+  if p_msg is null or length(trim(p_msg)) = 0 or length(p_msg) > 500
+     or p_code is null or p_code !~ '^ROOM-[0-9]{1,10}$' then
+    return jsonb_build_object('status','invalid');
+  end if;
+  -- sending joins you first if there is a seat (cap still enforced)
+  v_join := public.onyx_room_join2(p_name, p_aid, p_token, p_code, p_code);
+  if v_join <> 'ok' then
+    return jsonb_build_object('status', case when v_join = 'full' then 'full' else 'not_member' end);
+  end if;
+  insert into public.room_messages (code, name, msg)
+  values (p_code, trim(p_name), trim(p_msg)) returning id into v_id;
+  return jsonb_build_object('status','ok','id',v_id);
+end $$;
+
+create or replace function public.onyx_room_chat_list(
+  p_name text, p_aid text, p_token text, p_code text, p_after bigint default 0)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return null;
+  end if;
+  if not exists (select 1 from public.room_members
+                  where code = p_code and name = trim(p_name)) then
+    return null;  -- members only
+  end if;
+  return jsonb_build_object(
+    'member_count', (select count(*)::int from public.room_members where code = p_code),
+    'members', coalesce((select jsonb_agg(name order by name)
+                           from public.room_members where code = p_code), '[]'::jsonb),
+    'messages', coalesce((select jsonb_agg(row_to_json(t)::jsonb order by t.id) from (
+        select id, name, msg, created_at as at from (
+          select id, name, msg, created_at from public.room_messages
+           where code = p_code and (coalesce(p_after,0) = 0 or id > p_after)
+           order by id desc limit 100) last100
+        order by id) t), '[]'::jsonb));
+end $$;
+
+revoke execute on function public.onyx_room_join2(text, text, text, text, text) from public;
+revoke execute on function public.onyx_room_chat_send(text, text, text, text, text) from public;
+revoke execute on function public.onyx_room_chat_list(text, text, text, text, bigint) from public;
+grant execute on function public.onyx_room_join2(text, text, text, text, text) to anon, authenticated;
+grant execute on function public.onyx_room_chat_send(text, text, text, text, text) to anon, authenticated;
+grant execute on function public.onyx_room_chat_list(text, text, text, text, bigint) to anon, authenticated;
+
+
+-- ===================== v45: dedupe rooms (ONYX vs ROOM-895941) =====================
+-- Merge duplicate rooms into the real one. A duplicate is a room whose
+-- NAME equals another room's CODE, or whose normalised name matches an
+-- earlier room. Members and chat move; the duplicate row is deleted.
+do $$
+declare dup record; target text;
+begin
+  for dup in
+    select r.code, r.name from public.rooms r
+     where exists (select 1 from public.rooms o
+                    where o.code <> r.code
+                      and (r.name = o.code
+                           or lower(trim(r.name)) = lower(trim(o.name))
+                              and o.created_at < r.created_at))
+     order by r.created_at desc
+  loop
+    select o.code into target from public.rooms o
+     where o.code <> dup.code
+       and (dup.name = o.code
+            or lower(trim(dup.name)) = lower(trim(o.name)))
+     order by (dup.name = o.code) desc, o.created_at asc
+     limit 1;
+    if target is null then continue; end if;
+    insert into public.room_members (code, name)
+      select target, name from public.room_members where code = dup.code
+      on conflict do nothing;
+    update public.room_messages set code = target where code = dup.code;
+    delete from public.rooms where code = dup.code;
+  end loop;
+end $$;
+
+-- join2 with name healing: real name replaces a code-name, never reverse.
+create or replace function public.onyx_room_join2(
+  p_name text, p_aid text, p_token text, p_room_name text, p_code text)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare n int;
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return 'invalid';
+  end if;
+  if p_name is null or length(trim(p_name)) = 0 or length(p_name) > 80
+     or p_room_name is null or length(trim(p_room_name)) = 0 or length(p_room_name) > 80
+     or p_code is null or p_code !~ '^ROOM-[0-9]{1,10}$' then
+    return 'invalid';
+  end if;
+  insert into public.rooms (code, name) values (p_code, trim(p_room_name))
+  on conflict (code) do update set name = excluded.name
+    where public.rooms.name = public.rooms.code
+      and excluded.name <> public.rooms.code;
+  perform 1 from public.rooms where code = p_code for update;
+  if exists (select 1 from public.room_members
+              where code = p_code and name = trim(p_name)) then
+    return 'ok';
+  end if;
+  select count(*) into n from public.room_members where code = p_code;
+  if n >= 10 then return 'full'; end if;
+  insert into public.room_members (code, name) values (p_code, trim(p_name))
+  on conflict do nothing;
+  return 'ok';
+end $$;
+
+-- join3: same cap, returns the real room name so joining by code displays
+-- ONYX, not ROOM-895941.
+create or replace function public.onyx_room_join3(
+  p_name text, p_aid text, p_token text, p_room_name text, p_code text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare v_status text; v_name text;
+begin
+  v_status := public.onyx_room_join2(p_name, p_aid, p_token, p_room_name, p_code);
+  select name into v_name from public.rooms where code = p_code;
+  return jsonb_build_object(
+    'status', v_status,
+    'name', coalesce(v_name, p_room_name),
+    'member_count', (select count(*)::int from public.room_members where code = p_code),
+    'members', coalesce((select jsonb_agg(name order by name)
+                           from public.room_members where code = p_code), '[]'::jsonb));
+end $$;
+revoke execute on function public.onyx_room_join3(text, text, text, text, text) from public;
+grant execute on function public.onyx_room_join3(text, text, text, text, text) to anon, authenticated;
+
+
+-- ===================== v46: consistent student stats =====================
+-- Leaderboard rows now carry the breakdown computed from the same
+-- progress row as pts: right, done_n, exams_n, bonus, computed, days.
+create or replace function public.onyx_leaderboard(p_subject text, p_from timestamptz)
+returns jsonb language sql stable security definer set search_path = public, extensions as $$
+  select coalesce(jsonb_agg(row_to_json(t)::jsonb order by t.pts desc, t.solved desc, t.name), '[]'::jsonb)
+  from (
+    select a.name as name,
+           (coalesce(l.period_pts, 0)
+            + greatest(a.computed - coalesce(l.all_pts, 0), 0))::int as pts,
+           a.computed as computed, a.solved as solved, a.avatar as avatar,
+           a.right_n as right, a.done_n as done_n, a.exams_n as exams_n,
+           a.bonus as bonus, a.days as days
+    from (
+      select s.name as name,
+             case when p_subject = 'all' then public.onyx_progress_points(coalesce(p.data,'{}'::jsonb))
+                  else public.onyx_subject_points(coalesce(p.data,'{}'::jsonb), p_subject) end as computed,
+             coalesce((select count(*)::int from jsonb_each(
+               case when jsonb_typeof(p.data->'ans')='object' then p.data->'ans' else '{}'::jsonb end)
+               where p_subject='all' or key like p_subject || 'q%'),0) as solved,
+             coalesce((select count(*)::int from jsonb_each(
+               case when jsonb_typeof(p.data->'ans')='object' then p.data->'ans' else '{}'::jsonb end)
+               where value = 'true'::jsonb
+                 and (p_subject='all' or key like p_subject || 'q%')),0) as right_n,
+             coalesce((select count(*)::int from jsonb_each(
+               case when jsonb_typeof(p.data->'done')='object' then p.data->'done' else '{}'::jsonb end)
+               where value = 'true'::jsonb),0) as done_n,
+             case when jsonb_typeof(p.data->'exams')='array'
+                  then jsonb_array_length(p.data->'exams') else 0 end as exams_n,
+             case when jsonb_typeof(p.data->'big'->'bonus')='number'
+                  then (p.data->'big'->>'bonus')::int else 0 end as bonus,
+             coalesce(p.data->'big'->'days', '[]'::jsonb) as days,
+             p.data->'big'->>'avatar' as avatar
+      from public.students s
+      left join public.progress p on p.name = s.name
+      union all
+      select case ap.aid when 'elsamahy' then 'السماحي'
+                         when 'yassmen' then 'ياسمين'
+                         when 'elhalawany' then 'الحلواني' else ap.aid end,
+             case when p_subject = 'all' then public.onyx_progress_points(ap.data)
+                  else public.onyx_subject_points(ap.data, p_subject) end,
+             coalesce((select count(*)::int from jsonb_each(
+               case when jsonb_typeof(ap.data->'ans')='object' then ap.data->'ans' else '{}'::jsonb end)
+               where p_subject='all' or key like p_subject || 'q%'),0),
+             coalesce((select count(*)::int from jsonb_each(
+               case when jsonb_typeof(ap.data->'ans')='object' then ap.data->'ans' else '{}'::jsonb end)
+               where value = 'true'::jsonb
+                 and (p_subject='all' or key like p_subject || 'q%')),0),
+             coalesce((select count(*)::int from jsonb_each(
+               case when jsonb_typeof(ap.data->'done')='object' then ap.data->'done' else '{}'::jsonb end)
+               where value = 'true'::jsonb),0),
+             case when jsonb_typeof(ap.data->'exams')='array'
+                  then jsonb_array_length(ap.data->'exams') else 0 end,
+             case when jsonb_typeof(ap.data->'big'->'bonus')='number'
+                  then (ap.data->'big'->>'bonus')::int else 0 end,
+             coalesce(ap.data->'big'->'days', '[]'::jsonb),
+             ap.data->'big'->>'avatar'
+      from public.admin_progress ap
+    ) a
+    left join (
+      select name,
+             sum(pts) filter (where (at >= p_from or id like 'seed-%')
+               and (p_subject = 'all' or subject = p_subject)) as period_pts,
+             sum(pts) filter (where p_subject = 'all' or subject = p_subject) as all_pts
+      from public.points_ledger group by name
+    ) l on l.name = a.name
+    where a.name !~* '^(code_draft(_[0-9]+)?|reemtest|test|tester|demo)$'
+    order by pts desc, solved desc, a.name
+    limit 200
+  ) t
+$$;
+revoke execute on function public.onyx_leaderboard(text, timestamptz) from public;
+grant execute on function public.onyx_leaderboard(text, timestamptz) to anon, authenticated;
+
+-- Admin student account: same aggregates + bonus (pts = right*10 +
+-- doneN*20 + exams*50 + bonus, always, from one progress row).
+create or replace function public.onyx_admin_student_account(p_aid text, p_token text, p_name text)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+declare v_data jsonb; v_created timestamptz; v_name text;
+begin
+  if p_aid <> 'elsamahy' or not public.onyx_admin_ok(p_aid, p_token) then return null; end if;
+  select s.name, s.created_at, coalesce(p.data, '{}'::jsonb)
+    into v_name, v_created, v_data
+    from public.students s
+    left join public.progress p on p.name = s.name
+   where public.onyx_norm_name(s.name) = public.onyx_norm_name(p_name)
+   order by (s.name = p_name) desc limit 1;
+  if v_name is null then
+    select ap.data into v_data from public.admin_progress ap
+     where ap.aid = case p_name when 'السماحي' then 'elsamahy'
+                                 when 'ياسمين' then 'yassmen'
+                                 when 'الحلواني' then 'elhalawany' end;
+    if v_data is null then return null; end if;
+    v_name := p_name;
+  end if;
+  return jsonb_build_object(
+    'name', v_name, 'created_at', v_created,
+    'pts', public.onyx_progress_points(v_data),
+    'solved', (select count(*)::int from jsonb_each(
+                 case when jsonb_typeof(v_data->'ans')='object' then v_data->'ans' else '{}'::jsonb end)),
+    'right', (select count(*)::int from jsonb_each(
+                case when jsonb_typeof(v_data->'ans')='object' then v_data->'ans' else '{}'::jsonb end)
+              where value = 'true'::jsonb),
+    'ansN', (select count(*)::int from jsonb_each(
+               case when jsonb_typeof(v_data->'ans')='object' then v_data->'ans' else '{}'::jsonb end)),
+    'doneN', (select count(*)::int from jsonb_each(
+                case when jsonb_typeof(v_data->'done')='object' then v_data->'done' else '{}'::jsonb end)
+              where value = 'true'::jsonb),
+    'exams', case when jsonb_typeof(v_data->'exams')='array'
+                  then jsonb_array_length(v_data->'exams') else 0 end,
+    'bonus', case when jsonb_typeof(v_data->'big'->'bonus')='number'
+                  then (v_data->'big'->>'bonus')::int else 0 end,
+    'days', coalesce((select jsonb_agg(x) from (
+                select jsonb_array_elements_text(
+                  case when jsonb_typeof(v_data->'big'->'days')='array'
+                       then v_data->'big'->'days' else '[]'::jsonb end) as x
+                order by x desc limit 90) t), '[]'::jsonb),
+    'avatar', v_data->'big'->>'avatar');
+end $$;
+revoke execute on function public.onyx_admin_student_account(text, text, text) from public;
+grant execute on function public.onyx_admin_student_account(text, text, text) to anon, authenticated;
+
+-- ===================== v49: friend requests =====================
+create table if not exists public.friend_requests (
+  from_name text not null,
+  to_name text not null,
+  status text not null default 'pending'
+    check (status in ('pending','accepted','rejected')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (from_name, to_name)
+);
+create index if not exists friend_requests_to_idx
+  on public.friend_requests (to_name, status);
+alter table public.friend_requests enable row level security;
+revoke all on public.friend_requests from anon, authenticated;
+
+-- Resolve a typed name to the unique account name (student or admin).
+create or replace function public.onyx_resolve_name(p_name text)
+returns text language sql stable security definer set search_path = public, extensions as $$
+  select coalesce(
+    (select s.name from public.students s
+      where public.onyx_norm_name(s.name) = public.onyx_norm_name(p_name)
+      order by (s.name = p_name) desc limit 1),
+    case public.onyx_norm_name(p_name)
+      when public.onyx_norm_name('السماحي') then 'السماحي'
+      when public.onyx_norm_name('ياسمين') then 'ياسمين'
+      when public.onyx_norm_name('الحلواني') then 'الحلواني' end)
+$$;
+revoke execute on function public.onyx_resolve_name(text) from public, anon, authenticated;
+
+create or replace function public.onyx_friend_send(
+  p_name text, p_aid text, p_token text, p_to text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare v_to text; v_status text;
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return jsonb_build_object('status','auth');
+  end if;
+  v_to := public.onyx_resolve_name(trim(coalesce(p_to,'')));
+  if v_to is null then return jsonb_build_object('status','notfound'); end if;
+  if public.onyx_norm_name(v_to) = public.onyx_norm_name(p_name) then
+    return jsonb_build_object('status','self');
+  end if;
+  -- already friends either direction?
+  select status into v_status from public.friend_requests
+   where (from_name = p_name and to_name = v_to)
+      or (from_name = v_to and to_name = p_name)
+   order by (status = 'accepted') desc limit 1;
+  if v_status = 'accepted' then
+    return jsonb_build_object('status','accepted','name',v_to);
+  end if;
+  if v_status = 'pending' then
+    return jsonb_build_object('status','pending','name',v_to);
+  end if;
+  insert into public.friend_requests (from_name, to_name, status)
+  values (p_name, v_to, 'pending')
+  on conflict (from_name, to_name)
+    do update set status = 'pending', updated_at = now();
+  return jsonb_build_object('status','ok','name',v_to);
+end $$;
+
+create or replace function public.onyx_friend_respond(
+  p_name text, p_aid text, p_token text, p_from text, p_accept boolean)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare v_from text; n int;
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return jsonb_build_object('status','auth');
+  end if;
+  v_from := public.onyx_resolve_name(trim(coalesce(p_from,'')));
+  if v_from is null then return jsonb_build_object('status','notfound'); end if;
+  update public.friend_requests
+     set status = case when p_accept then 'accepted' else 'rejected' end,
+         updated_at = now()
+   where from_name = v_from and to_name = p_name and status = 'pending';
+  get diagnostics n = row_count;
+  if n = 0 then return jsonb_build_object('status','none'); end if;
+  return jsonb_build_object('status',
+    case when p_accept then 'accepted' else 'rejected' end, 'name', v_from);
+end $$;
+
+create or replace function public.onyx_friend_list(
+  p_name text, p_aid text, p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return null;
+  end if;
+  return jsonb_build_object(
+    'incoming', coalesce((select jsonb_agg(jsonb_build_object(
+        'name', fr.from_name,
+        'avatar', (select p.data->'big'->>'avatar' from public.progress p
+                    where p.name = fr.from_name))
+        order by fr.created_at desc)
+      from public.friend_requests fr
+      where fr.to_name = p_name and fr.status = 'pending'), '[]'::jsonb),
+    'outgoing', coalesce((select jsonb_agg(jsonb_build_object(
+        'name', fr.to_name,
+        'avatar', (select p.data->'big'->>'avatar' from public.progress p
+                    where p.name = fr.to_name))
+        order by fr.created_at desc)
+      from public.friend_requests fr
+      where fr.from_name = p_name and fr.status = 'pending'), '[]'::jsonb),
+    'friends', coalesce((select jsonb_agg(jsonb_build_object(
+        'name', f.name, 'avatar', f.avatar, 'pts', f.pts, 'solved', f.solved)
+        order by f.pts desc)
+      from (
+        select case when fr.from_name = p_name then fr.to_name
+                    else fr.from_name end as name,
+               p.data->'big'->>'avatar' as avatar,
+               public.onyx_progress_points(coalesce(p.data,'{}'::jsonb)) as pts,
+               coalesce((select count(*)::int from jsonb_each(
+                 case when jsonb_typeof(p.data->'ans')='object'
+                      then p.data->'ans' else '{}'::jsonb end)),0) as solved
+          from public.friend_requests fr
+          left join public.progress p
+            on p.name = case when fr.from_name = p_name then fr.to_name
+                             else fr.from_name end
+         where fr.status = 'accepted'
+           and (fr.from_name = p_name or fr.to_name = p_name)
+      ) f), '[]'::jsonb));
+end $$;
+revoke execute on function public.onyx_friend_send(text, text, text, text) from public;
+revoke execute on function public.onyx_friend_respond(text, text, text, text, boolean) from public;
+revoke execute on function public.onyx_friend_list(text, text, text) from public;
+grant execute on function public.onyx_friend_send(text, text, text, text) to anon, authenticated;
+grant execute on function public.onyx_friend_respond(text, text, text, text, boolean) to anon, authenticated;
+grant execute on function public.onyx_friend_list(text, text, text) to anon, authenticated;
+
+-- ===================== v55: 3-room limit, creator/primary delete,
+-- primary-admin-only oversight of all rooms (edit 55) =====================
+-- Rules: every user (students AND the other admins Yassmen/El-Halawany --
+-- no admin bypass for them) may create+join 3 rooms total. Existing
+-- memberships over 3 are grandfathered; no new create/join until under 3.
+-- Only the room creator or the PRIMARY ADMIN (elsamahy) can delete a room.
+-- Only the primary admin can list all rooms and read any room's chat
+-- without joining. Deleted rooms leave a tombstone so members' auto-sync
+-- can never resurrect them.
+
+alter table public.rooms add column if not exists creator_name text;
+-- Backfill: earliest member is the creator of pre-v55 rooms.
+update public.rooms r set creator_name = (
+  select m.name from public.room_members m
+   where m.code = r.code order by m.joined_at asc, m.name asc limit 1)
+ where r.creator_name is null;
+
+create table if not exists public.deleted_rooms (
+  code text primary key,
+  name text,
+  creator_name text,
+  deleted_by text,
+  deleted_at timestamptz not null default now()
+);
+alter table public.deleted_rooms enable row level security;
+revoke all on public.deleted_rooms from anon, authenticated;
+
+-- Internal helper: primary admin = elsamahy with a valid admin token.
+create or replace function public.onyx_is_primary(p_aid text, p_token text)
+returns boolean language sql stable security definer
+set search_path = public, extensions as $$
+  select p_aid = 'elsamahy' and public.onyx_admin_ok(p_aid, p_token)
+$$;
+revoke execute on function public.onyx_is_primary(text, text)
+  from public, anon, authenticated;
+
+-- Join/create with: deleted tombstone, 3-room user limit (primary exempt),
+-- 10-member cap. Per-user + per-room advisory locks serialize joins so two
+-- simultaneous joins cannot race past 3, and join-vs-delete cannot
+-- resurrect a deleted room. Returns ok/full/room_limit/deleted/invalid.
+create or replace function public.onyx_room_join2(
+  p_name text, p_aid text, p_token text, p_room_name text, p_code text)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare n int; v_existed boolean;
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return 'invalid';
+  end if;
+  if p_name is null or length(trim(p_name)) = 0 or length(p_name) > 80
+     or p_room_name is null or length(trim(p_room_name)) = 0 or length(p_room_name) > 80
+     or p_code is null or p_code !~ '^ROOM-[0-9]{1,10}$' then
+    return 'invalid';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('onyx_room_user:' || trim(p_name)));
+  perform pg_advisory_xact_lock(hashtext('onyx_room:' || p_code));
+  if exists (select 1 from public.deleted_rooms where code = p_code) then
+    return 'deleted';
+  end if;
+  select exists (select 1 from public.rooms where code = p_code) into v_existed;
+  insert into public.rooms (code, name, creator_name)
+  values (p_code, trim(p_room_name), trim(p_name))
+  on conflict (code) do update
+    set name = excluded.name
+    where public.rooms.name = public.rooms.code
+      and excluded.name <> public.rooms.code;
+  perform 1 from public.rooms where code = p_code for update;
+  if exists (select 1 from public.room_members
+              where code = p_code and name = trim(p_name)) then
+    return 'ok';  -- already a member: grandfathered even over the limit
+  end if;
+  if not public.onyx_is_primary(p_aid, p_token) then
+    select count(*) into n from public.room_members where name = trim(p_name);
+    if n >= 3 then
+      if not v_existed then delete from public.rooms where code = p_code; end if;
+      return 'room_limit';
+    end if;
+  end if;
+  select count(*) into n from public.room_members where code = p_code;
+  if n >= 10 then
+    if not v_existed then delete from public.rooms where code = p_code; end if;
+    return 'full';
+  end if;
+  insert into public.room_members (code, name) values (p_code, trim(p_name))
+  on conflict do nothing;
+  return 'ok';
+end $$;
+
+-- join3: same rules, returns real name + creator + members.
+create or replace function public.onyx_room_join3(
+  p_name text, p_aid text, p_token text, p_room_name text, p_code text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare v_status text; v_name text; v_creator text;
+begin
+  v_status := public.onyx_room_join2(p_name, p_aid, p_token, p_room_name, p_code);
+  select name, creator_name into v_name, v_creator
+    from public.rooms where code = p_code;
+  if v_name is null then
+    select name, creator_name into v_name, v_creator
+      from public.deleted_rooms where code = p_code;
+  end if;
+  return jsonb_build_object(
+    'status', v_status,
+    'name', coalesce(v_name, p_room_name),
+    'creator', v_creator,
+    'member_count', (select count(*)::int from public.room_members where code = p_code),
+    'members', coalesce((select jsonb_agg(name order by name)
+                           from public.room_members where code = p_code), '[]'::jsonb));
+end $$;
+
+-- Chat list: members only -- except the PRIMARY ADMIN, who may read any
+-- room's chat without joining. Other admins get no bypass.
+create or replace function public.onyx_room_chat_list(
+  p_name text, p_aid text, p_token text, p_code text, p_after bigint default 0)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return null;
+  end if;
+  if exists (select 1 from public.deleted_rooms where code = p_code) then
+    return jsonb_build_object('status', 'deleted');
+  end if;
+  if not public.onyx_is_primary(p_aid, p_token)
+     and not exists (select 1 from public.room_members
+                      where code = p_code and name = trim(p_name)) then
+    return null;  -- members only
+  end if;
+  return jsonb_build_object(
+    'status', 'ok',
+    'name', (select name from public.rooms where code = p_code),
+    'creator', (select creator_name from public.rooms where code = p_code),
+    'member_count', (select count(*)::int from public.room_members where code = p_code),
+    'members', coalesce((select jsonb_agg(name order by name)
+                           from public.room_members where code = p_code), '[]'::jsonb),
+    'messages', coalesce((select jsonb_agg(row_to_json(t)::jsonb order by t.id) from (
+        select id, name, msg, created_at as at from (
+          select id, name, msg, created_at from public.room_messages
+           where code = p_code and (coalesce(p_after,0) = 0 or id > p_after)
+           order by id desc limit 100) last100
+        order by id) t), '[]'::jsonb));
+end $$;
+
+-- Chat send: joins first if there is a seat (caps enforced) -- except the
+-- primary admin viewing a room he is not a member of: view-only, no join.
+create or replace function public.onyx_room_chat_send(
+  p_name text, p_aid text, p_token text, p_code text, p_msg text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare v_id bigint; v_join text;
+begin
+  if p_msg is null or length(trim(p_msg)) = 0 or length(p_msg) > 500
+     or p_code is null or p_code !~ '^ROOM-[0-9]{1,10}$' then
+    return jsonb_build_object('status','invalid');
+  end if;
+  if exists (select 1 from public.deleted_rooms where code = p_code) then
+    return jsonb_build_object('status','deleted');
+  end if;
+  if public.onyx_is_primary(p_aid, p_token)
+     and not exists (select 1 from public.room_members
+                      where code = p_code and name = trim(p_name)) then
+    return jsonb_build_object('status','view_only');
+  end if;
+  v_join := public.onyx_room_join2(p_name, p_aid, p_token, p_code, p_code);
+  if v_join <> 'ok' then
+    return jsonb_build_object('status',
+      case when v_join in ('full','room_limit','deleted') then v_join
+           else 'not_member' end);
+  end if;
+  insert into public.room_messages (code, name, msg)
+  values (p_code, trim(p_name), trim(p_msg)) returning id into v_id;
+  return jsonb_build_object('status','ok','id',v_id);
+end $$;
+
+-- Delete a room: creator or PRIMARY ADMIN only. Other admins are
+-- forbidden unless they created the room. Tombstone first, then wipe
+-- messages + members + room, all under the per-room lock.
+create or replace function public.onyx_room_delete(
+  p_name text, p_aid text, p_token text, p_code text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare v_name text; v_creator text;
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return jsonb_build_object('status','invalid');
+  end if;
+  if p_code is null or p_code !~ '^ROOM-[0-9]{1,10}$' then
+    return jsonb_build_object('status','invalid');
+  end if;
+  perform pg_advisory_xact_lock(hashtext('onyx_room:' || p_code));
+  select name, creator_name into v_name, v_creator
+    from public.rooms where code = p_code for update;
+  if v_name is null then
+    if exists (select 1 from public.deleted_rooms where code = p_code) then
+      return jsonb_build_object('status','deleted');
+    end if;
+    return jsonb_build_object('status','notfound');
+  end if;
+  if not public.onyx_is_primary(p_aid, p_token)
+     and (v_creator is null or v_creator <> trim(p_name)) then
+    return jsonb_build_object('status','forbidden');
+  end if;
+  insert into public.deleted_rooms (code, name, creator_name, deleted_by)
+  values (p_code, v_name, v_creator, trim(p_name))
+  on conflict (code) do nothing;
+  delete from public.room_messages where code = p_code;
+  delete from public.room_members where code = p_code;
+  delete from public.rooms where code = p_code;
+  return jsonb_build_object('status','ok');
+end $$;
+
+-- PRIMARY ADMIN ONLY: every room with creator, members, last activity.
+create or replace function public.onyx_primary_rooms_list(
+  p_aid text, p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  if not public.onyx_is_primary(p_aid, p_token) then
+    return null;
+  end if;
+  return coalesce((select jsonb_agg(row_to_json(t)::jsonb
+                                     order by t.last_activity desc nulls last)
+    from (
+      select r.code as code, r.name as name, r.creator_name as creator,
+             (select count(*)::int from public.room_members m
+               where m.code = r.code) as member_count,
+             coalesce((select jsonb_agg(m.name order by m.name)
+                         from public.room_members m where m.code = r.code),
+                      '[]'::jsonb) as members,
+             greatest(r.created_at,
+                      coalesce((select max(msg.created_at)
+                                  from public.room_messages msg
+                                 where msg.code = r.code), r.created_at))
+               as last_activity,
+             r.created_at as created_at
+        from public.rooms r
+       order by last_activity desc
+       limit 200) t), '[]'::jsonb);
+end $$;
+
+-- Rooms leaderboard now carries the creator too.
+create or replace function public.onyx_rooms_leaderboard()
+returns jsonb language sql stable security definer set search_path = public, extensions as $$
+  select coalesce(jsonb_agg(row_to_json(t)::jsonb order by t.average desc, t.total desc),
+                  '[]'::jsonb)
+  from (
+    select r.code as code, r.name as name, r.creator_name as creator,
+           count(m.name)::int as member_count,
+           coalesce(jsonb_agg(m.name order by m.name), '[]'::jsonb) as members,
+           coalesce(sum(public.onyx_member_points(m.name)), 0)::int as total,
+           round(coalesce(sum(public.onyx_member_points(m.name)), 0)::numeric
+                 / greatest(count(m.name), 1), 1) as average
+    from public.rooms r
+    join public.room_members m on m.code = r.code
+    group by r.code, r.name, r.creator_name
+    order by average desc, total desc
+    limit 50
+  ) t
+$$;
+
+revoke execute on function public.onyx_room_join2(text, text, text, text, text) from public;
+revoke execute on function public.onyx_room_join3(text, text, text, text, text) from public;
+revoke execute on function public.onyx_room_chat_send(text, text, text, text, text) from public;
+revoke execute on function public.onyx_room_chat_list(text, text, text, text, bigint) from public;
+revoke execute on function public.onyx_room_delete(text, text, text, text) from public;
+revoke execute on function public.onyx_primary_rooms_list(text, text) from public;
+revoke execute on function public.onyx_rooms_leaderboard() from public;
+grant execute on function public.onyx_room_join2(text, text, text, text, text) to anon, authenticated;
+grant execute on function public.onyx_room_join3(text, text, text, text, text) to anon, authenticated;
+grant execute on function public.onyx_room_chat_send(text, text, text, text, text) to anon, authenticated;
+grant execute on function public.onyx_room_chat_list(text, text, text, text, bigint) to anon, authenticated;
+grant execute on function public.onyx_room_delete(text, text, text, text) to anon, authenticated;
+grant execute on function public.onyx_primary_rooms_list(text, text) to anon, authenticated;
+grant execute on function public.onyx_rooms_leaderboard() to anon, authenticated;
+revoke all on public.rooms, public.room_members, public.room_messages,
+  public.deleted_rooms from anon, authenticated;
+
+-- ===================== v57: private chat between friends (edit 57) =====================
+-- 1-to-1 messages only between ACCEPTED friends. Server checks auth
+-- (student session or admin session) AND accepted friendship in either
+-- direction on every read/send; nobody else (including other admins)
+-- can read a pair's chat through these functions. Primary admin gets no
+-- special access here -- oversight stays rooms-only (edit 55).
+create table if not exists public.friend_messages (
+  id bigint generated always as identity primary key,
+  from_name text not null,
+  to_name text not null,
+  msg text not null check (char_length(msg) between 1 and 500),
+  created_at timestamptz not null default now(),
+  read_at timestamptz
+);
+create index if not exists friend_messages_pair_idx
+  on public.friend_messages (from_name, to_name, id);
+create index if not exists friend_messages_unread_idx
+  on public.friend_messages (to_name, read_at);
+alter table public.friend_messages enable row level security;
+revoke all on public.friend_messages from anon, authenticated;
+
+create or replace function public.onyx_are_friends(p_a text, p_b text)
+returns boolean language sql stable security definer set search_path = public, extensions as $$
+  select exists (
+    select 1 from public.friend_requests fr
+     where fr.status = 'accepted'
+       and ((fr.from_name = p_a and fr.to_name = p_b)
+         or (fr.from_name = p_b and fr.to_name = p_a)))
+$$;
+revoke execute on function public.onyx_are_friends(text, text) from public, anon, authenticated;
+
+create or replace function public.onyx_friend_chat_send(
+  p_name text, p_aid text, p_token text, p_friend text, p_msg text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare v_friend text; v_msg text := trim(coalesce(p_msg,''));
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return jsonb_build_object('status','auth');
+  end if;
+  v_friend := public.onyx_resolve_name(trim(coalesce(p_friend,'')));
+  if v_friend is null then return jsonb_build_object('status','notfound'); end if;
+  if not public.onyx_are_friends(p_name, v_friend) then
+    return jsonb_build_object('status','not_friends');
+  end if;
+  if v_msg = '' then return jsonb_build_object('status','empty'); end if;
+  insert into public.friend_messages (from_name, to_name, msg)
+  values (p_name, v_friend, left(v_msg, 500));
+  return jsonb_build_object('status','ok','name',v_friend);
+end $$;
+
+create or replace function public.onyx_friend_chat_list(
+  p_name text, p_aid text, p_token text, p_friend text, p_after bigint default 0)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare v_friend text;
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return jsonb_build_object('status','auth');
+  end if;
+  v_friend := public.onyx_resolve_name(trim(coalesce(p_friend,'')));
+  if v_friend is null then return jsonb_build_object('status','notfound'); end if;
+  if not public.onyx_are_friends(p_name, v_friend) then
+    return jsonb_build_object('status','not_friends');
+  end if;
+  update public.friend_messages set read_at = now()
+   where from_name = v_friend and to_name = p_name and read_at is null;
+  return jsonb_build_object('status','ok','name',v_friend,
+    'messages', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', m.id, 'name', m.from_name, 'msg', m.msg,
+        'at', extract(epoch from m.created_at) * 1000)
+        order by m.id)
+      from (select * from public.friend_messages
+             where ((from_name = p_name and to_name = v_friend)
+                 or (from_name = v_friend and to_name = p_name))
+               and id > coalesce(p_after,0)
+             order by id desc limit 200) m), '[]'::jsonb));
+end $$;
+
+create or replace function public.onyx_friend_unread(
+  p_name text, p_aid text, p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return null;
+  end if;
+  return coalesce((select jsonb_object_agg(from_name, n)
+    from (select from_name, count(*)::int as n
+            from public.friend_messages
+           where to_name = p_name and read_at is null
+           group by from_name) u), '{}'::jsonb);
+end $$;
+
+revoke execute on function public.onyx_friend_chat_send(text, text, text, text, text) from public;
+revoke execute on function public.onyx_friend_chat_list(text, text, text, text, bigint) from public;
+revoke execute on function public.onyx_friend_unread(text, text, text) from public;
+grant execute on function public.onyx_friend_chat_send(text, text, text, text, text) to anon, authenticated;
+grant execute on function public.onyx_friend_chat_list(text, text, text, text, bigint) to anon, authenticated;
+grant execute on function public.onyx_friend_unread(text, text, text) to anon, authenticated;
+revoke all on public.friend_messages from anon, authenticated;
+
+-- ===================== v61: reply/quote in chats (edit 61) =====================
+alter table public.room_messages
+  add column if not exists reply_to_id bigint,
+  add column if not exists reply_name text,
+  add column if not exists reply_msg text;
+alter table public.friend_messages
+  add column if not exists reply_to_id bigint,
+  add column if not exists reply_name text,
+  add column if not exists reply_msg text;
+
+-- Room chat list now carries the quote snapshot.
+create or replace function public.onyx_room_chat_list(
+  p_name text, p_aid text, p_token text, p_code text, p_after bigint default 0)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return null;
+  end if;
+  if exists (select 1 from public.deleted_rooms where code = p_code) then
+    return jsonb_build_object('status', 'deleted');
+  end if;
+  if not public.onyx_is_primary(p_aid, p_token)
+     and not exists (select 1 from public.room_members
+                      where code = p_code and name = trim(p_name)) then
+    return null;  -- members only
+  end if;
+  return jsonb_build_object(
+    'status', 'ok',
+    'name', (select name from public.rooms where code = p_code),
+    'creator', (select creator_name from public.rooms where code = p_code),
+    'member_count', (select count(*)::int from public.room_members where code = p_code),
+    'members', coalesce((select jsonb_agg(name order by name)
+                           from public.room_members where code = p_code), '[]'::jsonb),
+    'messages', coalesce((select jsonb_agg(row_to_json(t)::jsonb order by t.id) from (
+        select id, name, msg, created_at as at,
+               reply_to_id as reply_id, reply_name, reply_msg from (
+          select id, name, msg, created_at, reply_to_id, reply_name, reply_msg
+            from public.room_messages
+           where code = p_code and (coalesce(p_after,0) = 0 or id > p_after)
+           order by id desc limit 100) last100
+        order by id) t), '[]'::jsonb));
+end $$;
+
+-- Room chat send with optional quote (p_reply_id). The snapshot is taken
+-- from the quoted row in THIS room only; an id from elsewhere is ignored.
+drop function if exists public.onyx_room_chat_send(text, text, text, text, text);
+create or replace function public.onyx_room_chat_send(
+  p_name text, p_aid text, p_token text, p_code text, p_msg text,
+  p_reply_id bigint default null)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare v_id bigint; v_join text; v_qname text; v_qmsg text;
+begin
+  if p_msg is null or length(trim(p_msg)) = 0 or length(p_msg) > 500
+     or p_code is null or p_code !~ '^ROOM-[0-9]{1,10}$' then
+    return jsonb_build_object('status','invalid');
+  end if;
+  if exists (select 1 from public.deleted_rooms where code = p_code) then
+    return jsonb_build_object('status','deleted');
+  end if;
+  if public.onyx_is_primary(p_aid, p_token)
+     and not exists (select 1 from public.room_members
+                      where code = p_code and name = trim(p_name)) then
+    return jsonb_build_object('status','view_only');
+  end if;
+  v_join := public.onyx_room_join2(p_name, p_aid, p_token, p_code, p_code);
+  if v_join <> 'ok' then
+    return jsonb_build_object('status',
+      case when v_join in ('full','room_limit','deleted') then v_join
+           else 'not_member' end);
+  end if;
+  if p_reply_id is not null then
+    select name, left(msg, 200) into v_qname, v_qmsg
+      from public.room_messages where id = p_reply_id and code = p_code;
+  end if;
+  insert into public.room_messages (code, name, msg, reply_to_id, reply_name, reply_msg)
+  values (p_code, trim(p_name), trim(p_msg),
+          case when v_qname is null then null else p_reply_id end, v_qname, v_qmsg)
+  returning id into v_id;
+  return jsonb_build_object('status','ok','id',v_id);
+end $$;
+
+-- Friend chat send with optional quote (same-conversation only).
+drop function if exists public.onyx_friend_chat_send(text, text, text, text, text);
+create or replace function public.onyx_friend_chat_send(
+  p_name text, p_aid text, p_token text, p_friend text, p_msg text,
+  p_reply_id bigint default null)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare v_friend text; v_msg text := trim(coalesce(p_msg,''));
+        v_id bigint; v_qname text; v_qmsg text;
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return jsonb_build_object('status','auth');
+  end if;
+  v_friend := public.onyx_resolve_name(trim(coalesce(p_friend,'')));
+  if v_friend is null then return jsonb_build_object('status','notfound'); end if;
+  if not public.onyx_are_friends(p_name, v_friend) then
+    return jsonb_build_object('status','not_friends');
+  end if;
+  if v_msg = '' then return jsonb_build_object('status','empty'); end if;
+  if p_reply_id is not null then
+    select from_name, left(msg, 200) into v_qname, v_qmsg
+      from public.friend_messages
+     where id = p_reply_id
+       and ((from_name = p_name and to_name = v_friend)
+         or (from_name = v_friend and to_name = p_name));
+  end if;
+  insert into public.friend_messages
+    (from_name, to_name, msg, reply_to_id, reply_name, reply_msg)
+  values (p_name, v_friend, left(v_msg, 500),
+          case when v_qname is null then null else p_reply_id end, v_qname, v_qmsg)
+  returning id into v_id;
+  return jsonb_build_object('status','ok','name',v_friend,'id',v_id);
+end $$;
+
+-- Friend chat list now carries the quote snapshot.
+create or replace function public.onyx_friend_chat_list(
+  p_name text, p_aid text, p_token text, p_friend text, p_after bigint default 0)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare v_friend text;
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return jsonb_build_object('status','auth');
+  end if;
+  v_friend := public.onyx_resolve_name(trim(coalesce(p_friend,'')));
+  if v_friend is null then return jsonb_build_object('status','notfound'); end if;
+  if not public.onyx_are_friends(p_name, v_friend) then
+    return jsonb_build_object('status','not_friends');
+  end if;
+  update public.friend_messages set read_at = now()
+   where from_name = v_friend and to_name = p_name and read_at is null;
+  return jsonb_build_object('status','ok','name',v_friend,
+    'messages', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', m.id, 'name', m.from_name, 'msg', m.msg,
+        'at', extract(epoch from m.created_at) * 1000,
+        'reply_id', m.reply_to_id, 'reply_name', m.reply_name,
+        'reply_msg', m.reply_msg)
+        order by m.id)
+      from (select * from public.friend_messages
+             where ((from_name = p_name and to_name = v_friend)
+                 or (from_name = v_friend and to_name = p_name))
+               and id > coalesce(p_after,0)
+             order by id desc limit 200) m), '[]'::jsonb));
+end $$;
+
+revoke execute on function public.onyx_room_chat_send(text, text, text, text, text, bigint) from public;
+revoke execute on function public.onyx_friend_chat_send(text, text, text, text, text, bigint) from public;
+grant execute on function public.onyx_room_chat_send(text, text, text, text, text, bigint) to anon, authenticated;
+grant execute on function public.onyx_friend_chat_send(text, text, text, text, text, bigint) to anon, authenticated;
+revoke all on public.room_messages, public.friend_messages from anon, authenticated;
+
+-- ===================== v64: seen indicator (edit 64) =====================
+-- Friend chat list now also returns seen_id: the highest of MY messages
+-- the friend has read (read_at is stamped when they open the chat).
+create or replace function public.onyx_friend_chat_list(
+  p_name text, p_aid text, p_token text, p_friend text, p_after bigint default 0)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare v_friend text;
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return jsonb_build_object('status','auth');
+  end if;
+  v_friend := public.onyx_resolve_name(trim(coalesce(p_friend,'')));
+  if v_friend is null then return jsonb_build_object('status','notfound'); end if;
+  if not public.onyx_are_friends(p_name, v_friend) then
+    return jsonb_build_object('status','not_friends');
+  end if;
+  update public.friend_messages set read_at = now()
+   where from_name = v_friend and to_name = p_name and read_at is null;
+  return jsonb_build_object('status','ok','name',v_friend,
+    'seen_id', coalesce((select max(id) from public.friend_messages
+                          where from_name = p_name and to_name = v_friend
+                            and read_at is not null), 0),
+    'messages', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', m.id, 'name', m.from_name, 'msg', m.msg,
+        'at', extract(epoch from m.created_at) * 1000,
+        'reply_id', m.reply_to_id, 'reply_name', m.reply_name,
+        'reply_msg', m.reply_msg)
+        order by m.id)
+      from (select * from public.friend_messages
+             where ((from_name = p_name and to_name = v_friend)
+                 or (from_name = v_friend and to_name = p_name))
+               and id > coalesce(p_after,0)
+             order by id desc limit 200) m), '[]'::jsonb));
+end $$;
+
+-- Room seen: last-read message id per member, stamped on chat open.
+create table if not exists public.room_reads (
+  code text not null,
+  name text not null,
+  last_read_id bigint not null default 0,
+  updated_at timestamptz not null default now(),
+  primary key (code, name)
+);
+revoke all on public.room_reads from anon, authenticated;
+
+create or replace function public.onyx_room_chat_list(
+  p_name text, p_aid text, p_token text, p_code text, p_after bigint default 0)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare v_member boolean;
+begin
+  if not (public.onyx_student_ok(p_name, p_token)
+          or public.onyx_admin_ok(p_aid, p_token)) then
+    return null;
+  end if;
+  if exists (select 1 from public.deleted_rooms where code = p_code) then
+    return jsonb_build_object('status', 'deleted');
+  end if;
+  v_member := exists (select 1 from public.room_members
+                       where code = p_code and name = trim(p_name));
+  if not public.onyx_is_primary(p_aid, p_token) and not v_member then
+    return null;  -- members only
+  end if;
+  if v_member then
+    insert into public.room_reads (code, name, last_read_id, updated_at)
+    values (p_code, trim(p_name),
+            coalesce((select max(id) from public.room_messages where code = p_code), 0),
+            now())
+    on conflict (code, name) do update
+      set last_read_id = greatest(public.room_reads.last_read_id, excluded.last_read_id),
+          updated_at = now();
+  end if;
+  return jsonb_build_object(
+    'status', 'ok',
+    'name', (select name from public.rooms where code = p_code),
+    'creator', (select creator_name from public.rooms where code = p_code),
+    'member_count', (select count(*)::int from public.room_members where code = p_code),
+    'members', coalesce((select jsonb_agg(name order by name)
+                           from public.room_members where code = p_code), '[]'::jsonb),
+    'reads', coalesce((select jsonb_agg(jsonb_build_object(
+                           'name', name, 'last_read_id', last_read_id))
+                         from public.room_reads where code = p_code), '[]'::jsonb),
+    'messages', coalesce((select jsonb_agg(row_to_json(t)::jsonb order by t.id) from (
+        select id, name, msg, created_at as at,
+               reply_to_id as reply_id, reply_name, reply_msg from (
+          select id, name, msg, created_at, reply_to_id, reply_name, reply_msg
+            from public.room_messages
+           where code = p_code and (coalesce(p_after,0) = 0 or id > p_after)
+           order by id desc limit 100) last100
+        order by id) t), '[]'::jsonb));
+end $$;

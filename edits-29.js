@@ -66,6 +66,7 @@ body.print-lb #lbPrintArea{display:block;max-width:none;margin:0;padding:9mm 10m
 .chatQuote{background:rgba(0,0,0,.18);border-inline-start:4px solid var(--gold);border-radius:10px;padding:6px 10px;margin:6px 0;opacity:.92;cursor:pointer}
 .chatQuote b{font-size:12px;display:block}
 .chatQuote span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.5;opacity:.85}
+.chatSeen{font-size:11px;font-weight:900;opacity:.92;margin-top:2px}
 .chatReplyBtn{margin-top:6px;border:0;border-radius:999px;padding:3px 12px;font-weight:900;font-size:12px;cursor:pointer;background:rgba(201,162,39,.25);color:inherit}
 .chatReplyBar{display:flex;align-items:center;gap:8px;margin-top:10px}
 .chatReplyBar .chatQuote{flex:1;margin:0;cursor:default}
@@ -763,8 +764,8 @@ function renderFriends(){
 }
 
 /* ---------- edit 57: private friend chat (1-to-1) ---------- */
-let dmFriend=null,dmTimer=null,dmLastId=0,dmCentral=true,dmReply=null;
-window.openFriendChat=function(name){dmFriend=name;dmLastId=0;dmCentral=true;dmReply=null;bigView('friendchat')};
+let dmFriend=null,dmTimer=null,dmLastId=0,dmCentral=true,dmReply=null,dmSeenId=0;
+window.openFriendChat=function(name){dmFriend=name;dmLastId=0;dmSeenId=0;dmCentral=true;dmReply=null;bigView('friendchat')};
 async function paintDmBadges(){
  try{let r=await rpc('onyx_friend_unread',friendAuth(),8000);
   if(r.err||!r.v||typeof r.v!=='object')return;
@@ -798,12 +799,12 @@ window.loadFriendChat=async function(first){
  if(!r.err&&r.v&&r.v.status==='not_friends'){
   alert('الشات ده بين الأصحاب بس — ابعت طلب صداقة الأول 🤝');return renderFriends()}
  if(!r.err&&r.v&&Array.isArray(r.v.messages)){
-  dmCentral=true;let note=$q('#dmNote');if(note)note.textContent='';
+  dmCentral=true;let note=$q('#dmNote');if(note)note.textContent='';if(r.v.seen_id!=null)dmSeenId=Math.max(dmSeenId,+r.v.seen_id||0);
   let msgs=applyQuoteCache('dm:'+dmFriend,r.v.messages);
   if(first)box.innerHTML=msgs.length?msgs.map(m=>chatMsgHtml(m,'dm')).join(''):'<p class="dim">لسه مفيش رسائل — ابعت أول رسالة 💬</p>';
   else if(msgs.length){if(dmLastId===0)box.innerHTML='';box.insertAdjacentHTML('beforeend',msgs.map(m=>chatMsgHtml(m,'dm')).join(''))}
   if(msgs.length){dmLastId=Math.max(dmLastId,...msgs.map(m=>+m.id||0));box.scrollTop=box.scrollHeight}
-  return}
+  paintSeen('dm');return}
  /* pre-v57 SQL / offline: this device's local copy only */
  dmCentral=false;let note=$q('#dmNote');
  if(note)note.textContent='📴 الشات شغال على الجهاز ده بس لحد ما يتشغّل ملف SQL الجديد (supabase-v57.sql)، وبعده هيبقى بينك وبين صاحبك على كل الأجهزة.';
@@ -1149,6 +1150,18 @@ window.openRoomChat=function(code){primaryViewRoom=null;chatCode=code;chatLastId
    The quoted snapshot (reply_name/reply_msg) travels with the new
    message; the server re-derives it from the quoted id inside the
    same conversation, so nobody can forge a quote. */
+/* Edit 64: seen indicator under my messages. Friend chat: server
+   returns seen_id (highest of my messages the friend opened the chat
+   past); room chat: server returns each member's last-read id. The
+   5s poll repaints the labels in place, no re-render needed. */
+let roomReads=[];
+function seenLabel(ctx,id){
+ if(ctx==='dm')return (+id<=dmSeenId)?'✓✓ تمت المشاهدة 👁️':'✓ اتبعتت';
+ let names=(roomReads||[]).filter(r=>r.name!==user&&+r.last_read_id>=+id).map(r=>r.name);
+ return names.length?'👁️ شافها '+names.join('، '):'✓ اتبعتت'}
+function paintSeen(ctx){
+ document.querySelectorAll('[data-seen-ctx="'+ctx+'"]').forEach(el=>{
+  el.textContent=seenLabel(ctx,el.dataset.seenId)})}
 /* Edit 63: quote must survive sending. Before supabase-v61.sql runs,
    the central send falls back to the old function WITHOUT the quote,
    so the sent message came back plain. Keep a local quote cache keyed
@@ -1204,6 +1217,7 @@ function chatMsgHtml(m,ctx){
    ${qMsg?`<div class="chatQuote" ${m.reply_id?`data-quote-jump="cmsg-${ctx}-${m.reply_id}" title="روح للرسالة الأصلية"`:''}><b>${escH(qName||'')}</b><span dir="auto">${escH(qMsg)}</span></div>`:''}
    <div dir="auto" style="white-space:pre-wrap;line-height:1.7">${escH(m.msg)}</div>
    ${at?`<div style="font-size:11px;opacity:.75;font-weight:700">${at.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit'})}</div>`:''}
+   ${mine&&m.id?`<div class="chatSeen" data-seen-ctx="${ctx}" data-seen-id="${m.id}">${seenLabel(ctx,m.id)}</div>`:''}
    ${viewOnly?'':`<button type="button" class="chatReplyBtn" data-chat-reply="${ctx}" data-reply-id="${m.id||''}" data-reply-name="${escH(m.name)}" data-reply-msg="${escH(m.msg)}">↩️ رد</button>`}
   </div></div>`}
 function renderRoomChat(){
@@ -1245,12 +1259,12 @@ async function loadRoomChat(first){
    if(r.v.creator)primaryViewRoom.creator=r.v.creator;
    if(Array.isArray(r.v.members))primaryViewRoom.members=r.v.members;
    if(r.v.member_count!=null)primaryViewRoom.member_count=r.v.member_count}
-  applyRoomRpc(chatCode,r.v);paintRoomMembers();
+  applyRoomRpc(chatCode,r.v);paintRoomMembers();if(Array.isArray(r.v.reads))roomReads=r.v.reads;
   let msgs=applyQuoteCache('room:'+chatCode,r.v.messages);
   if(first)box.innerHTML=msgs.length?msgs.map(m=>chatMsgHtml(m,'room')).join(''):'<p class="dim">لسه مفيش رسائل 💬</p>';
   else if(msgs.length){if(chatLastId===0)box.innerHTML='';box.insertAdjacentHTML('beforeend',msgs.map(m=>chatMsgHtml(m,'room')).join(''))}
   if(msgs.length){chatLastId=Math.max(chatLastId,...msgs.map(m=>+m.id||0));box.scrollTop=box.scrollHeight}
-  return}
+  paintSeen('room');return}
  /* pre-v44/v55 SQL / offline: this device's local chat (members only) */
  chatCentral=false;let note=$q('#chatNote');
  let[,b]=B(),room=(b.rooms||[]).find(x=>x.code===chatCode),msgs=(room&&room.chat)||[];
