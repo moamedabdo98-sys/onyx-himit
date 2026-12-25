@@ -354,7 +354,7 @@ function drawerHtml(){
   ${item('👤','ملفي وإنجازاتي','bigView(\'profile\')')}
   ${item('🖼️','الصورة الشخصية وإعدادات الحساب','bigView(\'account\')')}
   ${item('📝','ملاحظاتي','bigView(\'notes\')')}
-  ${typeof isPrimary==='function'&&isPrimary()?item('🎓','شهادة إنجاز','bigView(\'cert\')'):''}
+  ${typeof isPrimary==='function'&&isPrimary()?item('🎓','شهادة إنجاز','showCertMaker()'):''}
   <div class="dhead">⚙️ الإعدادات</div>
   ${item('⚙️','الإعدادات','bigView(\'settings\')')}
   ${item('🌙','الوضع الليلي / النهاري','toggleTheme()')}

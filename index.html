@@ -736,12 +736,39 @@ function streakFromDays(days){let set=new Set(days||[]),n=0,d=new Date();
  let iso=x=>x.toISOString().slice(0,10);
  if(!set.has(iso(d)))d.setDate(d.getDate()-1);
  while(set.has(iso(d))){n++;d.setDate(d.getDate()-1)}return n}
+/* Edit 80: no achievement-certificate section for anyone. The ONLY way a
+   certificate is made: PRIMARY ADMIN opens it from the side menu, picks a
+   name from the registered list, and adminStudentName shows/prints it. */
+let certNames=[];
+async function showCertMaker(){
+ if(!isPrimary())return alert('الشهادات للبرايمري أدمن بس 🔒');
+ adminOpen=true;navEnter('cert-maker');paintChrome();scrollTo(0,0);
+ app.innerHTML=`<section class="anim-rise" style="max-width:672px;margin:auto;padding-top:24px">
+ <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-weight:900" onclick="goBack()">→ رجوع</button>
+ <h1 style="margin:16px 0 0;font-size:30px;font-weight:900">🎓 اعمل شهادة إنجاز</h1>
+ <p class="dim" style="font-weight:800">اختار اسم الطالب من المسجّلين واعمله الشهادة واطبعها — دي للبرايمري أدمن بس 👑</p>
+ <div class="glass" style="padding:24px;margin-top:20px;text-align:center;font-weight:900">⏳ بجيب أسماء المسجّلين…</div></section>`;
+ let names=[],atok=localStorage.getItem('onyx_admin_token');
+ if(atok){let rr=await rpc('onyx_admin_data',{p_aid:'elsamahy',p_token:atok},15000);
+  if(!rr.err&&rr.v&&Array.isArray(rr.v.students))names=rr.v.students.map(r=>r.name)}
+ ['السماحي','ياسمين','الحلواني'].forEach(n=>{if(!names.includes(n))names.unshift(n)});
+ Object.keys(JSON.parse(localStorage.getItem('onyx_users')||'{}')).forEach(n=>{if(!names.includes(n))names.push(n)});
+ certNames=names;adminUsers=names;
+ app.innerHTML=`<section class="anim-rise" style="max-width:672px;margin:auto;padding-top:24px">
+ <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-weight:900" onclick="goBack()">→ رجوع</button>
+ <h1 style="margin:16px 0 0;font-size:30px;font-weight:900">🎓 اعمل شهادة إنجاز</h1>
+ <p class="dim" style="font-weight:800">اختار اسم الطالب من المسجّلين (${names.length}) واعمله الشهادة واطبعها — دي للبرايمري أدمن بس 👑</p>
+ <input placeholder="🔍 دوّر باسم الطالب…" style="margin-top:12px" oninput="document.querySelectorAll('.cert-name-row').forEach(r=>r.style.display=r.dataset.name.toLowerCase().includes(this.value.trim().toLowerCase())?'':'none')">
+ <div class="list" style="margin-top:12px">${names.map((u,i)=>`<div class="glass cert-name-row" data-name="${esc(u)}" style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+ <b style="font-weight:900">👤 ${esc(u)}${adminBadge(u)}</b>
+ <button class="pill pressable" style="background:var(--gold);color:#2e2203;padding:8px 16px;font-size:14px;font-weight:900" onclick="adminStudentName(certNames[${i}],'cert')">🎓 اعمل شهادة</button></div>`).join('')||'<p class="dim" style="font-weight:700">لسه مفيش حد سجّل.</p>'}</div>
+ </section>`}
 function adminStudent(i){adminStudentName(adminUsers[i])}
-async function adminStudentName(u){
+async function adminStudentName(u,from){
  if(!isPrimary())return alert('عرض حساب الطالب وطباعة شهادته للبرايمري أدمن بس 🔒');
  if(!u)return;adminOpen=true;navEnter('admin-student',u);paintChrome();scrollTo(0,0);
  app.innerHTML=`<section class="anim-rise" style="max-width:900px;margin:auto;padding-top:24px">
- <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-weight:900" onclick="adminPanel()">→ رجوع للوحة الإدارة</button>
+ <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-weight:900" onclick="${from==='cert'?'showCertMaker()':'adminPanel()'}">→ رجوع</button>
  <div class="glass" style="padding:24px;margin-top:20px;text-align:center;font-weight:900">⏳ بجيب حساب «${esc(u)}»…</div></section>`;
  let st=null,atok=localStorage.getItem('onyx_admin_token');
  if(atok){let rr=await rpc('onyx_admin_student_account',{p_aid:'elsamahy',p_token:atok,p_name:u},15000);
@@ -771,7 +798,7 @@ async function adminStudentName(u){
       bonus:lBonus,days:((local.big||{}).days)||[]}}}
  let stat=(n,label)=>`<div class="glass anim-pop" style="padding:16px;text-align:center"><div style="font-size:28px;font-weight:900">${n}</div><div class="dim" style="font-size:14px;font-weight:700">${label}</div></div>`;
  app.innerHTML=`<section class="anim-rise" style="max-width:900px;margin:auto;padding-top:24px">
- <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-weight:900" onclick="adminPanel()">→ رجوع للوحة الإدارة</button>
+ <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-weight:900" onclick="${from==='cert'?'showCertMaker()':'adminPanel()'}">→ رجوع</button>
  <div class="glass" style="padding:24px;margin-top:20px;text-align:center">
   ${st.avatar?`<img src="${st.avatar}" alt="" style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:4px solid var(--gold)">`:'<div style="font-size:72px;line-height:1">👤</div>'}
   <h1 style="margin:10px 0 0;font-size:28px;font-weight:900">${esc(u)}${adminBadge(u)}</h1>
@@ -1934,7 +1961,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=79;
+ const ONYX_BUILD=80;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -1964,4 +1991,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=79"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=79"></script></body></html>
+</script><script src="big-update.js?v=80"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=80"></script></body></html>
