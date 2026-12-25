@@ -107,6 +107,21 @@ td .tile{border-radius:12px}
 .lec-card{border-radius:16px;padding:13px 15px;line-height:1.85;font-size:15.5px}
 .lec-num{display:inline-grid;place-items:center;height:26px;min-width:26px;border-radius:9px;color:#fff;font-weight:900;font-size:13px;margin-inline-end:7px;vertical-align:middle}
 .lec-ex{border-radius:16px;padding:14px 16px;background:var(--goodbg);color:var(--good);line-height:1.85}
+/* 📊 tables v2 — frames, per-type & per-row colors */
+.tblwrap{border:2px solid var(--tblc,var(--gold));box-shadow:0 8px 26px color-mix(in srgb,var(--tblc,var(--gold)) 22%,transparent)}
+th{border-bottom:3px solid var(--tblc,var(--gold));background:linear-gradient(180deg,color-mix(in srgb,var(--tblc,var(--gold)) 20%,var(--surface)),color-mix(in srgb,var(--tblc,var(--gold)) 9%,var(--surface)))}
+td{border-top:1.5px solid color-mix(in srgb,var(--tblc,var(--gold)) 26%,var(--border))}
+td+td,th+th{border-inline-start:1.5px solid color-mix(in srgb,var(--tblc,var(--gold)) 22%,var(--border))}
+tbody tr:nth-child(even) td,tr:nth-child(even) td{background:color-mix(in srgb,var(--tblc,var(--gold)) 8%,var(--surface))}
+tbody tr:hover td,tr:hover td{background:color-mix(in srgb,var(--tblc,var(--gold)) 16%,var(--surface))}
+tr td:first-child{border-inline-start:6px solid #7c3aed}
+tr:nth-child(6n+2) td:first-child{border-inline-start-color:#c9a227}
+tr:nth-child(6n+3) td:first-child{border-inline-start-color:#0ea5a4}
+tr:nth-child(6n+4) td:first-child{border-inline-start-color:#ec4899}
+tr:nth-child(6n+5) td:first-child{border-inline-start-color:#3b82f6}
+tr:nth-child(6n) td:first-child{border-inline-start-color:#f97316}
+tr:first-child td:first-child{border-inline-start-color:var(--tblc,var(--gold))}
+td bdi{unicode-bidi:isolate;font-weight:800}
 .opt{display:block;width:100%;text-align:start;margin-top:8px;padding:12px 16px;border-radius:12px;background:var(--surface2);font-weight:700}.opt.right{background:var(--goodbg);color:var(--good)}.opt.wrong{background:var(--badbg);color:var(--bad)}
 .encourage{margin-top:18px;padding:18px 20px;text-align:center;border:2px solid color-mix(in srgb,var(--gold) 55%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 14%,var(--surface)),color-mix(in srgb,var(--accent) 12%,var(--surface)))}
 .encourage .enc-ico{font-size:28px}.encourage .enc-txt{font-size:20px;font-weight:900;margin-top:4px;transition:opacity .35s}.encourage .enc-sub{color:var(--dim);font-size:13px;font-weight:700;margin-top:4px}
@@ -1190,13 +1205,25 @@ function resetSection(id,section){let names={bank:'بنك الأسئلة',traini
 
 
 /* 📊 table cells: direction/alignment by each cell's own language */
-(function(){function fix(root){(root.querySelectorAll?root:document).querySelectorAll('table th:not([data-td]),table td:not([data-td])').forEach(c=>{c.dataset.td=1;
+(function(){function kind(tb){if(tb.dataset.kind)return;let h=(tb.querySelector('tr')?.textContent||'');
+ let k=/لو شفت/.test(h)?['trig','#ec4899']:/قانون|قوانين/.test(h)?['formula','#0ea5a4']:/مستوى|النظام/.test(h)?['levels','#3b82f6']:/توالي|توازي/.test(h)?['compare','#f97316']:['rules','#7c3aed'];
+ tb.dataset.kind=k[0];tb.style.setProperty('--tblc',k[1]);let w=tb.closest('.tblwrap');if(w)w.style.setProperty('--tblc',k[1])}
+ function wrapLatin(c){let walker=document.createTreeWalker(c,NodeFilter.SHOW_TEXT),nodes=[];
+  while(walker.nextNode()){let n=walker.currentNode;if(n.parentElement.closest('button,code,bdi,pre'))continue;if(/[A-Za-z]/.test(n.nodeValue))nodes.push(n)}
+  nodes.forEach(n=>{let frag=document.createDocumentFragment(),last=0,m,re=/[A-Za-z][A-Za-z0-9_.+\-*\/=<>!&|%()\[\]{}:;,']*(?: [A-Za-z0-9_.+\-*\/=<>!&|%()\[\]{}:;,']+)*/g;
+   while((m=re.exec(n.nodeValue))){if(m.index>last)frag.appendChild(document.createTextNode(n.nodeValue.slice(last,m.index)));
+    let b=document.createElement('bdi');b.textContent=m[0].trimEnd();frag.appendChild(b);
+    let trail=m[0].slice(m[0].trimEnd().length);if(trail)frag.appendChild(document.createTextNode(trail));last=m.index+m[0].length}
+   if(last<n.nodeValue.length)frag.appendChild(document.createTextNode(n.nodeValue.slice(last)));
+   n.parentNode.replaceChild(frag,n)})}
+ function fix(root){(root.querySelectorAll?root:document).querySelectorAll('table').forEach(kind);
+ (root.querySelectorAll?root:document).querySelectorAll('table th:not([data-td]),table td:not([data-td])').forEach(c=>{c.dataset.td=1;
  if(c.tagName==='TH')c.setAttribute('scope','col');
  if(c.querySelector('button'))return;
  let t=(c.textContent||'').trim().replace(/^[\s👀💡🧮📊#•\-–—:：]+/,'');if(!t)return;
  let ar=t.search(/[\u0600-\u06FF]/),en=t.search(/[A-Za-z0-9]/);
  if(en>-1&&(ar<0||en<ar)){c.setAttribute('dir','ltr');if(/^[0-9+\-.,/=%\s]+$/.test(t))c.classList.add('num')}
- else if(ar>-1)c.setAttribute('dir','rtl')})}
+ else if(ar>-1){c.setAttribute('dir','rtl');wrapLatin(c)}})}
  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)fix(n)}))).observe(document.body,{childList:true,subtree:true});
  fix(document)})();
 render();
