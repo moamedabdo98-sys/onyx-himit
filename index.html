@@ -440,18 +440,24 @@ else if(await hash('onyx-admin:'+aid+':'+p)!==ADMINS[aid])return alert('كلمة
 user=n;isAdmin=true;sessionStorage.setItem('onyx_admin',aid);localStorage.setItem('onyx_admin_id',aid);
 if(ownerReset){writeProgress(n,{done:{},ans:{},pick:{},pos:{}},{allowShrink:true});allowShrinkSave=true;shrinkGen++;sbSaveProgress()}
 else{applyServerProgress(n,null);await pullAdminProgress();lastSync=Date.now()}}
-else{isAdmin=false;sessionStorage.removeItem('onyx_admin');let h=await hash(p);
+else{isAdmin=false;sessionStorage.removeItem('onyx_admin');let h=await hash(p),isNew=false;
 let rr=await rpc('onyx_login',{p_name:n,p_password:p});
 if(!rr.err&&rr.v){if(rr.v.status==='cancelled')return alert('كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق');
 if(rr.v.status==='duplicate')return alert('الاسم ده مسجل قبل كده بحساب تاني 🚫 كل اسم لحساب واحد بس. لو ده حسابك ادخل باسمك بالظبط، ولو نسيت كلمة السر استخدم كود الاسترجاع من الفريق');
 if(rr.v.status==='exists'||rr.v.status==='wrong')return alert('الاسم ده مسجل قبل كده وكلمة السر مش بتاعته 🚫 لو ده حسابك اتأكد من كلمة السر، ولو نسيتها استخدم كود الاسترجاع من الفريق');
 if(rr.v.status!=='ok')return alert('كلمة السر غلط');
 localStorage.setItem('onyx_token',rr.v.token);
-n=rr.v.name||n;applyServerProgress(n,rr.v.progress);
-user=n;localStorage.setItem('onyx_user',user);lastSync=Date.now();sbSaveProgress();return render()}
+n=rr.v.name||n;
+/* Edit 42: optional profile-picture step right after a NEW registration.
+   Server reports created (v42 SQL); before that SQL runs, infer it: no
+   local account on this device + no server progress yet. Students with
+   progress never see it, and the step is skippable / asked once. */
+isNew=rr.v.created===true||(rr.v.created===undefined&&!localStorage.getItem('onyx_'+n)&&progCounts(rr.v.progress||{})===0);
+applyServerProgress(n,rr.v.progress);
+user=n;localStorage.setItem('onyx_user',user);lastSync=Date.now();sbSaveProgress();render();if(isNew&&window.avatarStep)avatarStep();return}
 let rows=await sb('students?name=eq.'+sbEnc(n)+'&select=name,pass_hash');
 if(rows!==null){if(rows.length){if(rows[0].pass_hash!==h)return alert(rows[0].pass_hash===null?'كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق':'كلمة السر غلط')}
-else await sb('students',{method:'POST',body:JSON.stringify({name:n,pass_hash:h})});
+else{isNew=true;await sb('students',{method:'POST',body:JSON.stringify({name:n,pass_hash:h})})}
 let pr=await sb('progress?name=eq.'+sbEnc(n)+'&select=data');if(pr&&pr.length)applyServerProgress(n,pr[0].data)}
 else{let users=JSON.parse(localStorage.getItem('onyx_users')||'{}');
 /* Edit 40: never silently create a local-only account -- it never reaches
@@ -462,7 +468,7 @@ if(n in users&&users[n]!==h)return alert(users[n]===null?'كلمة سرك اتل
 if(!(n in users)){let d=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');d[n]=Date.now();localStorage.setItem('onyx_user_dates',JSON.stringify(d))}
 users[n]=h;localStorage.setItem('onyx_users',JSON.stringify(users))}
 user=n}
-localStorage.setItem('onyx_user',user);sbSaveProgress();render()}
+localStorage.setItem('onyx_user',user);sbSaveProgress();render();if(typeof isNew!=='undefined'&&isNew&&window.avatarStep)avatarStep()}
 function logout(){navStack=[];lastView=null;localStorage.removeItem('onyx_user');localStorage.removeItem('onyx_token');localStorage.removeItem('onyx_admin_token');localStorage.removeItem('onyx_admin_id');sessionStorage.removeItem('onyx_admin');user=null;isAdmin=false;render()}
 function render(){adminOpen=false;navEnter('home');paintChrome();scrollTo(0,0);
 if(!user){app.innerHTML=`<section class="login anim-rise"><div class="anim-floaty" style="font-size:60px">🎓</div><h1 class="grad">أهلًا بيك 👋</h1>
@@ -1564,7 +1570,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=41;
+ const ONYX_BUILD=42;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -1594,4 +1600,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=39"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=39"></script></body></html>
+</script><script src="big-update.js?v=39"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=42"></script></body></html>

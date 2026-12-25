@@ -217,12 +217,34 @@ window.closeDrawer=function(){let w=$q('#onyxDrawerWrap');if(w)w.classList.remov
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 
 /* ---------- profile picture ---------- */
-window.pickAvatar=function(input){let f=input.files&&input.files[0];if(!f)return;
+function closeAvatarStep(){let w=$q('#avatarStep');if(w)w.remove()}
+window.skipAvatarStep=function(){let[s,b]=B();b.avatarPrompted=true;save(s);closeAvatarStep()};
+/* Edit 42: optional step shown once right after registration (login()
+   calls it only for a brand-new account). Skip is a first-class choice:
+   backdrop tap = skip, and it never asks again (avatarPrompted syncs
+   with progress). Picture can be added later from account settings. */
+window.avatarStep=function(){if(!user||$q('#avatarStep'))return;let[,b]=B();
+ if(b.avatar||b.avatarPrompted)return;
+ let w=document.createElement('div');w.id='avatarStep';w.setAttribute('role','dialog');w.setAttribute('aria-label','إضافة صورة شخصية اختيارية');
+ w.style.cssText='position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,5,20,.6);backdrop-filter:blur(3px)';
+ w.innerHTML=`<section class="glass anim-pop" style="max-width:420px;width:100%;padding:26px;text-align:center;border-radius:24px">
+  <div style="font-size:64px;line-height:1">🖼️</div>
+  <h2 style="margin:12px 0 6px;font-size:24px;font-weight:900">أهلًا بيك في ONYX 🎉</h2>
+  <p style="margin:0;font-weight:800">تحب تضيف صورة شخصية لحسابك؟</p>
+  <p class="dim" style="font-size:14px">اختيارية تمامًا — هتظهر في القائمة وملفك ولوحة الصدارة، وتقدر تضيفها أو تغيّرها في أي وقت من إعدادات الحساب.</p>
+  <label class="submit pressable" style="display:block;cursor:pointer;margin-top:16px">📷 اختار صورة
+   <input type="file" accept="image/*" style="display:none" onchange="pickAvatar(this,true)"></label>
+  <button type="button" class="pill pressable" style="margin-top:12px;padding:12px 28px;font-weight:900" onclick="skipAvatarStep()">تخطي دلوقتي ⏭️</button>
+ </section>`;
+ w.addEventListener('click',e=>{if(e.target===w)skipAvatarStep()});
+ document.body.appendChild(w)};
+window.pickAvatar=function(input,step){let f=input.files&&input.files[0];if(!f)return;
  let img=new Image(),url=URL.createObjectURL(f);
  img.onload=()=>{let c=document.createElement('canvas');c.width=c.height=256;let x=c.getContext('2d');
   let m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,256,256);
-  let[s,b]=B();b.avatar=c.toDataURL('image/jpeg',.82);save(s);URL.revokeObjectURL(url);
-  paintChrome();bigView('account');alert('اتحطت صورتك الشخصية ✅')};
+  let[s,b]=B();b.avatar=c.toDataURL('image/jpeg',.82);b.avatarPrompted=true;save(s);URL.revokeObjectURL(url);
+  paintChrome();if(step){closeAvatarStep();render()}else{bigView('account');alert('اتحطت صورتك الشخصية ✅')}};
+ img.onerror=()=>{URL.revokeObjectURL(url);alert('الصورة دي ما اتقرتش، جرّب صورة تانية 📷')};
  img.src=url};
 window.removeAvatar=function(){let[s,b]=B();b.avatar=null;save(s);paintChrome();bigView('account')};
 
