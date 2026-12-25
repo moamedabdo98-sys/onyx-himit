@@ -42,12 +42,23 @@ background:linear-gradient(145deg,var(--surface2),var(--surface));border:3px sol
 .lbPager button{padding:9px 20px;border-radius:999px;font-weight:900;background:var(--surface2);border:2px solid var(--border);color:inherit;cursor:pointer}
 .lbPager button:disabled{opacity:.4;cursor:default}
 #lbPrintArea{display:none}
-@media print{body.print-lb>*:not(#lbPrintArea){display:none!important}
-body.print-lb{background:#fff!important}
-body.print-lb #lbPrintArea{display:block;color:#111;font-family:inherit;padding:24px}
-#lbPrintArea table{width:100%;border-collapse:collapse;margin:10px 0 22px}
-#lbPrintArea th,#lbPrintArea td{border:1px solid #999;padding:8px 10px;text-align:right;font-size:15px}
-#lbPrintArea th{background:#f3e8c8}}
+/* Edit 59: leaderboard print is the site itself -- same gradient, glass
+   cards, seg chips, lbrows, avatars, badges and colours, never a white
+   table. print-color-adjust forces the browser to keep every colour. */
+@media print{@page{size:A4 portrait;margin:0}
+body.print-lb>*:not(#lbPrintArea){display:none!important}
+body.print-lb{margin:0;background:linear-gradient(180deg,#fff9f0,#fdf1e3 55%,#fdeeda)!important;color:var(--text)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.print-lb.dark{background:linear-gradient(180deg,#0b1020,#0e1430 55%,#101736)!important}
+body.print-lb #lbPrintArea{display:block;max-width:none;margin:0;padding:9mm 10mm 12mm;color:var(--text);font-family:inherit;line-height:1.65;background:linear-gradient(180deg,#fff9f0,#fdf1e3 55%,#fdeeda)}
+body.print-lb.dark #lbPrintArea{background:linear-gradient(180deg,#0b1020,#0e1430 55%,#101736)}
+#lbPrintArea,#lbPrintArea *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+#lbPrintArea .anim-rise,#lbPrintArea .anim-pop{animation:none!important}
+#lbPrintArea .lbrow,#lbPrintArea .seg button,#lbPrintArea .lbPager{break-inside:avoid;page-break-inside:avoid}
+#lbPrintArea button{cursor:default}
+#lbPrintArea button:disabled{opacity:1;color:inherit}
+#lbPrintArea .lbPrintMeta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 4px}
+#lbPrintArea .lbPrintMeta span{border-radius:999px;padding:6px 14px;font-size:14px;font-weight:900;background:var(--surface);box-shadow:var(--shadow);border:2px solid var(--border)}
+#lbPrintArea .lbPrintMeta .gold{background:linear-gradient(135deg,#f2dc8a,#c9a227 60%,#9a7b1a);color:#2e2203;border-color:#9a7b1a}}
 .addFriendBtn{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--gold);background:rgba(201,162,39,.15);color:inherit;font-size:22px;font-weight:900;line-height:1;cursor:pointer;display:grid;place-items:center}
 .addFriendBtn:hover{background:var(--gold);color:#2e2203}
 .addFriendBtn:disabled{opacity:.75;cursor:default;font-size:15px;width:auto;padding:0 12px;border-radius:999px}
@@ -460,27 +471,58 @@ function paintRoomLbRows(){let el=$q('#roomLbRows');if(!el)return;let rows=roomL
    <span style="margin-inline-start:auto;font-weight:900">متوسط ⭐ ${(+r.average).toFixed(1).replace(/\.0$/,'')}</span></div>`}).join('')
    +lbPagerHtml('room',roomLbPage,rows.length)
    :'<p class="dim">لسه مفيش غرف — اعمل غرفة من «الأصدقاء والغرف» وشارك الكود مع صحابك 👥</p>'}
-/* Edit 54: print the CURRENT leaderboard page (students + rooms, 10 each) */
+/* Edit 59 (replaces edit 54's white table): print the CURRENT leaderboard
+   page exactly as it looks on the site -- same title, subject/period seg
+   chips with the selected one lit, glass cards, lbrows with medals,
+   avatars, admin badges, stars, room members/totals/averages, pager info
+   and the explanatory notes. Only interactive bits (+ friend button,
+   back/refresh) are left out. Solved counts stay hidden (edit 56). */
+function lbPrintPager(page,total){
+ let pages=Math.max(1,Math.ceil(total/LB_PAGE));
+ return total>LB_PAGE?`<div class="lbPager">
+  <button disabled>→ السابق</button>
+  <b>صفحة ${page+1} من ${pages} • ${page*LB_PAGE+1}–${Math.min(total,(page+1)*LB_PAGE)} من ${total}</b>
+  <button disabled>التالي ←</button></div>`:''}
 window.printLeaderboardPage=function(){
  let old=document.getElementById('lbPrintArea');if(old)old.remove();
  let subj=lbSubject==='all'?'كل المواد':DATA.find(x=>x.id===lbSubject).ar;
  let per={daily:'يومية',weekly:'أسبوعية',monthly:'شهرية'}[lbPeriod];
  let sOff=lbPage*LB_PAGE,rOff=roomLbPage*LB_PAGE;
+ let sPages=Math.max(1,Math.ceil(lbCache.length/LB_PAGE)),rPages=Math.max(1,Math.ceil(roomLbCache.length/LB_PAGE));
+ let date=new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ let studentRows=lbCache.length?lbCache.slice(sOff,sOff+LB_PAGE).map((r,j)=>{let i=sOff+j;return `<div class="lbrow ${r.name===user?'me':''}">
+   <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
+   <span style="display:flex;align-items:center;gap:10px;text-align:start">
+   ${r.avatar&&/^data:image\//.test(r.avatar)?`<img class="avatarImg" src="${escH(r.avatar)}" alt="">`:'<span style="font-size:28px">👤</span>'}
+   <b style="text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:4px">${escH(r.name)}</b>${adminBadge(r.name)}</span><span style="margin-inline-start:auto;font-weight:900">⭐ ${r.pts}</span></div>`}).join('')
+   +lbPrintPager(lbPage,lbCache.length)
+   :'<p class="dim">لسه مفيش نقاط في الفترة دي — حل أول سؤال وافتح الصدارة 💪</p>';
+ let roomRows=roomLbCache.length?roomLbCache.slice(rOff,rOff+LB_PAGE).map((r,j)=>{let i=rOff+j;return `<div class="lbrow ${(r.members||[]).includes(user)?'me':''}">
+   <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
+   <span>👥 <b>${escH(r.name)}</b><br><span class="dim" style="font-size:13px;font-weight:700">${r.member_count} عضو • مجموع ${r.total} ⭐${(r.members||[]).length?' • '+r.members.map(escH).join('، '):''}</span></span>
+   <span style="margin-inline-start:auto;font-weight:900">متوسط ⭐ ${(+r.average).toFixed(1).replace(/\.0$/,'')}</span></div>`}).join('')
+   +lbPrintPager(roomLbPage,roomLbCache.length)
+   :'<p class="dim">لسه مفيش غرف — اعمل غرفة من «الأصدقاء والغرف» وشارك الكود مع صحابك 👥</p>';
  let div=document.createElement('div');div.id='lbPrintArea';div.dir='rtl';
- div.innerHTML=`<h1 style="text-align:center;margin:0">🏆 لوحة صدارة ONYX HIMIT</h1>
- <p style="text-align:center;font-weight:800">${escH(subj)} • ${per} • صفحة ${lbPage+1} • ${new Date().toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric'})}</p>
- <table><tr><th>الترتيب</th><th>الاسم</th><th>النقاط ⭐</th></tr>
- ${lbCache.slice(sOff,sOff+LB_PAGE).map((r,j)=>`<tr><td>${sOff+j+1}</td><td>${escH(r.name)}</td><td>${r.solved||0}</td><td>${r.pts}</td></tr>`).join('')||'<tr><td colspan="4">لا توجد نتائج</td></tr>'}</table>
- <h2>👥 صدارة الغرف — صفحة ${roomLbPage+1}</h2>
- <table><tr><th>الترتيب</th><th>الغرفة</th><th>الأعضاء</th><th>المجموع ⭐</th><th>المتوسط ⭐</th></tr>
- ${roomLbCache.slice(rOff,rOff+LB_PAGE).map((r,j)=>`<tr><td>${rOff+j+1}</td><td>${escH(r.name)}</td><td>${r.member_count} — ${(r.members||[]).map(escH).join('، ')}</td><td>${r.total}</td><td>${(+r.average).toFixed(1).replace(/\.0$/,'')}</td></tr>`).join('')||'<tr><td colspan="5">لا توجد غرف</td></tr>'}</table>
- <p style="text-align:center;font-weight:800">Prepared by Team: ONYX</p>`;
+ div.innerHTML=`<section style="padding-top:4px">
+  <h1 style="font-size:30px;font-weight:900;margin:0 0 10px">🏆 لوحة الصدارة</h1>
+  <div class="lbPrintMeta"><span class="gold">ONYX HIMIT</span><span>📅 ${escH(date)}</span><span>🏆 صدارة ${escH(subj)} — ${per}</span><span>صفحة الطلاب ${lbPage+1} من ${sPages}</span><span>صفحة الغرف ${roomLbPage+1} من ${rPages}</span></div>`+
+ card('🏆 صدارة '+subj,
+ `<div class="seg">${[['all','🌟 الكل'],...DATA.map(x=>[x.id,x.icon+' '+x.ar])].map(([id,l])=>`<button disabled class="${lbSubject===id?'on':''}">${l}</button>`).join('')}</div>
+  <div class="seg">${[['daily','📅 يومية'],['weekly','🗓️ أسبوعية'],['monthly','🌙 شهرية']].map(([id,l])=>`<button disabled class="${lbPeriod===id?'on':''}">${l}</button>`).join('')}</div>
+  <div>${studentRows}</div>
+  <p class="dim">النقاط بتتحسب من إجاباتك الصح والمحاضرات والامتحانات في كل مادة لوحدها.</p>`)+
+ card('👥 صدارة الغرف — متوسط نقاط الأعضاء',
+  `<div>${roomRows}</div>
+   <p class="dim">نقاط الغرفة = مجموع نقاط كل أعضائها ÷ عددهم، عشان الغرفة الصغيرة الشاطرة تنافس الكبيرة بعدل ⚖️</p>`)+
+ `<div class="prepared" style="margin-top:26px"><div class="pb">Prepared by</div><div class="team">Team: <span class="grad">ONYX</span></div>
+  <div class="divider"><i></i><b></b><i></i></div></div></section>`;
  document.body.appendChild(div);
  document.body.classList.add('print-lb');
  let done=()=>{document.body.classList.remove('print-lb');div.remove();removeEventListener('afterprint',done)};
  addEventListener('afterprint',done);
- setTimeout(()=>window.print(),60);
- setTimeout(done,3000)};
+ setTimeout(()=>window.print(),80);
+ setTimeout(done,120000)};
 function renderLeaderboard(){
  navEnter('big-leaderboard');paintChrome();
  app.innerHTML=head('🏆 لوحة الصدارة')+
