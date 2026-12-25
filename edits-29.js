@@ -276,24 +276,33 @@ let snap=null;
    entries get deterministic ids (subject+from->to) so the same jump
    seen on two devices dedupes, and negative deltas are recorded too
    (un-marking a lecture / resetting a section must net out, not farm
-   period points). (3) periodPoints caps at the real total. */
+   period points). (3) periodPoints caps at the real total.
+   Edit 91: the reconcile dropped seed82 too and re-seeded it dated
+   TODAY on every page load, so historical points counted in the DAILY
+   leaderboard every day forever (daily always equalled the total).
+   seed82 entries now keep their original date; only pre-82 seeds are
+   dropped, and a later unrecorded remainder lands as a dated adj82.
+   Delta ids also carry the day, so the same jump dedupes across
+   devices that day but a genuine repeat on a later day still counts. */
 function snapshot(s){let o={};DATA.forEach(x=>o[x.id]=subjPoints(s,x.id));return o}
 function ledgerTick(){if(!user)return;let[s,b]=B(),cur=snapshot(s);
  if(!snap){snap=cur;
   let before=JSON.stringify(b.ledger);
   let seen=new Set();b.ledger=b.ledger.filter(e=>{if(!e||seen.has(e.id))return false;seen.add(e.id);return true});
-  b.ledger=b.ledger.filter(e=>!/^seed/.test(e.id||''));
+  b.ledger=b.ledger.filter(e=>!/^seed/.test(e.id||'')||/^seed82-/.test(e.id||''));
   let seed=(subject,total)=>{let recorded=b.ledger.filter(e=>e.subject===subject).reduce((a,e)=>a+(+e.pts||0),0);
    let missing=total-recorded;
-   if(missing>0)b.ledger.push({id:'seed82-'+subject,t:Date.now(),subject,pts:missing});
-   else if(missing<0)b.ledger.push({id:'adj82-'+subject+'-'+total,t:Date.now(),subject,pts:missing})};
+   if(missing>0&&!b.ledger.some(e=>e.id==='seed82-'+subject))
+    b.ledger.push({id:'seed82-'+subject,t:Date.now(),subject,pts:missing});
+   else if(missing!==0){let id='adj82-'+subject+'-'+total;
+    if(!b.ledger.some(e=>e.id===id))b.ledger.push({id,t:Date.now(),subject,pts:missing})}};
   DATA.forEach(x=>seed(x.id,cur[x.id]));
   seed('bonus',(s.big&&s.big.bonus)||0);
   if(JSON.stringify(b.ledger)!==before){save(s);syncLedger()}
   return}
- let changed=false;
+ let changed=false,day=new Date().toLocaleDateString('en-CA');
  DATA.forEach(x=>{let d=cur[x.id]-(snap[x.id]||0);
-  if(d!==0){let id='d-'+x.id+'-'+(snap[x.id]||0)+'-'+cur[x.id];
+  if(d!==0){let id='d-'+x.id+'-'+(snap[x.id]||0)+'-'+cur[x.id]+'-'+day;
    if(!b.ledger.some(e=>e.id===id)){b.ledger.push({id,t:Date.now(),subject:x.id,pts:d});changed=true}}});
  snap=cur;if(changed){save(s);syncLedger()}}
 setInterval(ledgerTick,4000);
