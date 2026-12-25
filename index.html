@@ -610,10 +610,10 @@ function optRender(op){
 }
 const shuf=(opts,seed)=>{if(!opts||opts.length<3)return opts;let h=2166136261;for(let ch of String(seed))h=Math.imul(h^ch.charCodeAt(0),16777619);let a=[...opts];for(let i=a.length-1;i>0;i--){h=Math.imul(h^h>>>13,16777619);let j=(h>>>0)%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 function qNorm(q){let opts,ans,ex;if(Array.isArray(q.answer)){opts=q.answer;ans=String(q.explain_ar||'');ex=String(q.options||'')}else{opts=Array.isArray(q.choices)?q.choices:Array.isArray(q.options)?q.options:[];ans=String(q.answer_text||q.answer||q.a||'');ex=String(q.explain_ar||'')}if(opts.length&&!opts.some(o=>String(o).trim()===ans.trim())){let m=opts.find(o=>ans.trim().startsWith(String(o).trim()));if(m!==undefined){ex=(ex?ex+' ':'')+ans;ans=String(m)}}return{opts,ans,ex}}
-function questionCard(x,o,j){let q=o.q,{opts,ans,ex}=qNorm(q),st=store();opts=shuf(opts,x.id+'q'+j+(q.q||q.question)),key=x.id+'q'+j,saved=st.ans[key],picked=st.pick[key];
+function questionCard(x,o,j,disp){let q=o.q,{opts,ans,ex}=qNorm(q),st=store();opts=shuf(opts,x.id+'q'+j+(q.q||q.question)),key=x.id+'q'+j,saved=st.ans[key],picked=st.pick[key];
 return `<article id="q-${key}" class="glass anim-rise" style="padding:20px;position:relative"><div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
 <span class="badge" style="background:${x.soft};color:${x.hue}">${esc(o.unit)}</span><span class="badge" style="background:var(--surface2)">${TYPE_AR[q.type]||(opts.length?'🔘 اختيار من متعدد':'✍️ سؤال مفتوح')}</span></div>
-<div style="margin-top:12px;font-size:18px;font-weight:800" class="rel">${qRender(q.q||q.question,j>=10000?j-9999:j+1)}</div>
+<div style="margin-top:12px;font-size:18px;font-weight:800" class="rel">${qRender(q.q||q.question,disp!=null?disp:(j>=10000?j-9999:j+1))}</div>
  <button class="pill pressable" style="margin-top:10px" onclick="trToggleCard(this)">🌐 ترجمة</button><div class="trbox"></div>
 ${opts.length?opts.map(op=>{let done=saved!==undefined,isAns=op.trim()===ans.trim(),isPick=picked!==undefined&&op.trim()===String(picked).trim();return optBtn(op,`pick(this,'${esc(ans).replace(/'/g,"\\'")}','${key}','${x.id}',${j})`,done&&isAns?' right':done&&isPick?' wrong':'',done?'disabled':'',done&&isPick?' <span dir="rtl">👈 إجابتك</span>':'')}).join('')
 :`<button class="pill pressable" style="background:${x.hue};color:#fff" onclick="this.nextElementSibling.style.display='block';let e=this.closest('article').querySelector('.explain');if(e)e.style.display='block'">اكشف الإجابة</button>
@@ -796,7 +796,7 @@ else if(trainMode==='recall'){let rec=x.units.flatMap(u=>keypts(u).slice(0,3).ma
 <button class="pill pressable" style="margin-top:8px" onclick="this.nextElementSibling.style.display='block'">اكشف 🙈</button>
 <p style="display:none;padding:12px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${esc(o.k)}</p></article>`).join('')+'</div>'+pager(id,'training',trainPage,rec.length,x.hue)}
 else{let rp=restorePage(id,'training',trainMode,filtered,o=>10000+tq.indexOf(o));if(rp!=null)trainPage=rp;trainPage=clampPage(trainPage,filtered.length);
-body+=pager(id,'training',trainPage,filtered.length,x.hue)+'<div id="qlist" class="list">'+filtered.slice(trainPage*PAGE,(trainPage+1)*PAGE).map(o=>questionCard(x,o,10000+tq.indexOf(o))).join('')+'</div>'+pager(id,'training',trainPage,filtered.length,x.hue)}
+body+=pager(id,'training',trainPage,filtered.length,x.hue)+'<div id="qlist" class="list">'+filtered.slice(trainPage*PAGE,(trainPage+1)*PAGE).map((o,k)=>questionCard(x,o,10000+tq.indexOf(o),trainPage*PAGE+k+1)).join('')+'</div>'+pager(id,'training',trainPage,filtered.length,x.hue)}
 body+='</div>'}
 else if(curTab==='bank'){let filtered=bankFilter==='all'?qs:qs.filter(o=>o.ui==bankFilter),pos=s.pos[id+':bank:'+bankFilter];
 let rp=restorePage(id,'bank',bankFilter,filtered,o=>qs.indexOf(o));if(rp!=null)bankPage=rp;bankPage=clampPage(bankPage,filtered.length);
@@ -807,7 +807,7 @@ ${code?`<button class="pressable" style="width:100%;margin-top:12px;background:#
 ${x.units.map((u,i)=>`<button class="pill pressable ${bankFilter==i?'on':''}" style="${bankFilter==i?'background:'+x.hue:''}" onclick="bankFilter='${i}';bankPage=0;subject('${id}')">${esc(title(u))} (${bankUnitCount(x,i)})</button>`).join('')}</div>
 ${pos?`<p style="font-weight:900;color:${x.hue}">📌 آخر مكان وقفت عنده محفوظ — هنرجعك عنده على طول</p>`:''}
 ${pager(id,'bank',bankPage,filtered.length,x.hue)}
-<div id="qlist" class="list">${filtered.slice(bankPage*PAGE,(bankPage+1)*PAGE).map(o=>questionCard(x,o,qs.indexOf(o))).join('')}</div>
+<div id="qlist" class="list">${filtered.slice(bankPage*PAGE,(bankPage+1)*PAGE).map((o,k)=>questionCard(x,o,qs.indexOf(o),bankPage*PAGE+k+1)).join('')}</div>
 ${pager(id,'bank',bankPage,filtered.length,x.hue)}`}
 else if(curTab==='code'){let csAll=CODEQ.map((c,i)=>({...c,i})).filter(c=>c.subject===id),cs=codeSheet&&id==='programming'?csAll.filter(c=>c.sheet):csAll;
 let rp=restorePage(id,'code',codeSheet?'sheet':'all',cs,c=>c.i);if(rp!=null)codePage=rp;codePage=clampPage(codePage,cs.length);
@@ -815,7 +815,7 @@ body=`<div style="border-radius:18px;padding:20px;text-align:center;background:#
 <div style="margin-top:8px">${resetBtn(id,'code','الأكواد')}</div>
 ${id==='programming'?`<button class="pill pressable" style="${codeSheet?'background:#e3c04a;color:#2e2203;font-weight:900':''}" onclick="codeSheet=true;codePage=0;subject('${id}')">أسئلة الشيت بس (36)</button> <button class="pill pressable" style="${!codeSheet?'background:#e3c04a;color:#2e2203;font-weight:900':''}" onclick="codeSheet=false;codePage=0;subject('${id}')">الكل</button>`:''}</div>
 ${pager(id,'code',codePage,cs.length,x.hue)}
-<div id="qlist" class="list">${cs.slice(codePage*PAGE,(codePage+1)*PAGE).map(c=>codeCard(x,c)).join('')}</div>
+<div id="qlist" class="list">${cs.slice(codePage*PAGE,(codePage+1)*PAGE).map((c,k)=>codeCard(x,c,codePage*PAGE+k+1)).join('')}</div>
 ${pager(id,'code',codePage,cs.length,x.hue)}`}
 else if(curTab==='exams'){body=examTab(x)}
 else if(curTab==='triggers'){let t=allTrig(x),filtered=trigFilter==='all'?t:t.filter(v=>v.unit===trigFilter);
@@ -843,7 +843,7 @@ if(matchSel===b){b.style.outline='';matchSel=null;return}
 if(matchSel.dataset.i===b.dataset.i){[matchSel,b].forEach(v=>{v.disabled=true;v.style.background='var(--goodbg)';v.style.color='var(--good)';v.innerHTML+=' ✅'});matchmsg.innerHTML='<div class="anim-pop" style="margin-top:12px;padding:16px;border-radius:16px;background:var(--goodbg);color:var(--good);font-weight:900">🎉 وصّلت صح!</div>'}
 else{b.classList.add('anim-shake');setTimeout(()=>b.classList.remove('anim-shake'),650)}
 matchSel.style.outline='';matchSel=null}
-function codeList(sheetOnly){let x=DATA.find(v=>v.id==='programming');codelist.innerHTML=CODEQ.map((c,i)=>({...c,i})).filter(c=>c.subject==='programming'&&(!sheetOnly||c.sheet)).map(c=>codeCard(x,c)).join('')}
+function codeList(sheetOnly){let x=DATA.find(v=>v.id==='programming');codelist.innerHTML=CODEQ.map((c,i)=>({...c,i})).filter(c=>c.subject==='programming'&&(!sheetOnly||c.sheet)).map((c,k)=>codeCard(x,c,k+1)).join('')}
 function codeDraft(i,fallback){try{let v=localStorage.getItem('onyx_code_draft_'+i);return v===null?fallback:v}catch(e){return fallback}}
 function codeTab(e,ta){if(e.key!=='Tab')return;e.preventDefault();let s=ta.selectionStart;ta.setRangeText('    ',s,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input',{bubbles:true}))}
 function resetCode(btn,i){let ta=btn.closest('article').querySelector('textarea.codeedit');try{localStorage.removeItem('onyx_code_draft_'+i)}catch(e){}if(ta){ta.value=(CODEQ[i]&&CODEQ[i].code)||'';ta.focus()}}
@@ -856,11 +856,11 @@ if(u&&a){if(u.includes(a))ok=true;else{let toks=String(c.answer).toLowerCase().m
 res.style.display='block';res.style.background=ok?'var(--goodbg)':'var(--badbg)';res.style.color=ok?'var(--good)':'var(--bad)';
 res.innerHTML=ok?'✅ صح! تعديلك مطابق للإجابة النموذجية — '+pickEnc(ENC_OK):'❌ لسه مش صح — قارن كودك بالإجابة النموذجية اللي تحت، وعدّل وحاول تاني. '+pickEnc(ENC_NO);
 if(model)model.style.display='block';res.scrollIntoView({behavior:'smooth',block:'nearest'})}
-function codeCard(x,c){let types={output:'ما الناتج؟',modify:'عدّل الكود',write:'اكتب كود',fix:'صلّح الخطأ'};
+function codeCard(x,c,disp){let types={output:'ما الناتج؟',modify:'عدّل الكود',write:'اكتب كود',fix:'صلّح الخطأ'};
 return `<article class="glass anim-rise" style="padding:20px;position:relative"><div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
 <span class="badge" style="background:${x.hue};color:#fff">${types[c.type]||c.type}</span><span class="badge" style="background:${x.soft};color:${x.hue}">${esc(c.unit)}</span>
 ${c.sheet?'<span class="badge" style="background:#fef3c7;color:#92400e">⭐ من الشيت</span>':''}</div>
-<div style="font-size:18px;font-weight:800" class="rel">${qRender(c.q)}</div>${c.code&&(c.type==='output'||c.type==='write')?codeBlock(c.code,c.subject==='cs'?'C++':'C#'):''}
+<div style="font-size:18px;font-weight:800" class="rel">${qRender(c.q,disp)}</div>${c.code&&(c.type==='output'||c.type==='write')?codeBlock(c.code,c.subject==='cs'?'C++':'C#'):''}
 ${['modify','fix','write'].includes(c.type)?codeEditor(c):''}
 ${c.choices?shuf(c.choices,c.subject+c.unit+c.q+(c.code||'')).map(o=>optBtn(o,`pick(this,'${esc(c.answer).replace(/'/g,"\\'")}','')`)).join(''):''}
 <button class="pill pressable" style="margin-top:12px" onclick="trToggleCard(this)">🌐 ترجمة</button><div class="trbox"></div>
