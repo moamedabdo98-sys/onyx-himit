@@ -37,6 +37,11 @@ const css=document.createElement('style');css.textContent=`
 .flashCard{width:100%;min-height:230px;border-radius:24px;padding:26px;font-size:23px;font-weight:900;cursor:pointer;color:inherit;
 background:linear-gradient(145deg,var(--surface2),var(--surface));border:3px solid var(--gold);box-shadow:var(--shadow);transition:transform .35s}
 .flashCard.flip{transform:rotateY(360deg)}
+.addFriendBtn{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--gold);background:rgba(201,162,39,.15);color:inherit;font-size:22px;font-weight:900;line-height:1;cursor:pointer;display:grid;place-items:center}
+.addFriendBtn:hover{background:var(--gold);color:#2e2203}
+.addFriendBtn:disabled{opacity:.75;cursor:default;font-size:15px;width:auto;padding:0 12px;border-radius:999px}
+.notifBadge{margin-inline-start:auto;min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:#e11d48;color:#fff;font-size:14px;font-weight:900;display:none;place-items:center}
+.notifBadge.on{display:grid}
 `;document.head.appendChild(css);
 
 /* ---------- helpers on existing store ---------- */
@@ -211,6 +216,7 @@ function drawerHtml(){
   ${item('🎙️','أسئلة صوتية','bigView(\'voice\')')}
   <div class="dhead">👥 الأصدقاء</div>
   ${item('👥','الأصدقاء والغرف والتحديات','bigView(\'friends\')')}
+  ${user?`<button class="ditem pressable" onclick="closeDrawer();bigView('notifications')"><span class="di">🔔</span>التنبيهات<span id="notifBadge" class="notifBadge${notifCount?' on':''}">${notifCount||''}</span></button>`:''}
   <div class="dhead">👤 حسابي</div>
   ${item('👤','ملفي وإنجازاتي','bigView(\'profile\')')}
   ${item('🖼️','الصورة الشخصية وإعدادات الحساب','bigView(\'account\')')}
@@ -226,7 +232,7 @@ function drawerHtml(){
 }
 window.openDrawer=function(){let w=$q('#onyxDrawerWrap');
  if(!w){w=document.createElement('div');w.id='onyxDrawerWrap';document.body.appendChild(w)}
- w.innerHTML=drawerHtml();w.classList.add('open')};
+ w.innerHTML=drawerHtml();w.classList.add('open');refreshNotifications()};
 window.closeDrawer=function(){let w=$q('#onyxDrawerWrap');if(w)w.classList.remove('open')};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 
@@ -371,11 +377,12 @@ function renderLeaderboard(){
    <span>👥 <b>${escH(r.name)}</b><br><span class="dim" style="font-size:13px;font-weight:700">${r.member_count} عضو • مجموع ${r.total} ⭐</span></span>
    <span style="margin-inline-start:auto;font-weight:900">متوسط ⭐ ${(+r.average).toFixed(1).replace(/\.0$/,'')}</span></div>`).join('')
    :'<p class="dim">لسه مفيش غرف — اعمل غرفة من «الأصدقاء والغرف» وشارك الكود مع صحابك 👥</p>'});
- leaderboardRows().then(rows=>{let el=$q('#lbRows');if(!el)return;
+ Promise.all([leaderboardRows(),friendData()]).then(([rows,fd])=>{let el=$q('#lbRows');if(!el)return;
+  setFriendState(fd);
   el.innerHTML=rows.length?rows.map((r,i)=>`<div class="lbrow ${r.name===user?'me':''}">
    <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
    ${r.avatar?`<img class="avatarImg" src="${r.avatar}" alt="">`:'<span style="font-size:28px">👤</span>'}
-   <b>${escH(r.name)}${adminBadge(r.name)}</b>${r.solved?`<span class="dim" style="font-size:13px;font-weight:700">حل ${r.solved} سؤال</span>`:''}<span style="margin-inline-start:auto;font-weight:900">⭐ ${r.pts}</span></div>`).join('')
+   <b>${escH(r.name)}${adminBadge(r.name)}</b>${friendBtnHtml(r.name)}${r.solved?`<span class="dim" style="font-size:13px;font-weight:700">حل ${r.solved} سؤال</span>`:''}<span style="margin-inline-start:auto;font-weight:900">⭐ ${r.pts}</span></div>`).join('')
    :'<p class="dim">لسه مفيش نقاط في الفترة دي — حل أول سؤال وافتح الصدارة 💪</p>'});
 }
 function buildDeck(){flashDeck=[];
@@ -491,30 +498,75 @@ async function friendData(){
  try{let r=await rpc('onyx_friend_list',friendAuth(),10000);
   if(!r.err&&r.v&&typeof r.v==='object')return{...r.v,central:true}}catch(e){}
  return localFriends()}
-window.friendSend=async function(){
- let to=($q('#friendReqName')||{}).value?.trim();if(!to)return alert('اكتب اسم صاحبك بالظبط ✍️');
- if(to===user)return alert('مش هتبعت طلب صداقة لنفسك 😄');
+/* Edit 51: friend state shared by leaderboard (+) and notifications bell.
+   The general leaderboard stays as-is; beside every other name a + button
+   sends a friend request, and incoming requests land under 🔔 التنبيهات
+   in the side drawer with a red count badge. */
+let friendState=null,notifCount=0,lastBigView='';
+function setFriendState(d){friendState=d;notifCount=(d&&d.incoming||[]).length;paintNotifBadge()}
+function paintNotifBadge(){let b=$q('#notifBadge');if(b){b.textContent=notifCount||'';b.classList.toggle('on',!!notifCount)}}
+async function refreshNotifications(){if(!user)return;try{setFriendState(await friendData())}catch(e){}}
+setInterval(()=>{if(user&&!document.hidden)refreshNotifications()},60000);
+setTimeout(refreshNotifications,2500);
+function friendBtnHtml(name){
+ if(!user||name===user)return'';
+ let d=friendState||localFriends(),has=a=>(a||[]).some(f=>f.name===name);
+ if(has(d.friends))return `<button class="addFriendBtn" disabled title="أصحاب">🤝 صديق</button>`;
+ if(has(d.outgoing))return `<button class="addFriendBtn" disabled title="طلبك مستني الرد">⏳ مستني</button>`;
+ if(has(d.incoming))return `<button class="addFriendBtn" data-friend-accept="${escH(name)}" title="اقبل طلب الصداقة" aria-label="اقبل طلب صداقة ${escH(name)}">✅</button>`;
+ return `<button class="addFriendBtn" data-friend-add="${escH(name)}" title="ابعت طلب صداقة" aria-label="ابعت طلب صداقة لـ${escH(name)}">+</button>`}
+document.addEventListener('click',async e=>{
+ let add=e.target.closest&&e.target.closest('[data-friend-add]');
+ let acc=e.target.closest&&e.target.closest('[data-friend-accept]');
+ if(add){add.disabled=true;add.textContent='⏳';
+  let st=await sendFriendRequest(add.dataset.friendAdd);
+  if(st)renderLeaderboard();else{add.disabled=false;add.textContent='+'}}
+ else if(acc){acc.disabled=true;await friendRespond(acc.dataset.friendAccept,true)}});
+async function sendFriendRequest(to){
  let r=await rpc('onyx_friend_send',friendAuth({p_to:to}),10000);
  if(!r.err&&r.v){let st=r.v.status||r.v;
   if(st==='ok')alert('اتبعت طلب الصداقة لـ«'+(r.v.name||to)+'» 🤝');
   else if(st==='pending')alert('طلبك لـ«'+to+'» لسه مستني الرد ⏳');
   else if(st==='accepted')alert('انت و«'+to+'» أصحاب أصلًا 🤝');
-  else if(st==='notfound')alert('مفيش حساب بالاسم ده — اتأكد من الاسم بالظبط 🔍');
-  else if(st==='self')alert('مش هتبعت طلب صداقة لنفسك 😄');
-  else alert('حصلت مشكلة، حاول تاني 📡');
-  return renderFriends()}
- /* pre-SQL fallback: remember on this device */
+  else if(st==='notfound'){alert('مفيش حساب بالاسم ده — اتأكد من الاسم بالظبط 🔍');return null}
+  else if(st==='self')return null;
+  else{alert('حصلت مشكلة، حاول تاني 📡');return null}
+  await refreshNotifications();return st}
  let[s,b]=B();b.friendOut=b.friendOut||[];
  if(!b.friendOut.includes(to))b.friendOut.push(to);save(s);
  alert('اتسجل الطلب على الجهاز ده — هيتبعت مركزيًا بعد تشغيل ملف SQL الجديد 🤝');
- renderFriends()};
+ await refreshNotifications();return 'local'}
+function renderNotifications(){
+ navEnter('big-notifications');paintChrome();
+ app.innerHTML=head('🔔 التنبيهات')+
+  card('🔔 طلبات الصداقة',`<div id="notifBox"><p class="dim">بنجيب تنبيهاتك…</p></div>
+   <button class="pill pressable" onclick="bigView('notifications')">🔄 حدّث التنبيهات</button>
+   <button class="pill pressable" onclick="bigView('friends')">👥 الأصدقاء والغرف</button>`)+'</section>';scrollTo(0,0);
+ friendData().then(d=>{setFriendState(d);let el=$q('#notifBox');if(!el)return;
+  let inc=d.incoming||[],out=d.outgoing||[],fr=d.friends||[];
+  el.innerHTML=
+   (inc.length?`<h3 style="margin:6px 0">📩 طلبات صداقة جايالك (${inc.length})</h3>`+inc.map(f=>friendRow(f,
+     `<button class="pill pressable" style="background:var(--goodbg);color:var(--good);font-weight:900" onclick="friendRespond('${escH(f.name).replace(/'/g,"\\'")}',true)">✅ اقبل</button>
+      <button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900" onclick="friendRespond('${escH(f.name).replace(/'/g,"\\'")}',false)">❌ ارفض</button>`)).join('')
+     :'<p class="dim" style="font-weight:800">مفيش طلبات صداقة جديدة 🔔 ابعت طلب من علامة + جنب أي اسم في لوحة الصدارة 🏆</p>')+
+   (out.length?`<h3 style="margin:14px 0 6px">⏳ طلباتك المستنية الرد (${out.length})</h3>`+out.map(f=>friendRow(f)).join(''):'')+
+   (fr.length?`<h3 style="margin:14px 0 6px">🤝 أصحابك (${fr.length})</h3>`+fr.map(f=>friendRow(f)).join(''):'')+
+   (d.central?'':'<p class="dim" style="font-size:13px">الطلبات على الجهاز ده بس لحد ما يتشغّل ملف SQL الجديد، وبعدها هتبقى مركزية بين كل الأجهزة.</p>')});
+}
+window.friendSend=async function(){
+ let to=($q('#friendReqName')||{}).value?.trim();if(!to)return alert('اكتب اسم صاحبك بالظبط ✍️');
+ if(to===user)return alert('مش هتبعت طلب صداقة لنفسك 😄');
+ if(await sendFriendRequest(to))renderFriends()};
 window.friendRespond=async function(from,accept){
  let r=await rpc('onyx_friend_respond',friendAuth({p_from:from,p_accept:!!accept}),10000);
  if(r.err||!r.v){let[s,b]=B();b.friendIn=(b.friendIn||[]).filter(n=>n!==from);
   if(accept){b.friends=b.friends||[];if(!b.friends.includes(from))b.friends.push(from)}
   save(s)}
  alert(accept?'بقيتوا أصحاب 🤝🎉':'اترفض الطلب');
- renderFriends()};
+ await refreshNotifications();
+ if(lastBigView==='notifications')renderNotifications();
+ else if(lastBigView==='leaderboard')renderLeaderboard();
+ else renderFriends()};
 function friendRow(f,btns){return `<div class="lbrow">
  ${f.avatar&&/^data:image\//.test(f.avatar)?`<img class="avatarImg" src="${escH(f.avatar)}" alt="">`:'<span style="font-size:28px">👤</span>'}
  <b>${escH(f.name)}${adminBadge(f.name)}</b>
@@ -625,13 +677,14 @@ function renderPomo(){navEnter('big-pomo');paintChrome();
   <button class="pill pressable" onclick="myPomoStop()">⏸️ وقف</button></div>`)+'</section>';scrollTo(0,0);myPomoTick()}
 
 window.bigView=function(v){
- if(!user)return;closeDrawer();
+ if(!user)return;closeDrawer();lastBigView=v;
  if(v==='leaderboard')return renderLeaderboard();
  if(v==='flash')return renderFlash();
  if(v==='profile')return renderProfile();
  if(v==='account')return renderAccount();
  if(v==='settings')return renderSettings();
  if(v==='friends')return renderFriends();
+ if(v==='notifications')return renderNotifications();
  if(v==='plan')return renderPlan();
  if(v==='pomo')return renderPomo();
  if(v==='room')return renderRooms();
