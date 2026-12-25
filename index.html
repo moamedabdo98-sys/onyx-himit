@@ -1309,13 +1309,13 @@ const PAGE=20;
 const pageCount=n=>Math.max(1,Math.ceil(n/PAGE));
 const clampPage=(pg,n)=>Math.min(Math.max(0,pg|0),pageCount(n)-1);
 function pager(id,tab,page,total,hue){let pages=pageCount(total),from=total?page*PAGE+1:0,to=Math.min(total,(page+1)*PAGE);
-let nums=[...new Set([0,page-1,page,page+1,pages-1].filter(n=>n>=0&&n<pages))].sort((a,b)=>a-b),out='',prev=-2;
-for(let n of nums){if(n-prev>1)out+='<span class="dim" style="font-weight:900">…</span>';prev=n;
+let nums=[...new Set([0,page-1,page,page+1,pages-1].filter(n=>n>=0&&n<pages))].sort((a,b)=>a-b),out='',prev=null;
+for(let n of nums){if(prev!==null&&n-prev>1)out+='<span class="dim" style="font-weight:900">…</span>';prev=n;
 out+=`<button class="pill pressable" ${n===page?'aria-current="page"':''} style="${n===page?'background:'+hue+';color:#fff;font-weight:900':''}" onclick="gotoPage('${tab}','${id}',${n})">${n+1}</button>`}
-return `<nav aria-label="صفحات الأسئلة" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0">
-<button class="pill pressable" ${page<=0?'disabled style="opacity:.45"':''} onclick="gotoPage('${tab}','${id}',${page-1})">→ السابق</button>${out}
-<button class="pill pressable" ${page>=pages-1?'disabled style="opacity:.45"':`style="background:${hue};color:#fff;font-weight:900"`} onclick="gotoPage('${tab}','${id}',${page+1})">التالي 20 ←</button>
-<span class="dim" style="font-weight:800">صفحة ${page+1} من ${pages} • أسئلة ${from}–${to} من ${total}</span><span style="display:inline-flex;align-items:center;gap:6px"><label style="font-weight:900;font-size:14px">🔎 روح لسؤال رقم</label><input class="qjump" type="number" inputmode="numeric" min="1" max="${total}" placeholder="1–${total}" aria-label="رقم السؤال" style="width:92px;margin:0;padding:6px 10px;border-radius:999px;font-size:15px;text-align:center" onkeydown="if(event.key==='Enter'){event.preventDefault();goQuestion(this,'${tab}','${id}',${total})}"><button class="pill pressable" style="background:${hue};color:#fff;font-weight:900" onclick="goQuestion(this,'${tab}','${id}',${total})">روح ←</button></span></nav>`}
+return `<nav dir="ltr" aria-label="صفحات الأسئلة" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0">
+<button class="pill pressable" ${page<=0?'disabled style="opacity:.45"':''} onclick="gotoPage('${tab}','${id}',${page-1})">← السابق</button>${out}
+<button class="pill pressable" ${page>=pages-1?'disabled style="opacity:.45"':`style="background:${hue};color:#fff;font-weight:900"`} onclick="gotoPage('${tab}','${id}',${page+1})">التالي 20 →</button>
+<span dir="rtl" class="dim" style="font-weight:800">صفحة ${page+1} من ${pages} • أسئلة ${from}–${to} من ${total}</span><span dir="rtl" style="display:inline-flex;align-items:center;gap:6px"><label style="font-weight:900;font-size:14px">🔎 روح لسؤال رقم</label><input class="qjump" type="number" inputmode="numeric" min="1" max="${total}" placeholder="1–${total}" aria-label="رقم السؤال" style="width:92px;margin:0;padding:6px 10px;border-radius:999px;font-size:15px;text-align:center" onkeydown="if(event.key==='Enter'){event.preventDefault();goQuestion(this,'${tab}','${id}',${total})}"><button class="pill pressable" style="background:${hue};color:#fff;font-weight:900" onclick="goQuestion(this,'${tab}','${id}',${total})">روح →</button></span></nav>`}
 function gotoPage(tab,id,pg){if(tab==='bank')bankPage=pg;else if(tab==='training')trainPage=pg;else codePage=pg;
 let s=store(),k=id+':'+tab+':'+(tab==='bank'?bankFilter:tab==='training'?trainMode:codeSheet?'sheet':'all');
 s.pos[k]={...(s.pos[k]||{}),page:pg,at:Date.now()};save(s);subject(id);
@@ -1851,7 +1851,7 @@ function trLookup(w){w=String(w||'').toLowerCase().replace(/[^a-z-]/g,'');
   if(TR_DICT[v])return TR_DICT[v];
  return null}
 function trWrap(s){/* Edit 83: isolate each Latin run (with its trailing number, e.g. case 1) in <bdi dir=ltr> so mixed Arabic/English keeps logical order; dictionary words keep their capsule inside the run */
- return esc(s).replace(/(?<![A-Za-z0-9_&])[A-Za-z][A-Za-z0-9_]*(?:[./+#-][A-Za-z0-9_]+)*(?:\s+(?:[A-Za-z][A-Za-z0-9_]*(?:[./+#-][A-Za-z0-9_]+)*|\d+(?:\.\d+)?))*/g,run=>`<bdi dir="ltr">${run.replace(/\b[A-Za-z][A-Za-z-]{2,}\b/g,w=>trLookup(w)?`<span class="trw" data-w="${w.toLowerCase()}" title="دوس للترجمة">${w}</span>`:w)}</bdi>`).replace(/-?\d+(?:\.\d+)?(?:\s+(?:\.\.\.|…)?\s*-?\d+(?:\.\d+)?)+/g,m=>`<bdi dir="ltr">${m}</bdi>`)}
+ return esc(s).replace(/(?<![A-Za-z0-9_&])[A-Za-z][A-Za-z0-9_]*(?:[./+#-][A-Za-z0-9_]+)*(?:\s+(?:[A-Za-z][A-Za-z0-9_]*(?:[./+#-][A-Za-z0-9_]+)*|\d+(?:\.\d+)?))*(?:\s*[→←➜⟶]\s*[A-Za-z][A-Za-z0-9_]*(?:[./+#-][A-Za-z0-9_]+)*(?:\s+(?:[A-Za-z][A-Za-z0-9_]*(?:[./+#-][A-Za-z0-9_]+)*|\d+(?:\.\d+)?))*)*/g,run=>`<bdi dir="ltr">${run.replace(/\b[A-Za-z][A-Za-z-]{2,}\b/g,w=>trLookup(w)?`<span class="trw" data-w="${w.toLowerCase()}" title="دوس للترجمة">${w}</span>`:w)}</bdi>`).replace(/-?\d+(?:\.\d+)?(?:\s+(?:\.\.\.|…)?\s*-?\d+(?:\.\d+)?)+/g,m=>`<bdi dir="ltr">${m}</bdi>`)}
 function trTerms(text){let t=' '+String(text||'').toLowerCase()+' ',found=[],seen=new Set();
  for(let p in TR_PHRASES)if(t.includes(p)){found.push([p,TR_PHRASES[p]]);seen.add(p)}
  for(let w of t.match(/[a-z][a-z-]{2,}/g)||[]){let m=trLookup(w);if(m&&!seen.has(w)){seen.add(w);found.push([w,m])}}
@@ -1964,7 +1964,7 @@ function resetSection(id,section){let names={bank:'بنك الأسئلة',traini
  tb.dataset.kind=k[0];tb.style.setProperty('--tblc',k[1]);let w=tb.closest('.tblwrap');if(w)w.style.setProperty('--tblc',k[1])}
  function wrapLatin(c){let walker=document.createTreeWalker(c,NodeFilter.SHOW_TEXT),nodes=[];
   while(walker.nextNode()){let n=walker.currentNode;if(n.parentElement.closest('button,code,bdi,pre'))continue;if(/[A-Za-z]/.test(n.nodeValue))nodes.push(n)}
-  nodes.forEach(n=>{let frag=document.createDocumentFragment(),last=0,m,re=/[A-Za-z][A-Za-z0-9_.+\-*\/=<>!&|%()\[\]{}:;,']*(?: [A-Za-z0-9_.+\-*\/=<>!&|%()\[\]{}:;,']+)*/g;
+  nodes.forEach(n=>{let frag=document.createDocumentFragment(),last=0,m,re=/[A-Za-z][A-Za-z0-9_.+\-*\/=<>!&|%()\[\]{}:;,']*(?: (?:[A-Za-z0-9_.+\-*\/=<>!&|%()\[\]{}:;,']+|[→←➜⟶]))*/g;
    while((m=re.exec(n.nodeValue))){if(m.index>last)frag.appendChild(document.createTextNode(n.nodeValue.slice(last,m.index)));
     let b=document.createElement('bdi');b.textContent=m[0].trimEnd();frag.appendChild(b);
     let trail=m[0].slice(m[0].trimEnd().length);if(trail)frag.appendChild(document.createTextNode(trail));last=m.index+m[0].length}
@@ -1985,7 +1985,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=85;
+ const ONYX_BUILD=86;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){

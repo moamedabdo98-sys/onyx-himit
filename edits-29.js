@@ -656,10 +656,10 @@ window.refreshLeaderboard=function(){let b=$q('#lbRefresh');
 
 function lbPagerHtml(kind,page,total){
  let pages=Math.max(1,Math.ceil(total/LB_PAGE));
- return total>LB_PAGE?`<div class="lbPager">
-  <button ${page<=0?'disabled':''} onclick="lbPageGo('${kind}',-1)">→ السابق</button>
+ return total>LB_PAGE?`<div class="lbPager" dir="ltr">
+  <button ${page<=0?'disabled':''} onclick="lbPageGo('${kind}',-1)">← السابق</button>
   <b>صفحة ${page+1} من ${pages} • ${page*LB_PAGE+1}–${Math.min(total,(page+1)*LB_PAGE)} من ${total}</b>
-  <button ${page>=pages-1?'disabled':''} onclick="lbPageGo('${kind}',1)">التالي ←</button></div>`:''}
+  <button ${page>=pages-1?'disabled':''} onclick="lbPageGo('${kind}',1)">التالي →</button></div>`:''}
 window.lbPageGo=function(kind,delta){
  if(kind==='lb'){lbPage=Math.max(0,Math.min(Math.ceil(lbCache.length/LB_PAGE)-1,lbPage+delta));paintLbRows()}
  else{roomLbPage=Math.max(0,Math.min(Math.ceil(roomLbCache.length/LB_PAGE)-1,roomLbPage+delta));paintRoomLbRows()}};
