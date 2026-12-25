@@ -1315,11 +1315,18 @@ out+=`<button class="pill pressable" ${n===page?'aria-current="page"':''} style=
 return `<nav aria-label="صفحات الأسئلة" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0">
 <button class="pill pressable" ${page<=0?'disabled style="opacity:.45"':''} onclick="gotoPage('${tab}','${id}',${page-1})">→ السابق</button>${out}
 <button class="pill pressable" ${page>=pages-1?'disabled style="opacity:.45"':`style="background:${hue};color:#fff;font-weight:900"`} onclick="gotoPage('${tab}','${id}',${page+1})">التالي 20 ←</button>
-<span class="dim" style="font-weight:800">صفحة ${page+1} من ${pages} • أسئلة ${from}–${to} من ${total}</span></nav>`}
+<span class="dim" style="font-weight:800">صفحة ${page+1} من ${pages} • أسئلة ${from}–${to} من ${total}</span><span style="display:inline-flex;align-items:center;gap:6px"><label style="font-weight:900;font-size:14px">🔎 روح لسؤال رقم</label><input class="qjump" type="number" inputmode="numeric" min="1" max="${total}" placeholder="1–${total}" aria-label="رقم السؤال" style="width:92px;margin:0;padding:6px 10px;border-radius:999px;font-size:15px;text-align:center" onkeydown="if(event.key==='Enter'){event.preventDefault();goQuestion(this,'${tab}','${id}',${total})}"><button class="pill pressable" style="background:${hue};color:#fff;font-weight:900" onclick="goQuestion(this,'${tab}','${id}',${total})">روح ←</button></span></nav>`}
 function gotoPage(tab,id,pg){if(tab==='bank')bankPage=pg;else if(tab==='training')trainPage=pg;else codePage=pg;
 let s=store(),k=id+':'+tab+':'+(tab==='bank'?bankFilter:tab==='training'?trainMode:codeSheet?'sheet':'all');
 s.pos[k]={...(s.pos[k]||{}),page:pg,at:Date.now()};save(s);subject(id);
 let el=document.getElementById('qlist');if(el)el.scrollIntoView({block:'start'})}
+function goQuestion(el,tab,id,total){let nav=el.closest('nav'),inp=nav?nav.querySelector('.qjump'):null;if(!inp)return;
+let raw=String(inp.value||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim(),n=parseInt(raw,10);
+if(!raw||!Number.isFinite(n)||n<1||n>total){inp.classList.remove('anim-shake');void inp.offsetWidth;inp.classList.add('anim-shake');inp.style.outline='2px solid #e11d48';inp.focus();inp.select();return}
+inp.style.outline='';gotoPage(tab,id,Math.floor((n-1)/PAGE));
+setTimeout(()=>{let list=document.getElementById('qlist'),card=list?list.children[(n-1)%PAGE]:null;if(!card)return;
+card.scrollIntoView({block:'center',behavior:'smooth'});let old=card.style.boxShadow;card.style.boxShadow='0 0 0 3px #c9a227,0 0 28px rgba(201,162,39,.75)';
+setTimeout(()=>{card.style.boxShadow=old},2600)},80)}
 function restorePage(id,tab,filter,filtered,indexOf){let k=id+':'+tab+':'+filter,pos=store().pos[k];
 if(restoredPos[k]||!pos)return null;restoredPos[k]=1;
 if(pos.page!=null)return clampPage(pos.page,filtered.length);
@@ -1978,7 +1985,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=84;
+ const ONYX_BUILD=85;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
