@@ -243,17 +243,19 @@ async function presenceMap(){
    this paints them by exact name; fallback creates them if missing. */
 async function paintOnlineDots(){
  if(!(isAdmin&&adminId(user)==='elsamahy'))return; /* primary admin only */
- let rows=$$q('#app .admin-user-row');if(!rows.length)return;
- let map=await presenceMap(),now=Date.now();
+ let rows=$$q('#app .admin-user-row');
+ let map=await presenceMap(),now=Date.now(),onCount=0;
  rows.forEach(row=>{let name=row.dataset.name;if(!name)return;
-  let on=!!(map[name]&&(now-map[name]<90000));
+  let on=!!(map[name]&&(now-map[name]<90000));if(on)onCount++;
   let dot=row.querySelector('[data-presence]'),lbl=row.querySelector('[data-presence-lbl]');
   if(!dot){dot=document.createElement('span');dot.dataset.presence=name;
    lbl=document.createElement('span');lbl.dataset.presenceLbl=name;
    let anchor=row.querySelector('button,b');if(anchor){anchor.before(dot,lbl)}else row.prepend(dot,lbl)}
   dot.className='presenceDot '+(on?'dotOnline':'dotOffline');
   dot.title=on?'متصل دلوقتي 🟢':'غير متصل 🔴';
-  if(lbl){lbl.className='presenceLbl '+(on?'on':'off');lbl.textContent=on?'متصل':'غير متصل'}})}
+  if(lbl){lbl.className='presenceLbl '+(on?'on':'off');lbl.textContent=on?'متصل':'غير متصل'}});
+ let oc=document.getElementById('onlineCount');
+ if(oc)oc.textContent='🟢 متصل دلوقتي: '+onCount+' من '+rows.length+' (والباقي '+(rows.length-onCount)+' غير متصل)'}
 window.paintOnlineDots=paintOnlineDots;
 setInterval(paintOnlineDots,10000);
 
