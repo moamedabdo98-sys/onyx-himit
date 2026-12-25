@@ -569,6 +569,7 @@ else if(curTab==='training'){let tq=trainQ(x),groups=[['all','🌈 الكل',nul
 let grp=groups.find(g=>g[0]===trainMode)||groups[0],filtered=grp[2]?tq.filter(o=>grp[2].includes(o.q.type)):tq;
 body=`<div style="border-radius:18px;padding:16px;background:${x.soft}"><b style="color:${x.hue}">🏋️ تدريبات ${x.ar} — ${tq.length} سؤال تدريب</b><p class="dim">أسئلة تدريب مختلفة تمامًا عن بنك الأسئلة في الصياغة والنوع: سيناريو، أكمل، الغريب، اكتشف الخطأ، عكسي، قارن وتطبيق.</p>
 ${code?`<button class="pressable" style="width:100%;background:#0d1526;color:#fff;border-radius:16px;padding:12px;font-weight:900" onclick="curTab='code';subject('${id}')">💻 أسئلة أكواد: Output وتعديل وكتابة وتصليح</button>`:''}</div>
+<div style="margin-top:12px">${resetBtn(id,'training','التدريبات')}</div>
 <div class="modes" style="margin-top:12px">${groups.map(([k,n])=>`<button class="mode pressable ${trainMode===k?'on':''}" style="${trainMode===k?'background:'+x.hue:''}" onclick="trainMode='${k}';trainPage=0;subject('${id}')"><b>${n}</b></button>`).join('')}</div>
 <div class="list" style="margin-top:16px">`;
 if(trainMode==='match'){let t=allTrig(x).slice(0,8);body+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="list">${t.map((v,i)=>`<button class="card pressable matchL" data-i="${i}" onclick="matchPick(this)"><b>👀 ${esc(trigSee(v))}</b></button>`).join('')}</div>
@@ -582,6 +583,7 @@ body+='</div>'}
 else if(curTab==='bank'){let filtered=bankFilter==='all'?qs:qs.filter(o=>o.ui==bankFilter),pos=s.pos[id+':bank:'+bankFilter];
 let rp=restorePage(id,'bank',bankFilter,filtered,o=>qs.indexOf(o));if(rp!=null)bankPage=rp;bankPage=clampPage(bankPage,filtered.length);
 body=`<div style="border-radius:18px;padding:20px;text-align:center;background:${x.soft}"><b style="font-size:30px;font-weight:900;color:${x.hue}">${qs.length} سؤال جوهري</b></div>
+<div style="margin-top:12px;text-align:center">${resetBtn(id,'bank','البنك')}</div>
 ${code?`<button class="pressable" style="width:100%;margin-top:12px;background:#0d1526;color:#fff;border-radius:16px;padding:12px;font-weight:900" onclick="curTab='code';subject('${id}')">💻 ${code} سؤال كود: Output وتعديل وكتابة وتصليح — اللي الدكتورة بتحبه 🎯</button>`:''}
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px"><button class="pill pressable ${bankFilter==='all'?'on':''}" style="${bankFilter==='all'?'background:'+x.hue:''}" onclick="bankFilter='all';bankPage=0;subject('${id}')">الكل (${qs.length})</button>
 ${x.units.map((u,i)=>`<button class="pill pressable ${bankFilter==i?'on':''}" style="${bankFilter==i?'background:'+x.hue:''}" onclick="bankFilter='${i}';bankPage=0;subject('${id}')">${esc(title(u))} (${bankUnitCount(x,i)})</button>`).join('')}</div>
@@ -592,6 +594,7 @@ ${pager(id,'bank',bankPage,filtered.length,x.hue)}`}
 else if(curTab==='code'){let csAll=CODEQ.map((c,i)=>({...c,i})).filter(c=>c.subject===id),cs=codeSheet&&id==='programming'?csAll.filter(c=>c.sheet):csAll;
 let rp=restorePage(id,'code',codeSheet?'sheet':'all',cs,c=>c.i);if(rp!=null)codePage=rp;codePage=clampPage(codePage,cs.length);
 body=`<div style="border-radius:18px;padding:20px;text-align:center;background:#0d1526;color:#fff"><b style="font-size:26px;font-weight:900">💻 ${cs.length} سؤال كود</b><p style="color:#a7b4cc">Output وتعديل وكتابة وتصليح — اللي الدكتورة بتحبه 🎯</p>
+<div style="margin-top:8px">${resetBtn(id,'code','الأكواد')}</div>
 ${id==='programming'?`<button class="pill pressable" style="${codeSheet?'background:#e3c04a;color:#2e2203;font-weight:900':''}" onclick="codeSheet=true;codePage=0;subject('${id}')">أسئلة الشيت بس (36)</button> <button class="pill pressable" style="${!codeSheet?'background:#e3c04a;color:#2e2203;font-weight:900':''}" onclick="codeSheet=false;codePage=0;subject('${id}')">الكل</button>`:''}</div>
 ${pager(id,'code',codePage,cs.length,x.hue)}
 <div id="qlist" class="list">${cs.slice(codePage*PAGE,(codePage+1)*PAGE).map(c=>codeCard(x,c)).join('')}</div>
@@ -739,6 +742,7 @@ function examTab(x){
   </div>
   <button class="submit pressable" style="background:${x.hue}" onclick="exStart('${x.id}')">🚀 ابدأ الامتحان — أسئلة جديدة</button>
   <p class="dim" style="margin:0;font-size:14px">كل محاولة أسئلة مختلفة وترتيب اختيارات مختلف، ومفيش سؤال بيتكرر جوه نفس الامتحان.</p>
+  <div>${resetBtn(x.id,'exams','الامتحانات')}</div>
   </div></div>
  ${hist.length?`<div class="glass" style="padding:18px;margin-top:16px"><h3 style="margin-top:0;font-weight:900">🏆 محاولاتك اللي فاتت في المادة دي</h3>
   <div class="list">${hist.slice(0,10).map(e=>`<div class="tile" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between"><span><b>${esc(e.label)}</b><br><span class="dim" style="font-size:13px">${new Date(e.at).toLocaleString('ar-EG')}</span></span>
@@ -914,6 +918,21 @@ function trShow(w){let m=trLookup(w);let pop=document.getElementById('trPop');
  clearTimeout(window.__trT);window.__trT=setTimeout(()=>{if(pop)pop.innerHTML=''},9000)}
 document.addEventListener('click',e=>{let w=e.target.closest&&e.target.closest('.trw');
  if(!w)return;e.preventDefault();e.stopPropagation();trShow(w.dataset.w)},true);
+
+function resetBtn(id,section,label){return `<button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900" onclick="resetSection('${id}','${section}')">🗑️ صفّر تقدم ${label}</button>`}
+function resetSection(id,section){let names={bank:'بنك الأسئلة',training:'التدريبات',code:'أسئلة الأكواد',exams:'الامتحانات'};
+ if(!confirm('متأكد؟ هيتمسح تقدمك في '+names[section]+' للمادة دي بس، وباقي الأقسام زي ما هي.'))return;
+ let s=store();
+ if(section==='bank'||section==='training'){let train=section==='training';
+  Object.keys(s.ans).forEach(k=>{if(!k.startsWith(id+'q'))return;let j=+k.slice(id.length+1);if(train?j>=10000:j<10000){delete s.ans[k];delete s.pick[k]}});
+  Object.keys(s.pos).forEach(k=>{if(k.startsWith(id+':'+section+':'))delete s.pos[k]});
+  if(train)trainPage=0;else bankPage=0}
+ else if(section==='code'){CODEQ.forEach((c,i)=>{if(c.subject===id)try{localStorage.removeItem('onyx_code_draft_'+i)}catch(e){}});
+  Object.keys(s.pos).forEach(k=>{if(k.startsWith(id+':code:'))delete s.pos[k]});codePage=0}
+ else if(section==='exams'){s.exams=(s.exams||[]).filter(e=>e.subject!==id);
+  if(s.examWrong)delete s.examWrong[id];if(s.lastExamQ)delete s.lastExamQ[id];
+  if(s.examDraft&&s.examDraft.subject===id)delete s.examDraft}
+ save(s);restoredPos={};subject(id);alert('اتصفّر تقدم '+names[section]+' ✅')}
 
 render();
 </script></body></html>
