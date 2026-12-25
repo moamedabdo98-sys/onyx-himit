@@ -646,13 +646,24 @@ const ROOM_MAX=10;
 let chatCode=null,chatTimer=null,chatLastId=0,chatCentral=true;
 function roomTok(){return isAdmin?localStorage.getItem('onyx_admin_token'):localStorage.getItem('onyx_token')}
 function roomAuth(code,extra){return{p_name:user,p_aid:isAdmin?adminId(user):null,p_token:roomTok(),p_code:code,...(extra||{})}}
+window.createRoom=async function(){
+ /* Edit 50: creating takes a NAME and mints a random code; joining an
+    existing room is by CODE ONLY (below), so knowing/guessing a room
+    name no longer lets anyone in. */
+ let name=($q('#roomCreateName')||{}).value?.trim();
+ if(!name)return alert('اكتب اسم الغرفة الجديدة ✍️');
+ let[,b0]=B(),code;
+ do{code='ROOM-'+Math.floor(100000+Math.random()*900000)}
+ while(b0.rooms.some(r=>r.code===code));
+ return joinRoomByCode(name,code,false)};
 window.bigRoom=async function(){
- let name=($q('#roomName')||{}).value?.trim();if(!name)return alert('اكتب اسم الغرفة أو كودها');
- /* Edit 45: typing the CODE joins that room -- it used to create a second
-    room named after the code (ONYX vs ROOM-895941 duplicate). */
- let byCode=/^ROOM-\d+$/i.test(name),code=byCode?name.toUpperCase()
-  :'ROOM-'+Math.abs([...name].reduce((a,c)=>a*31+c.charCodeAt(0),7)%1000000);
- if(byCode)name=code;
+ /* Edit 50: room entry by code only, straight into the room chat. */
+ let code=($q('#roomName')||{}).value?.trim().toUpperCase();
+ if(!code)return alert('اكتب كود الغرفة ✍️');
+ if(!/^ROOM-\d+$/.test(code))
+  return alert('الدخول للغرفة بالكود بس 🔐 اكتب الكود زي ROOM-123456 — الاسم لوحده ما يدخّلكش');
+ return joinRoomByCode(code,code,true)};
+async function joinRoomByCode(name,code,direct){
  let[s,b]=B();
  let r=b.rooms.find(r=>r.code===code);
  if(r&&(r.blockedAt||0)>(r.joinedAt||0)){ /* was full: ask server before unblocking */
@@ -661,8 +672,9 @@ window.bigRoom=async function(){
   let status=res.v&&typeof res.v==='object'?res.v.status:res.v;
   if(!res.err&&status==='full')return alert('الغرفة دي لسه كاملة ('+ROOM_MAX+'/'+ROOM_MAX+' أعضاء) 👥');
   if(!res.err&&status==='ok'){let[s2,b2]=B(),r2=b2.rooms.find(x=>x.code===code);
-   r2.joinedAt=Date.now();if(res.v.name)r2.name=res.v.name;
-   if(!r2.members.includes(user))r2.members.push(user);save(s2);return renderRooms()}
+   r2.joinedAt=Date.now();if(res.v.name&&r2.name===code)r2.name=res.v.name;
+   if(!r2.members.includes(user))r2.members.push(user);save(s2);
+   return direct?openRoomChat(code):renderRooms()}
   return alert('السيرفر مش بيرد دلوقتي، حاول تاني 📡')}
  if(!r){r={name,code,members:[],joinedAt:Date.now()};b.rooms.push(r)}
  if(!r.members.includes(user)){
@@ -676,14 +688,15 @@ window.bigRoom=async function(){
  let status=res.v&&typeof res.v==='object'?res.v.status:res.v;
  if(!res.err&&res.v&&typeof res.v==='object'&&res.v.name&&res.v.name!==code){
   let[s3,b3]=B(),r3=b3.rooms.find(x=>x.code===code);
-  if(r3&&r3.name!==res.v.name){r3.name=res.v.name;save(s3)}}
+  if(r3&&r3.name===code&&r3.name!==res.v.name){r3.name=res.v.name;save(s3)}}
  if(!res.err&&status==='full'){
   let[s2,b2]=B(),r2=b2.rooms.find(x=>x.code===code);
   if(r2){r2.blockedAt=Date.now();save(s2)}
   alert('الغرفة دي كاملة ('+ROOM_MAX+'/'+ROOM_MAX+' أعضاء) 👥 ما قدرتش تدخلها');return renderRooms()}
  if(!res.err&&status==='ok'){let[s2,b2]=B(),r2=b2.rooms.find(x=>x.code===code);
   if(r2){r2.joinedAt=Date.now();save(s2)}}
- renderRooms()};
+ if(direct)return openRoomChat(code);
+ renderRooms()}
 let healedRoomCodes=new Set();
 function renderRooms(){
  navEnter('big-room');paintChrome();let[,b]=B();
@@ -699,9 +712,14 @@ function renderRooms(){
    if(room&&room.name===room.code&&o.name&&o.name!==o.code&&!healedRoomCodes.has(o.code)){healedRoomCodes.add(o.code);room.name=o.name;ch=true}});
   if(ch){save(s2);if($q('#roomName'))renderRooms()}}).catch(()=>{});
  app.innerHTML=head('👥 غرفة مذاكرة')+
- card('👥 غرف المذاكرة',`<p class="dim" style="font-weight:800">اعمل غرفة وشارك اسمها مع صحابك، أو ادخل بنفس الاسم. كل غرفة <b>10 أعضاء كحد أقصى</b> وفيها شات للأعضاء 💬</p>
-  <input id="roomName" placeholder="اسم الغرفة أو كودها (ROOM-…)…" onkeydown="if(event.key==='Enter')bigRoom()">
-  <button class="submit pressable" onclick="bigRoom()">اعمل / ادخل الغرفة</button>
+ card('👥 غرف المذاكرة',`<p class="dim" style="font-weight:800">اعمل غرفة وشارك كودها مع صحابك، والدخول بالكود بس على طول. كل غرفة <b>10 أعضاء كحد أقصى</b> وفيها شات للأعضاء 💬</p>
+  <label style="font-weight:900">🔐 ادخل غرفة موجودة بالكود بس</label>
+  <input id="roomName" dir="ltr" placeholder="ROOM-123456" onkeydown="if(event.key==='Enter')bigRoom()">
+  <button class="submit pressable" onclick="bigRoom()">ادخل بالكود على طول 🚪</button>
+  <label style="font-weight:900;display:block;margin-top:16px">✨ اعمل غرفة جديدة</label>
+  <input id="roomCreateName" placeholder="اسم الغرفة الجديدة…" onkeydown="if(event.key==='Enter')createRoom()">
+  <button class="pill pressable" style="font-weight:900;padding:12px 22px" onclick="createRoom()">اعمل غرفة وطلّع كودها 👥</button>
+  <p class="dim" style="font-weight:700">شارك الكود بس مع اللي عايزهم يدخلوا — الاسم لوحده ما يدخّلش حد.</p>
   <div style="display:grid;gap:12px;margin-top:16px">${b.rooms.filter(r=>!((r.blockedAt||0)>(r.joinedAt||0))).map(r=>`
    <div class="planDay">
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
