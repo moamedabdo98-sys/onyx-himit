@@ -3,7 +3,7 @@
 <meta name="description" content="موقع الدفعة ONYX HIMIT: محاضرات وتلخيصات وأسئلة تفاعلية وبنك أسئلة لمواد المعهد العالي للإدارة وتكنولوجيا المعلومات HIMIT كفر الشيخ - برمجة، علوم حاسب، نظم معلومات، فيزياء، تفاضل وتكامل، إنجليزي، مبادئ رياضيات.">
 <meta name="keywords" content="ONYX HIMIT, ONYX, HIMIT, موقع الدفعة, المعهد العالي للإدارة وتكنولوجيا المعلومات, كفر الشيخ, ONYX HIMIT, تلخيصات, محاضرات, بنك أسئلة">
 <meta name="robots" content="index, follow">
-<link rel="canonical" href="https://moamedabdo98-sys.github.io/onyx-himit/">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0d1526"><link rel="canonical" href="https://moamedabdo98-sys.github.io/onyx-himit/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ONYX HIMIT">
 <meta property="og:title" content="ONYX HIMIT | موقع الدفعة">
@@ -330,7 +330,7 @@ if(!user){app.innerHTML=`<section class="login anim-rise"><div class="anim-float
 let s=store();
 app.innerHTML=`<section class="anim-rise" style="padding-top:24px"><h1 style="font-size:30px;font-weight:900;margin:0">أهلًا ${esc(user)}${isAdmin?adminBadge(user):''} 👋 اختار المادة</h1>
 <p class="dim" style="margin-top:4px">7 مواد • 73 محاضرة ووحدة • 1101 بنك + 611 تدريب مختلف • 162 سؤال كود 💻 • 461 صف «لو شفت افتكر» • تقدمك محفوظ باسمك</p>
-<button class="searchbar pressable" onclick="showSearch()">🔍 ابحث في أي مكان في المنهج… فصل، سؤال، كلمة مفتاحية</button><button class="pressable" style="width:100%;margin-top:12px;border-radius:16px;padding:18px;background:linear-gradient(135deg,var(--accent),var(--gold));color:#fff;font-size:20px;font-weight:900;box-shadow:var(--shadow)" onclick="showExams()">📝 الامتحانات — أنواع وأنظمة مختلفة وأسئلة جديدة كل مرة 🎯</button>${encourageCard()}
+<button class="searchbar pressable" onclick="showSearch()">🔍 ابحث في أي مكان في المنهج… فصل، سؤال، كلمة مفتاحية</button><button class="pressable" style="width:100%;margin-top:12px;border-radius:16px;padding:18px;background:linear-gradient(135deg,var(--accent),var(--gold));color:#fff;font-size:20px;font-weight:900;box-shadow:var(--shadow)" onclick="showExams()">📝 الامتحانات — أنواع وأنظمة مختلفة وأسئلة جديدة كل مرة 🎯</button><button class="pressable" style="width:100%;margin-top:12px;border-radius:16px;padding:18px;background:linear-gradient(135deg,#0ea5e9,var(--accent));color:#fff;font-size:20px;font-weight:900;box-shadow:var(--shadow)" onclick="showBigHub()">🚀 مركز ONYX — صدارة وتحديات وفلاش كاردز وخطة وبومودورو وإعدادات ⚙️</button>${encourageCard()}
 <div class="grid">${DATA.map((x,i)=>{let done=x.units.filter((u,j)=>s.done[x.id+j]).length,qs=allQ(x),ans=qs.filter((_,j)=>s.ans[x.id+'q'+j]!==undefined),right=ans.filter((o,j)=>s.ans[x.id+'q'+qs.indexOf(o)]).length;
 let doneQ=Object.keys(s.ans).filter(k=>k.startsWith(x.id+'q')).length,rightQ=Object.keys(s.ans).filter(k=>k.startsWith(x.id+'q')&&s.ans[k]).length,pct=qs.length?Math.round(doneQ/qs.length*100):0;
 let code=CODEQ.filter(c=>c.subject===x.id).length;
@@ -1331,7 +1331,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=26;
+ const ONYX_BUILD=27;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -1361,4 +1361,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script></body></html>
+</script><script src="big-update.js?v=27"></script></body></html>
