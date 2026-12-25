@@ -393,10 +393,66 @@ window.lbPageGo=function(kind,delta){
 function paintLbRows(){let el=$q('#lbRows');if(!el)return;let rows=lbCache,off=lbPage*LB_PAGE;
  el.innerHTML=rows.length?rows.slice(off,off+LB_PAGE).map((r,j)=>{let i=off+j;return `<div class="lbrow ${r.name===user?'me':''}">
    <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
-   ${r.avatar?`<img class="avatarImg" src="${r.avatar}" alt="">`:'<span style="font-size:28px">👤</span>'}
-   <b>${escH(r.name)}${adminBadge(r.name)}</b>${friendBtnHtml(r.name)}${r.solved?`<span class="dim" style="font-size:13px;font-weight:700">حل ${r.solved} سؤال</span>`:''}<span style="margin-inline-start:auto;font-weight:900">⭐ ${r.pts}</span></div>`}).join('')
+   <button type="button" class="lbNameBtn" data-public-profile="${escH(r.name)}" title="شوف ملفه" aria-label="ملف ${escH(r.name)}" style="display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:start">
+   ${r.avatar&&/^data:image\//.test(r.avatar)?`<img class="avatarImg" src="${escH(r.avatar)}" alt="">`:'<span style="font-size:28px">👤</span>'}
+   <b style="text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:4px">${escH(r.name)}</b>${adminBadge(r.name)}</button>${friendBtnHtml(r.name)}<span style="margin-inline-start:auto;font-weight:900">⭐ ${r.pts}</span></div>`}).join('')
    +lbPagerHtml('lb',lbPage,rows.length)
    :'<p class="dim">لسه مفيش نقاط في الفترة دي — حل أول سؤال وافتح الصدارة 💪</p>'}
+/* Edit 56: public profile from the leaderboard. Clicking a name shows ONLY
+   name + photo + stars + friend-request action. No solved/correct/lecture/
+   exam stats for anyone -- except the primary admin, who additionally sees
+   the full stats (same aggregates as admin student view, no password). */
+function publicFriendActionHtml(name){
+ if(!user)return '<p class="dim" style="font-weight:800">سجّل دخولك عشان تبعت طلب صداقة 🤝</p>';
+ if(name===user)return '<p class="dim" style="font-weight:800">ده ملفك انت 😄</p>';
+ let d=friendState||localFriends(),has=a=>(a||[]).some(f=>f.name===name);
+ if(has(d.friends))return '<button class="pill" disabled style="padding:12px 28px;font-weight:900">🤝 صديق</button>';
+ if(has(d.outgoing))return '<button class="pill" disabled style="padding:12px 28px;font-weight:900">⏳ طلبك مستني الرد</button>';
+ if(has(d.incoming))return `<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+   <button class="pill pressable" data-friend-accept="${escH(name)}" style="background:var(--goodbg);color:var(--good);padding:12px 28px;font-weight:900">✅ اقبل طلب الصداقة</button>
+   <button class="pill pressable" data-friend-reject="${escH(name)}" style="background:var(--badbg);color:var(--bad);padding:12px 28px;font-weight:900">❌ ارفض</button></div>`;
+ return `<button class="submit pressable" data-friend-add="${escH(name)}" style="padding:12px 28px">🤝 ابعت طلب صداقة</button>`}
+window.closePublicProfile=function(){let w=$q('#publicProfile');if(w)w.remove()};
+window.openPublicProfile=function(name){
+ let r=lbCache.find(x=>x.name===name)||{name,pts:0,avatar:null};
+ closePublicProfile();
+ let w=document.createElement('div');w.id='publicProfile';w.setAttribute('role','dialog');
+ w.setAttribute('aria-label','ملف '+name);
+ w.style.cssText='position:fixed;inset:0;z-index:96;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,5,20,.6);backdrop-filter:blur(3px);overflow:auto';
+ let primary=typeof isPrimary==='function'&&isPrimary();
+ w.innerHTML=`<section class="glass anim-pop" style="max-width:440px;width:100%;padding:28px 24px;text-align:center;border-radius:24px;position:relative">
+  <button type="button" aria-label="اقفل" onclick="closePublicProfile()" style="position:absolute;top:12px;inset-inline-end:12px;background:none;border:0;font-size:22px;cursor:pointer;color:inherit">✕</button>
+  ${r.avatar&&/^data:image\//.test(r.avatar)?`<img src="${escH(r.avatar)}" alt="" style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:4px solid var(--gold)">`:'<div style="font-size:84px;line-height:1">👤</div>'}
+  <h2 style="margin:12px 0 4px;font-size:26px;font-weight:900">${escH(r.name)}${adminBadge(r.name)}</h2>
+  <div style="font-size:30px;font-weight:900;margin:8px 0 18px">⭐ ${r.pts||0}</div>
+  <div id="publicFriendAction">${publicFriendActionHtml(r.name)}</div>
+  ${primary?`<div id="publicFullStats" style="margin-top:22px;text-align:start">
+    <h3 style="margin:0 0 10px;text-align:center">👑 إحصائيات كاملة — ليك انت بس</h3>
+    <p class="dim" style="text-align:center;font-weight:800">⏳ بجيب الإحصائيات…</p></div>`:''}
+ </section>`;
+ w.addEventListener('click',e=>{if(e.target===w)closePublicProfile()});
+ document.body.appendChild(w);
+ if(primary)loadPublicFullStats(r)};
+async function loadPublicFullStats(r){
+ let st=null,atok=localStorage.getItem('onyx_admin_token');
+ if(atok){try{let rr=await rpc('onyx_admin_student_account',{p_aid:'elsamahy',p_token:atok,p_name:r.name},15000);
+  if(!rr.err&&rr.v)st=rr.v}catch(e){}}
+ if(!st)st={pts:r.pts||0,solved:r.solved||0,right:null,ansN:r.solved||0,doneN:null,exams:null,bonus:null,days:[]};
+ let el=$q('#publicFullStats');if(!el)return;
+ let stat=(n,label)=>`<div class="glass" style="padding:12px;text-align:center"><div style="font-size:22px;font-weight:900">${n}</div><div class="dim" style="font-size:13px;font-weight:700">${label}</div></div>`;
+ el.innerHTML=`<h3 style="margin:0 0 10px;text-align:center">👑 إحصائيات كاملة — ليك انت بس</h3>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px">
+   ${stat('⭐ '+(st.pts||0),'نقطة')}${stat('❓ '+(st.solved||0),'سؤال حلّه')}
+   ${stat('✅ '+(st.right==null?'—':st.right+'/'+(st.ansN||0)),'إجابة صح')}
+   ${stat('🎓 '+(st.doneN==null?'—':st.doneN),'محاضرة خلصها')}
+   ${stat('📝 '+(st.exams==null?'—':st.exams),'امتحان')}
+   ${stat('🔥 '+(typeof streakFromDays==='function'?streakFromDays(st.days):0),'يوم سلسلة')}
+  </div>
+  ${window.onyxBreakdownHtml?onyxBreakdownHtml(st):''}
+  ${st.right==null?'<p class="dim" style="font-weight:800;text-align:center">تفاصيل أكتر هتظهر بعد تشغيل ملف SQL الجديد مرة واحدة.</p>':''}
+  <button class="pill pressable" style="display:block;margin:16px auto 0;background:var(--gold);color:#2e2203;padding:12px 26px;font-weight:900"
+   onclick="closePublicProfile();adminStudentName('${escH(r.name).replace(/'/g,"\\'")}')">👁️ عرض الحساب والشهادة</button>`}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePublicProfile()});
 function paintRoomLbRows(){let el=$q('#roomLbRows');if(!el)return;let rows=roomLbCache,off=roomLbPage*LB_PAGE;
  el.innerHTML=rows.length?rows.slice(off,off+LB_PAGE).map((r,j)=>{let i=off+j;return `<div class="lbrow ${(r.members||[]).includes(user)?'me':''}">
    <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
@@ -413,7 +469,7 @@ window.printLeaderboardPage=function(){
  let div=document.createElement('div');div.id='lbPrintArea';div.dir='rtl';
  div.innerHTML=`<h1 style="text-align:center;margin:0">🏆 لوحة صدارة ONYX HIMIT</h1>
  <p style="text-align:center;font-weight:800">${escH(subj)} • ${per} • صفحة ${lbPage+1} • ${new Date().toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric'})}</p>
- <table><tr><th>الترتيب</th><th>الاسم</th><th>أسئلة حلها</th><th>النقاط ⭐</th></tr>
+ <table><tr><th>الترتيب</th><th>الاسم</th><th>النقاط ⭐</th></tr>
  ${lbCache.slice(sOff,sOff+LB_PAGE).map((r,j)=>`<tr><td>${sOff+j+1}</td><td>${escH(r.name)}</td><td>${r.solved||0}</td><td>${r.pts}</td></tr>`).join('')||'<tr><td colspan="4">لا توجد نتائج</td></tr>'}</table>
  <h2>👥 صدارة الغرف — صفحة ${roomLbPage+1}</h2>
  <table><tr><th>الترتيب</th><th>الغرفة</th><th>الأعضاء</th><th>المجموع ⭐</th><th>المتوسط ⭐</th></tr>
@@ -576,12 +632,20 @@ function friendBtnHtml(name){
  if(has(d.incoming))return `<button class="addFriendBtn" data-friend-accept="${escH(name)}" title="اقبل طلب الصداقة" aria-label="اقبل طلب صداقة ${escH(name)}">✅</button>`;
  return `<button class="addFriendBtn" data-friend-add="${escH(name)}" title="ابعت طلب صداقة" aria-label="ابعت طلب صداقة لـ${escH(name)}">+</button>`}
 document.addEventListener('click',async e=>{
+ let prof=e.target.closest&&e.target.closest('[data-public-profile]');
+ if(prof){openPublicProfile(prof.dataset.publicProfile);return}
  let add=e.target.closest&&e.target.closest('[data-friend-add]');
  let acc=e.target.closest&&e.target.closest('[data-friend-accept]');
- if(add){add.disabled=true;add.textContent='⏳';
+ let rej=e.target.closest&&e.target.closest('[data-friend-reject]');
+ let inProfile=!!(e.target.closest&&e.target.closest('#publicProfile'));
+ if(add){add.disabled=true;let oldT=add.textContent;add.textContent='⏳';
   let st=await sendFriendRequest(add.dataset.friendAdd);
-  if(st)renderLeaderboard();else{add.disabled=false;add.textContent='+'}}
- else if(acc){acc.disabled=true;await friendRespond(acc.dataset.friendAccept,true)}});
+  if(st){if(inProfile)openPublicProfile(add.dataset.friendAdd);else renderLeaderboard()}
+  else{add.disabled=false;add.textContent=oldT}}
+ else if(acc){acc.disabled=true;await friendRespond(acc.dataset.friendAccept,true);
+  if(inProfile)openPublicProfile(acc.dataset.friendAccept)}
+ else if(rej){rej.disabled=true;await friendRespond(rej.dataset.friendReject,false);
+  if(inProfile)openPublicProfile(rej.dataset.friendReject)}});
 async function sendFriendRequest(to){
  let r=await rpc('onyx_friend_send',friendAuth({p_to:to}),10000);
  if(!r.err&&r.v){let st=r.v.status||r.v;
@@ -630,7 +694,7 @@ window.friendRespond=async function(from,accept){
 function friendRow(f,btns){return `<div class="lbrow">
  ${f.avatar&&/^data:image\//.test(f.avatar)?`<img class="avatarImg" src="${escH(f.avatar)}" alt="">`:'<span style="font-size:28px">👤</span>'}
  <b>${escH(f.name)}${adminBadge(f.name)}</b>
- ${f.pts!=null?`<span class="dim" style="font-size:13px;font-weight:700">⭐ ${f.pts} • حل ${f.solved||0} سؤال</span>`:''}
+ ${f.pts!=null?`<span class="dim" style="font-size:13px;font-weight:700">⭐ ${f.pts}</span>`:''}
  <span style="margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap">${btns||''}</span></div>`}
 function renderFriends(){
  navEnter('big-friends');paintChrome();
