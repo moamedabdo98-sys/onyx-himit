@@ -108,11 +108,17 @@ setInterval(paintOnlineDots,15000);
 /* ---------- points ledger (per subject, timestamped) ---------- */
 let snap=null;
 function snapshot(s){let o={};DATA.forEach(x=>o[x.id]=subjPoints(s,x.id));return o}
-function ledgerTick(){if(!user||isAdmin)return;let[s,b]=B(),cur=snapshot(s);
+function ledgerTick(){if(!user)return;let[s,b]=B(),cur=snapshot(s);
  if(!snap){snap=cur;
-  if(!b.ledger.length){let seedT=Date.now()-20*864e5,seeded=false;
-   DATA.forEach(x=>{if(cur[x.id]>0){b.ledger.push({id:'seed-'+x.id,t:seedT,subject:x.id,pts:cur[x.id]});seeded=true}});
-   if(seeded){save(s);syncLedger()}}
+  /* Edit 35: historical points earned before the ledger existed were seeded
+     20 days back (and admins were skipped), so daily/weekly showed 0 for a
+     user with 830. Reconcile any unrecorded remainder as of now, once. */
+  let seeded=false;
+  b.ledger=b.ledger.filter(e=>!/^seed-/.test(e.id||'')); /* drop backdated v29 seed, re-seeded below as of now */
+  DATA.forEach(x=>{let recorded=b.ledger.filter(e=>e.subject===x.id).reduce((a,e)=>a+(+e.pts||0),0);
+   let missing=cur[x.id]-recorded;
+   if(missing>0){b.ledger.push({id:'seed35-'+x.id+'-'+cur[x.id],t:Date.now(),subject:x.id,pts:missing});seeded=true}});
+  if(seeded){save(s);syncLedger()}
   return}
  let changed=false;
  DATA.forEach(x=>{let d=cur[x.id]-(snap[x.id]||0);
@@ -228,30 +234,57 @@ function periodStart(p){let d=new Date();d.setHours(0,0,0,0);
  if(p==='daily')return d.getTime();
  if(p==='weekly'){let day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.getTime()}
  d.setDate(1);return d.getTime()}
-async function leaderboardRows(){
- let from=periodStart(lbPeriod),rows=[];
- /* central first (after v29 SQL) */
- try{let r=await rpc('onyx_leaderboard',{p_subject:lbSubject,p_from:new Date(from).toISOString()});
-  if(!r.err&&Array.isArray(r.v)&&r.v.length)return r.v.map(o=>({name:o.name,pts:o.pts,avatar:o.avatar}))}catch(e){}
- /* local device accounts fallback */
+/* Edit 35: internal localStorage keys (onyx_code_draft_<n> code drafts etc.)
+   are not students, and known test accounts never appear in rankings. */
+const LB_INTERNAL=new Set(['user','users','token','admin_token','feedback','reset_codes','user_dates','pinned_msgs','dismissed_build','device_accounts','presence','theme','build']);
+const isTestName=n=>/^(code_draft(_\d+)?|reemtest|test|tester|demo|طالب تجريبي)$/i.test(String(n||'').trim());
+function localAccountNames(){
  let names=new Set([user,...deviceAccounts()]);
- Object.keys(localStorage).forEach(k=>{if(k.startsWith('onyx_')&&!k.startsWith('onyx_backup_')&&!['onyx_user','onyx_users','onyx_token','onyx_admin_token','onyx_feedback','onyx_reset_codes','onyx_user_dates','onyx_pinned_msgs','onyx_dismissed_build','onyx_device_accounts','onyx_presence'].includes(k))names.add(k.slice(5))});
- names.forEach(name=>{if(!name)return;let d={};try{d=JSON.parse(localStorage.getItem('onyx_'+name)||'{}')}catch(e){}
-  let led=(d.big&&d.big.ledger)||[];
-  let pts=led.filter(e=>e.t>=from&&(lbSubject==='all'||e.subject===lbSubject)).reduce((a,e)=>a+e.pts,0);
-  rows.push({name,pts,avatar:d.big&&d.big.avatar})});
- return rows.sort((a,b)=>b.pts-a.pts)}
+ Object.keys(localStorage).forEach(k=>{
+  if(!k.startsWith('onyx_')||k.startsWith('onyx_backup_')||k.startsWith('onyx_code_draft_'))return;
+  let name=k.slice(5);if(LB_INTERNAL.has(name)||isTestName(name))return;
+  let d=null;try{d=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
+  if(d&&typeof d==='object'&&(d.ans||d.done||d.exams||d.big))names.add(name)});
+ return [...names].filter(n=>n&&!isTestName(n))}
+/* Period points for one progress object. Points earned before the ledger
+   existed (or on another device) have no ledger entry: the unrecorded
+   remainder (computed total - recorded total) counts in the current period
+   instead of vanishing, so 830 historical points show as 830, not 0. */
+function periodPoints(d,from){
+ let led=(d.big&&d.big.ledger)||[],subjects=lbSubject==='all'?DATA.map(x=>x.id):[lbSubject],pts=0;
+ subjects.forEach(id=>{
+  let recorded=led.filter(e=>e.subject===id).reduce((a,e)=>a+(+e.pts||0),0);
+  let inPeriod=led.filter(e=>(e.t>=from||/^seed-/.test(e.id||''))&&e.subject===id).reduce((a,e)=>a+(+e.pts||0),0);
+  pts+=inPeriod+Math.max(0,subjPoints(d,id)-recorded)});
+ if(lbSubject==='all')pts+=((d.big&&d.big.bonus)||0);
+ return pts}
+async function leaderboardRows(){
+ let from=periodStart(lbPeriod),byName=new Map();
+ /* local device accounts first (always correct for this device, incl. admin) */
+ localAccountNames().forEach(name=>{
+  let d={};try{d=JSON.parse(localStorage.getItem('onyx_'+name)||'{}')}catch(e){}
+  if(name===user){try{d=store()}catch(e){}}
+  byName.set(name,{name,pts:periodPoints(d,from),avatar:d.big&&d.big.avatar})});
+ /* central (after v35 SQL): every student + admin, historical included.
+    Merge by name taking the larger value so nobody present locally is lost
+    when the server copy is older, and vice versa. */
+ try{let r=await rpc('onyx_leaderboard',{p_subject:lbSubject,p_from:new Date(from).toISOString()});
+  if(!r.err&&Array.isArray(r.v))r.v.forEach(o=>{
+   if(!o||!o.name||isTestName(o.name))return;
+   let cur=byName.get(o.name);
+   if(!cur)byName.set(o.name,{name:o.name,pts:+o.pts||0,avatar:o.avatar});
+   else{cur.pts=Math.max(cur.pts,+o.pts||0);if(!cur.avatar)cur.avatar=o.avatar}})}catch(e){}
+ return [...byName.values()].sort((a,b)=>b.pts-a.pts||a.name.localeCompare(b.name))}
 async function roomLeaderboardRows(){
  /* central first (after v33 SQL): average = total member points / count */
  try{let r=await rpc('onyx_rooms_leaderboard',{});if(!r.err&&Array.isArray(r.v)&&r.v.length)return r.v}catch(e){}
  /* local fallback: merge rooms from this device's accounts */
- let rooms=new Map(),pts={},names=new Set([user]);
- Object.keys(localStorage).forEach(k=>{if(k.startsWith('onyx_')&&!k.startsWith('onyx_backup_')&&!['onyx_user','onyx_users','onyx_token','onyx_admin_token','onyx_feedback','onyx_reset_codes','onyx_user_dates','onyx_pinned_msgs','onyx_dismissed_build','onyx_device_accounts','onyx_presence'].includes(k))names.add(k.slice(5))});
+ let rooms=new Map(),pts={},names=new Set(localAccountNames());
  names.forEach(name=>{if(!name)return;let d={};try{d=JSON.parse(localStorage.getItem('onyx_'+name)||'{}')}catch(e){}
   pts[name]=totalPoints(d);
   ((d.big&&d.big.rooms)||[]).forEach(r=>{if(!r||!r.code)return;
    let cur=rooms.get(r.code)||{code:r.code,name:r.name,members:new Set()};
-   (r.members||[]).forEach(m=>cur.members.add(m));rooms.set(r.code,cur)})});
+   (r.members||[]).forEach(m=>{if(!isTestName(m))cur.members.add(m)});rooms.set(r.code,cur)})});
  return [...rooms.values()].map(r=>{let members=[...r.members],total=members.reduce((a,m)=>a+(pts[m]||0),0);
   return{code:r.code,name:r.name,members,member_count:members.length,total,
    average:members.length?Math.round(total/members.length*10)/10:0}})
