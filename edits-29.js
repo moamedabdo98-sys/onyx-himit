@@ -371,17 +371,18 @@ function buildHeader(){
 /* Edit 95: digital clock at the top-left of the header, Cairo time
    (same fixed timezone as the leaderboard periods), ticking every
    second. Appended last in the end side so it sits at the far left,
-   beside the institute logo. */
+   beside the institute logo. Edit 96: 12-hour format with ص/م. */
 function ensureClock(){
  let end=$q('.hside.end');if(!end||$q('#onyxClock'))return;
  let clk=document.createElement('span');clk.id='onyxClock';
  clk.title='الساعة بتوقيت مصر';clk.setAttribute('aria-label','الساعة بتوقيت مصر');
- clk.innerHTML='🕐 <span class="clkHm">--:--</span><span class="clkSec">:--</span>';
+ clk.innerHTML='🕐 <span class="clkHm">--:--</span><span class="clkSec">:--</span> <span class="clkAmpm"></span>';
  end.appendChild(clk);
  let tick=()=>{let o=cairoParts(Date.now()),pad=n=>String(n).padStart(2,'0');
-  let hm=clk.querySelector('.clkHm'),sec=clk.querySelector('.clkSec');
-  if(hm)hm.textContent=pad(o.hour)+':'+pad(o.minute);
-  if(sec)sec.textContent=':'+pad(o.second)};
+  let hm=clk.querySelector('.clkHm'),sec=clk.querySelector('.clkSec'),ampm=clk.querySelector('.clkAmpm');
+  if(hm)hm.textContent=pad(o.hour%12||12)+':'+pad(o.minute);
+  if(sec)sec.textContent=':'+pad(o.second);
+  if(ampm)ampm.textContent=o.hour<12?'ص':'م'};
  tick();setInterval(tick,1000)}
 const origPaintChrome=window.paintChrome;
 window.paintChrome=function(){origPaintChrome();buildHeader();ensureClock();
