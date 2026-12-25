@@ -100,6 +100,9 @@ bdi{unicode-bidi:isolate}.qline{unicode-bidi:isolate}.qline.ltr{direction:ltr;te
 .bookfig svg{max-width:100%;height:auto}
 .mindbranch{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
 .mindbranch div{border-radius:16px;padding:12px;background:var(--surface2);border-inline-start:5px solid var(--gold)}
+
+.flowq{margin:14px auto;max-width:560px;border-radius:18px;padding:14px;background:var(--surface2);text-align:center;overflow-x:auto}
+.flowq svg{max-width:100%;height:auto}
 </style></head><body>
 <canvas id="ambient"></canvas>
 <header><div class="hwrap">
@@ -157,7 +160,7 @@ function adminBadge(n){let id=adminId(n);if(!id)return'';let pr=id==='elsamahy';
 isAdmin=!!(user&&adminId(user)&&adminId(user)===sessionStorage.getItem('onyx_admin'));if(!isAdmin)sessionStorage.removeItem('onyx_admin');
 function wa(n){open('https://wa.me/'+atob(n)+'?text='+encodeURIComponent('أهلًا، عندي استفسار عن موقع ONYX'))}
 const title=u=>u.title_ar||u.title||u.title_en||'محاضرة',summary=u=>u.summary_ar||u.summary||'',keypts=u=>u.key_points||u.key_ideas||[];
-const TYPE_AR={'scenario':'🎬 سيناريو','application':'🛠️ تطبيق','numeric-application':'🧮 تطبيق عددي','application-calc':'🧮 تطبيق حسابي','odd-one-out':'🚫 الغريب','fill-blank':'✏️ أكمل','true-false':'✅ صح ولا غلط','spot-error':'🕵️ اكتشف الخطأ','reverse':'🔄 سؤال عكسي','compare':'⚖️ قارن','exam-mcq':'🎓 اختيار امتحان','definition':'📖 تعريف','why':'🤔 ليه؟','difference':'🔀 الفرق','give-example':'💡 مثال','short-answer':'✍️ إجابة قصيرة','numeric':'🔢 عددي','compute':'🧮 احسب'};
+const TYPE_AR={'scenario':'🎬 سيناريو','application':'🛠️ تطبيق','numeric-application':'🧮 تطبيق عددي','application-calc':'🧮 تطبيق حسابي','odd-one-out':'🚫 الغريب','fill-blank':'✏️ أكمل','true-false':'✅ صح ولا غلط','spot-error':'🕵️ اكتشف الخطأ','reverse':'🔄 سؤال عكسي','compare':'⚖️ قارن','exam-mcq':'🎓 اختيار امتحان','definition':'📖 تعريف','why':'🤔 ليه؟','difference':'🔀 الفرق','give-example':'💡 مثال','short-answer':'✍️ إجابة قصيرة','numeric':'🔢 عددي','compute':'🧮 احسب','flowchart':'🔀 فلوتشارت','flowchart-complete':'🔀 أكمل الفلوتشارت'};
 const extraQ=(x,kind)=>(EXTRA[x.id]?.[kind]||[]).map(e=>{let ch=e.choices||[],ans=String(e.answer);if(e.type==='true-false'&&!ch.length){ch=['صح','غلط'];ans=/^((true|yes)\b|صح)/i.test(ans.trim())?'صح':/^((false|no)\b|غلط|خطأ)/i.test(ans.trim())?'غلط':ans}return{q:{q:e.q,choices:ch,answer:ans,explain_ar:e.explain,type:e.type},unit:title(x.units[e.unit]||{}),ui:e.unit}});
 const allQ=x=>[...x.units.flatMap((u,i)=>(u.core_questions||[]).map(q=>({q,unit:title(u),ui:i}))),...extraQ(x,'bank')];
 const trainQ=x=>extraQ(x,'training');
@@ -452,18 +455,94 @@ function qRich(t){
  while((m=CHIP_RE.exec(t))){out+=trWrap(t.slice(last,m.index))+'<code class="codechip" dir="ltr">'+esc(m[0])+'</code>';last=m.index+m[0].length}
  return out+trWrap(t.slice(last));
 }
+
+/* ===== 🔀 أسئلة فلوتشارت مرسومة SVG — زي امتحان السنة اللي فاتت ===== */
+const FLOW_SPECS={};
+function flowSVG(id){let f=FLOW_SPECS[id];if(!f)return'';
+ const ink='currentColor',fill='var(--surface)',gold='#c9a227';
+ const T=(x,y,t,b)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="15" font-weight="${b?900:700}" fill="${ink}">${esc(t)}</text>`;
+ const oval=(x,y,t)=>`<ellipse cx="${x}" cy="${y}" rx="62" ry="24" fill="${fill}" stroke="${ink}" stroke-width="2.5"/>${T(x,y+5,t,1)}`;
+ const rect=(x,y,w,t,hot)=>`<rect x="${x-w/2}" y="${y-23}" width="${w}" height="46" rx="8" fill="${hot?'#fef3c7':fill}" stroke="${hot?gold:ink}" stroke-width="${hot?3.5:2.5}" ${hot?'stroke-dasharray="7 5"':''}/>${T(x,y+5,t,hot)}`;
+ const dia=(x,y,t,hot)=>`<path d="M${x} ${y-38} L${x+105} ${y} L${x} ${y+38} L${x-105} ${y} Z" fill="${hot?'#fef3c7':fill}" stroke="${hot?gold:ink}" stroke-width="${hot?3.5:2.5}" ${hot?'stroke-dasharray="7 5"':''}/>${T(x,y+5,t,1)}`;
+ const par=(x,y,t)=>`<path d="M${x-78} ${y+22} L${x-58} ${y-22} L${x+82} ${y-22} L${x+62} ${y+22} Z" fill="${fill}" stroke="${ink}" stroke-width="2.5"/>${T(x,y+5,t)}`;
+ const ar=(x1,y1,x2,y2,lab)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ink}" stroke-width="2.5" marker-end="url(#fqarr)"/>${lab?T((x1+x2)/2+16,(y1+y2)/2,lab,1):''}`;
+ const defs=`<defs><marker id="fqarr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="${ink}"/></marker></defs>`;
+ let body='',H=430;
+ if(f.kind==='chain'){H=120+f.steps.length*92+70;body=oval(210,34,'Start')+ar(210,58,210,78)+par(210,102,'Read '+f.var);
+  f.steps.forEach((st,i)=>{let y=185+i*92;body+=ar(210,y-83,210,y-38,'No')+dia(210,y,st[0],st[2])+ar(315,y,385,y,'Yes')+rect(455,y,130,'Print "'+st[1]+'"')});
+  let y=185+f.steps.length*92;body+=ar(210,y-83,210,y-30,'No')+rect(455,y-8,130,'Print "'+f.last+'"')+ar(275,y-8,385,y-8,'')+oval(210,y+42,'End')+ar(210,y+15,210,y+18)}
+ else if(f.kind==='loop'){H=520;body=oval(280,34,'Start')+ar(280,58,280,78)+rect(280,102,210,f.init)+ar(280,125,280,147)+dia(280,185,f.cond,f.hotCond)
+  +ar(280,223,280,248,'Yes')+rect(280,272,230,f.body,f.hotBody)+ar(280,295,280,318)+rect(280,342,210,f.inc)
+  +`<path d="M175 342 L95 342 L95 185 L172 185" fill="none" stroke="${ink}" stroke-width="2.5" marker-end="url(#fqarr)"/>`
+  +ar(385,185,455,185,'No')+par(455,250,'Print '+f.out)+`<path d="M455 228 L455 185" stroke="${ink}" stroke-width="2.5"/>`
+  +ar(455,272,455,318)+oval(455,345,'End')}
+ else if(f.kind==='ifelse'){H=400;body=oval(280,34,'Start')+ar(280,58,280,78)+par(280,102,'Read '+f.var)+ar(280,124,280,147)+dia(280,185,f.cond,f.hotCond)
+  +ar(175,185,140,235,'Yes')+rect(140,262,190,f.yes,f.hotYes)+ar(385,185,420,235,'No')+rect(420,262,190,f.no)
+  +`<path d="M140 285 L140 330 L255 330 M420 285 L420 330 L305 330" fill="none" stroke="${ink}" stroke-width="2.5"/>`+oval(280,360,'End')}
+ else if(f.kind==='symbols'){H=240;body=oval(95,90,'A')+rect(245,90,120,'B')+dia(410,90,'C')+par(520,180,'D')+T(280,225,'A: Oval   B: Rectangle   C: Diamond   D: Parallelogram',1)}
+ return `<figure class="flowq"><svg viewBox="0 0 560 ${H}" role="img" aria-label="Flowchart">${defs}${body}</svg><figcaption class="dim" style="font-weight:800">🔀 تتبّع الأسهم: Yes يعني الشرط صح، وNo يعني غلط</figcaption></figure>`}
+function flowStrip(t){return String(t??'').replace(/\[\[FLOW:[^\]]+\]\]/g,'').trim()}
+/* توليد أسئلة الفلوتشارت وحقنها في البنك والتدريبات (وبالتالي الامتحانات) */
+(function(){
+ const add=(subj,kind,unit,type,q,choices,answer,explain,spec)=>{let id='fq'+Object.keys(FLOW_SPECS).length;FLOW_SPECS[id]=spec;
+  EXTRA[subj]=EXTRA[subj]||{};EXTRA[subj][kind]=EXTRA[subj][kind]||[];
+  EXTRA[subj][kind].push({unit,type,q:q+' [[FLOW:'+id+']]',choices,answer,explain})};
+ const uniq=a=>[...new Set(a.map(String))];
+ for(let subj of['programming','cs']){
+  let chainUnit=subj==='programming'?5:6,loopUnit=subj==='programming'?6:7,ifUnit=subj==='programming'?4:6;
+  for(let kind of['bank','training']){
+   let off=kind==='bank'?0:7;
+   // سلاسل if-else-if زي سؤال الفلوتشارت في امتحان السنة اللي فاتت
+   [92,74,58,41,85,66,49,100].forEach((v,i)=>{let x=(v+off)%101,ans=x>=90?'A':x>=75?'B':x>=60?'C':x>=50?'D':'F';
+    add(subj,kind,chainUnit,'flowchart',`تتبّع الفلوتشارت المرسوم: لو x = ${x}، إيه اللي هيتطبع؟`,uniq([ans,'A','B','C','D','F']).slice(0,4),ans,
+     `بنمشي على الشروط من فوق: أول شرط صح هو اللي بيتنفذ وبيطبع ${ans}، وباقي الشروط ما بتتفحصش.`,
+     {kind:'chain',var:'x',steps:[['x >= 90 ?','A'],['x >= 75 ?','B'],['x >= 60 ?','C'],['x >= 50 ?','D']],last:'F'})});
+   // حلقات: مجموع / عدّاد
+   [[1,5,1],[2,10,2],[1,4,1],[5,25,5]].forEach(([a,b,st],i)=>{let s0=a+off%3,sum=0,seq=[];for(let v=s0;v<=b;v+=st){sum+=v;seq.push(v)}
+    add(subj,kind,loopUnit,'flowchart',`تتبّع فلوتشارت الحلقة المرسوم: قيمة sum النهائية اللي هتتطبع كام؟`,uniq([sum,sum+st,sum-st,seq.length]).slice(0,4),String(sum),
+     `الحلقة بتجمع ${seq.join(' + ')} = ${sum}، ولما الشرط يبقى No بنخرج ونطبع sum.`,
+     {kind:'loop',init:`i = ${s0} , sum = 0`,cond:`i <= ${b} ?`,body:'sum = sum + i',inc:`i = i + ${st}`,out:'sum'})});
+   // if/else
+   [[16,18],[20,18],[45,50],[7,10]].forEach(([v,th])=>{let x=v+off,yes=x>=th;
+    add(subj,kind,ifUnit,'flowchart',`تتبّع الفلوتشارت: لو age = ${x}، إيه اللي هيتطبع؟`,['Adult','Minor','Error','Nothing'],yes?'Adult':'Minor',
+     `الشرط age >= ${th} ${yes?'صح فبنمشي Yes':'غلط فبنمشي No'} وبيتطبع ${yes?'Adult':'Minor'}.`,
+     {kind:'ifelse',var:'age',cond:`age >= ${th} ?`,yes:'Print "Adult"',no:'Print "Minor"'})});
+   // أكمل: شرط ناقص
+   add(subj,kind,chainUnit,'flowchart-complete','الفلوتشارت ده بيطبع Pass لو الدرجة 50 أو أكتر، وFail لو أقل. الشرط الناقص في المعين (؟؟؟) المفروض يكون إيه؟',
+    ['x >= 50 ?','x > 50 ?','x <= 50 ?','x == 50 ?'],'x >= 50 ?','«50 أو أكتر» يعني أكبر من أو يساوي، فالشرط x >= 50 وفرع Yes بيطبع Pass.',
+    {kind:'ifelse',var:'x',cond:'؟؟؟',hotCond:true,yes:'Print "Pass"',no:'Print "Fail"'});
+   add(subj,kind,loopUnit,'flowchart-complete','الفلوتشارت ده المفروض يطبع الأعداد من 1 لحد 5. الشرط الناقص في المعين (؟؟؟) المفروض يكون إيه؟',
+    ['i <= 5 ?','i < 5 ?','i >= 5 ?','i == 5 ?'],'i <= 5 ?','عشان نوصل لـ5 نفسها لازم الشرط i <= 5، وكل لفة i بتزيد واحد.',
+    {kind:'loop',init:'i = 1',cond:'؟؟؟',hotCond:true,body:'Print i',inc:'i = i + 1',out:'"Done"'});
+   // أكمل: خطوة ناقصة
+   add(subj,kind,loopUnit,'flowchart-complete','الحلقة دي ما بتخلصش أبدًا (Infinite Loop). الخطوة الناقصة في المستطيل (؟؟؟) المفروض تكون إيه عشان تخلص؟',
+    ['i = i + 1','sum = 0','Print i','i = 1'],'i = i + 1','من غير ما i تتغير الشرط i <= 5 هيفضل صح على طول، فلازم نزود i كل لفة.',
+    {kind:'loop',init:'i = 1',cond:'i <= 5 ?',body:'Print i',inc:'؟؟؟',out:'"Done"'});
+   // رموز
+   add(subj,kind,subj==='programming'?0:6,'flowchart','في الفلوتشارت المرسوم، أنهي شكل هو رمز القرار Decision؟',
+    ['C — Diamond','A — Oval','B — Rectangle','D — Parallelogram'],'C — Diamond','المعين Diamond هو رمز القرار وبيخرج منه Yes وNo، والبيضاوي للبداية والنهاية، والمستطيل للمعالجة، ومتوازي الأضلاع للإدخال والإخراج.',
+    {kind:'symbols'});
+   add(subj,kind,subj==='programming'?0:6,'flowchart','في الفلوتشارت المرسوم، أنهي شكل بنستخدمه للإدخال والإخراج Input/Output؟',
+    ['D — Parallelogram','A — Oval','B — Rectangle','C — Diamond'],'D — Parallelogram','متوازي الأضلاع Parallelogram للإدخال والإخراج، والمعين للقرار، والمستطيل للمعالجة، والبيضاوي للبداية والنهاية.',
+    {kind:'symbols'});
+  }
+ }
+})();
+
 function qRender(t,num){
+ let fm=String(t??'').match(/\[\[FLOW:([^\]]+)\]\]/);t=flowStrip(t);
+ let flowHtml=fm?flowSVG(fm[1]):'';
  let r=splitCode(t);
- if(!r)return qLine(t,num);
+ if(!r)return qLine(t,num)+flowHtml;
  let isBlock=r.code.length>=20||(/[;{]/.test(r.code)&&r.code.length>=14);
  if(!isBlock){
    let d=qDir(t);
-   return `<span class="qline ${d}" dir="${d}">${num!=null?`<span class="qnum" dir="ltr">${num}.</span> `:''}<bdi class="qtext" dir="${d}">${qRich([r.before,r.code,r.after].filter(Boolean).join(' '))}</bdi></span>`;
+   return `<span class="qline ${d}" dir="${d}">${num!=null?`<span class="qnum" dir="ltr">${num}.</span> `:''}<bdi class="qtext" dir="${d}">${qRich([r.before,r.code,r.after].filter(Boolean).join(' '))}</bdi></span>${flowHtml}`;
  }
  let before=r.before,after=r.after;
  if(/^[؟?.]$/.test(after)){before=(before+after).trim();after=''}
  let head=before?qLine(before,num):(num!=null?`<span class="qnum" dir="ltr">${num}.</span>`:'');
- return `${head?`<div>${head}</div>`:''}<div class="qcodeblock">${codeBlock(r.code,'code')}</div>${after?`<div style="margin-top:8px">${qLine(after)}</div>`:''}`;
+ return `${head?`<div>${head}</div>`:''}<div class="qcodeblock">${codeBlock(r.code,'code')}</div>${after?`<div style="margin-top:8px">${qLine(after)}</div>`:''}${flowHtml}`;
 }
 function isOptCode(s){
  s=String(s).trim();if(!s||/[\u0600-\u06FF]/.test(s)||/^C\+\+/.test(s))return false;
@@ -1017,7 +1096,7 @@ function qIntent(raw){let t=String(raw||'').replace(/^\s*\d+\s*[.)-]\s*/,'').tri
  if(/[\u0600-\u06FF]/.test(t))return `السؤال بالعربي وبيتكلم${about}، وبيطلب منك تختار أو تحدّد الإجابة المناسبة للمطلوب المكتوب فيه.`;
  return `السؤال بيتكلم${about}، وبيطلب منك تختار الإجابة اللي تنطبق على المطلوب. ركّز في الكلمات المترجمة فوق واربطها ببعض قبل ما تختار.`}
 
-function trBoxHtml(text,ex,showEx,qtext){let terms=trTerms(text);
+function trBoxHtml(text,ex,showEx,qtext){text=flowStrip(text);qtext=flowStrip(qtext||text);let terms=trTerms(text);
  return `<div class="anim-pop" style="margin-top:12px;padding:14px;border-radius:12px;background:var(--surface2);border:1.5px dashed var(--gold)">
  <b>🌐 ترجمة ومساعدة</b>
  ${terms.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${terms.map(([w,m])=>`<span class="pill" style="box-shadow:none"><b dir="ltr">${esc(w)}</b> = ${esc(m)}</span>`).join('')}</div>`
