@@ -262,7 +262,7 @@ async function sb(path,opts={}){try{let c=new AbortController(),t=setTimeout(()=
 let r=await fetch(SB_URL+'/rest/v1/'+path,{...opts,signal:c.signal,headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',...(opts.headers||{})}});
 clearTimeout(t);if(!r.ok){sbOk=false;return null}sbOk=true;let txt=await r.text();return txt?JSON.parse(txt):[]}catch(e){sbOk=false;return null}}
 const sbEnc=encodeURIComponent;
-async function rpc(fn,args){try{let c=new AbortController(),t=setTimeout(()=>c.abort(),5000);
+async function rpc(fn,args,ms){try{let c=new AbortController(),t=setTimeout(()=>c.abort(),ms||5000);
 let r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',signal:c.signal,headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
 clearTimeout(t);if(!r.ok)return{err:true};let txt=await r.text();return{v:txt?JSON.parse(txt):null}}catch(e){return{err:true}}}
 let sbSaveT=null;
@@ -423,6 +423,10 @@ if(rows!==null){if(rows.length){if(rows[0].pass_hash!==h)return alert(rows[0].pa
 else await sb('students',{method:'POST',body:JSON.stringify({name:n,pass_hash:h})});
 let pr=await sb('progress?name=eq.'+sbEnc(n)+'&select=data');if(pr&&pr.length)applyServerProgress(n,pr[0].data)}
 else{let users=JSON.parse(localStorage.getItem('onyx_users')||'{}');
+/* Edit 40: never silently create a local-only account -- it never reaches
+   the admin panel or other devices. Existing local accounts may still log
+   in (next online login registers them centrally via onyx_login). */
+if(!(n in users))return alert('السيرفر مش بيرد دلوقتي، فالتسجيل ما كملش 📡 اتأكد من النت وحاول تاني، علشان حسابك يتسجل مركزيًا ويظهر تقدمك على أي جهاز.');
 if(n in users&&users[n]!==h)return alert(users[n]===null?'كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق':'كلمة السر غلط');
 if(!(n in users)){let d=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');d[n]=Date.now();localStorage.setItem('onyx_user_dates',JSON.stringify(d))}
 users[n]=h;localStorage.setItem('onyx_users',JSON.stringify(users))}
@@ -558,14 +562,27 @@ if(!adminGuard()){app.innerHTML=`<section class="anim-rise" style="max-width:672
 let usersObj=JSON.parse(localStorage.getItem('onyx_users')||'{}'),dates=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');
 adminUsers=Object.keys(usersObj).sort((a,b)=>(dates[b]||0)-(dates[a]||0));
 let fb=[...JSON.parse(localStorage.getItem('onyx_feedback')||'[]')].reverse();
-let central=false,srows=null,mrows=null,atok=localStorage.getItem('onyx_admin_token');
-if(atok){let rr=await rpc('onyx_admin_data',{p_aid:adminId(user),p_token:atok});
-if(!rr.err&&rr.v){srows=rr.v.students;mrows=rr.v.messages;pinnedCol=true}}
+let central=false,srows=null,mrows=null,atok=localStorage.getItem('onyx_admin_token'),centralErr='';
+/* Edit 40: many registered students were missing from this panel. Causes:
+   (a) admin_data failing/timing out (5s) or an invalid token silently fell
+   back to THIS device's local accounts only; (b) admins (e.g. الحلواني)
+   are not rows in students; (c) accounts created while the server did not
+   answer exist only on their own device. Now: longer timeout + one retry,
+   explicit warning instead of silent local-only, and the list merges
+   central students + admins + this device's local accounts (labelled). */
+for(let attempt=0;attempt<2&&atok&&srows===null;attempt++){
+ let rr=await rpc('onyx_admin_data',{p_aid:adminId(user),p_token:atok},15000);
+ if(!rr.err&&rr.v&&Array.isArray(rr.v.students)){srows=rr.v.students;mrows=rr.v.messages;pinnedCol=true;centralErr=''}
+ else centralErr=(!rr.err&&!rr.v)?'token':'net'}
 if(srows===null)srows=await sb('students?select=name,created_at&order=created_at.desc');
 if(srows!==null&&mrows===null){mrows=await sb('messages?select=id,user_name,msg,created_at,pinned&order=pinned.desc,created_at.desc');
 if(mrows===null){pinnedCol=false;mrows=await sb('messages?select=id,user_name,msg,created_at&order=created_at.desc')}else pinnedCol=true}
 let localPins=JSON.parse(localStorage.getItem('onyx_pinned_msgs')||'[]');
+let localOnly=[];
 if(srows!==null&&mrows!==null){central=true;adminUsers=srows.map(r=>r.name);dates={};srows.forEach(r=>dates[r.name]=new Date(r.created_at).getTime());
+/* merge admins + local-only accounts so nobody registered is invisible */
+['السماحي','ياسمين','الحلواني'].forEach(n=>{if(!adminUsers.includes(n))adminUsers.unshift(n)});
+Object.keys(usersObj).forEach(n=>{if(!adminUsers.includes(n)){adminUsers.push(n);localOnly.push(n)}});
 fb=mrows.map(r=>({id:r.id,user:r.user_name,msg:r.msg,at:new Date(r.created_at).getTime(),pinned:!!r.pinned||localPins.includes(r.id)}))}
 else fb=fb.map((f,i)=>({...f,localIdx:JSON.parse(localStorage.getItem('onyx_feedback')||'[]').length-1-i,pinned:!!f.pinned}));
 fb.sort((a,b)=>(b.pinned-a.pinned)||(b.at-a.at));adminMsgs=fb;selMsgs=new Set([...selMsgs].filter(k=>fb.some(f=>msgKey(f)===k)));selUsers=new Set([...selUsers].filter(u=>adminUsers.includes(u)));
@@ -599,12 +616,14 @@ ${confirmDelMsg===i?`<div class="anim-pop" style="margin-top:12px;border-radius:
 <div id="resetErr" style="color:var(--bad);font-size:14px;font-weight:700;margin-top:8px"></div>
 ${adminCode?`<div class="anim-pop" style="margin-top:12px;border-radius:16px;padding:12px 16px;font-weight:700;background:var(--goodbg);color:var(--good)">كود استرجاع «${esc(adminCodeName)}»${adminBadge(adminCodeName)}: <span dir="ltr" style="font-size:24px;font-weight:900;letter-spacing:.3em">${esc(adminCode)}</span></div>`:''}
 </div>
-<h2 style="margin:32px 0 0;font-size:20px;font-weight:900">👥 الطلاب المسجّلين</h2>
+<h2 style="margin:32px 0 0;font-size:20px;font-weight:900">👥 الطلاب المسجّلين (${adminUsers.length})</h2>
+${centralErr?`<div class="anim-pop" style="margin-top:12px;border-radius:16px;padding:14px;background:var(--badbg);color:var(--bad);font-weight:800">⚠️ ${centralErr==='token'?'جلسة الأدمن منتهية، فالقائمة دي من الجهاز ده بس ومش كل المسجلين. سجّل خروج ودخول مرة واحدة وهتظهر القائمة المركزية كلها.':'السيرفر ما ردّش، فالقائمة دي من الجهاز ده بس. دوس تحديث أو اتأكد من النت.'} <button class="pill pressable" style="background:var(--surface);padding:6px 14px" onclick="logout()">تسجيل خروج ودخول</button></div>`:''}
+<input id="adminUserSearch" placeholder="🔍 دوّر باسم الطالب…" style="margin-top:12px" oninput="document.querySelectorAll('.admin-user-row').forEach(r=>r.style.display=r.dataset.name.toLowerCase().includes(this.value.trim().toLowerCase())?'':'none')">
 <p class="dim" style="font-size:14px;margin:6px 0 0">«تصفير الحساب» بيمسح الحساب وكلمة سره وتقدمه كله، وصاحبه يقدر يسجّل من أول وجديد بنفس الاسم.</p>
 <div id="bulkBar-users">${bulkBar('users')}</div>
-<div class="list" style="margin-top:12px">${adminUsers.map((u,i)=>`<div class="glass" style="padding:12px 16px">
+<div class="list" style="margin-top:12px">${adminUsers.map((u,i)=>`<div class="glass admin-user-row" data-name="${esc(u)}" style="padding:12px 16px">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
-<span><label style="cursor:pointer" title="تحديد الحساب"><input type="checkbox" class="sel-user" data-key="${esc(u)}" ${selUsers.has(u)?'checked':''} onchange="toggleSelUser(${i},this.checked)" style="width:20px;height:20px;vertical-align:middle;accent-color:var(--gold)"></label> <b style="font-weight:900">👤 ${esc(u)}${adminBadge(u)}</b>${dates[u]?` <span class="dim" style="font-size:12px;font-weight:700">من ${fmtDate(dates[u])}</span>`:''}</span>
+<span><label style="cursor:pointer" title="تحديد الحساب"><input type="checkbox" class="sel-user" data-key="${esc(u)}" ${selUsers.has(u)?'checked':''} onchange="toggleSelUser(${i},this.checked)" style="width:20px;height:20px;vertical-align:middle;accent-color:var(--gold)"></label> <b style="font-weight:900">👤 ${esc(u)}${adminBadge(u)}${localOnly.includes(u)?' <span class="badge" style="background:var(--badbg);color:var(--bad)">على الجهاز ده بس</span>':''}</b>${dates[u]?` <span class="dim" style="font-size:12px;font-weight:700">من ${fmtDate(dates[u])}</span>`:''}</span>
 <button class="pill pressable" style="background:var(--badbg);color:var(--bad);padding:8px 16px;font-size:14px" onclick="confirmReset=${i};adminPanel()">🗑️ تصفير الحساب</button></div>
 ${confirmReset===i?`<div class="anim-pop" style="margin-top:12px;border-radius:16px;padding:12px;background:var(--badbg)">
 <b style="color:var(--bad)">متأكد؟ حساب «${esc(u)}»${adminBadge(u)} هيتمسح بكلمة سره وتقدمه كله، ويقدر يسجّل من أول وجديد.</b>
@@ -1514,7 +1533,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=39;
+ const ONYX_BUILD=40;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
