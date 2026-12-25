@@ -58,6 +58,20 @@ body.print-lb #lbPrintArea{display:block;max-width:none;margin:0;padding:9mm 10m
 #lbPrintArea .lbPrintName{font-weight:900;text-decoration:underline;text-decoration-color:#c9a227;text-underline-offset:4px}
 #lbPrintArea .lbPrintStars{margin-inline-start:auto;font-weight:900;font-size:17px;flex:none}
 #lbPrintArea .avatarImg{border-color:#c9a227}}
+/* Edit 73: per-section PDF export. The old general export page called a
+   bare window.print() on the whole app (with the certificate's landscape
+   @page rules in play) and did nothing useful. Now every exportable
+   section has its own button that clones just that section into a print
+   area -- the same proven pattern as the leaderboard print -- strips the
+   interactive controls, and prints only it. */
+#pdfPrintArea{display:none}
+@media print{
+body.print-pdf>*:not(#pdfPrintArea){display:none!important}
+body.print-pdf{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.print-pdf #pdfPrintArea{display:block;max-width:none;margin:0;padding:10mm;font-family:inherit;line-height:1.7}
+#pdfPrintArea,#pdfPrintArea *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+#pdfPrintArea section,#pdfPrintArea article,#pdfPrintArea .glass{break-inside:avoid;page-break-inside:avoid}
+}
 .addFriendBtn{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--gold);background:rgba(201,162,39,.15);color:inherit;font-size:22px;font-weight:900;line-height:1;cursor:pointer;display:grid;place-items:center}
 .addFriendBtn:hover{background:var(--gold);color:#2e2203}
 .addFriendBtn:disabled{opacity:.75;cursor:default;font-size:15px;width:auto;padding:0 12px;border-radius:999px}
@@ -120,6 +134,30 @@ function starTableHtml(){let rows=STAR_TIERS.map(x=>`<tr><td><span class="onyxSt
  <table class="starTable"><thead><tr><th>النجمة</th><th>اسمها</th><th>من كام نقطة</th></tr></thead><tbody>${rows}</tbody></table>
  <p class="dim" style="font-weight:800;margin-top:10px">أمثلة للتجميع: 2200 ${starTierHtml(2200)} • 3000 ${starTierHtml(3000)} • 4000 ${starTierHtml(4000)} • 4200 ${starTierHtml(4200)}</p>`}
 window.onyxStarTierHtml=starTierHtml;window.onyxStarTierList=starTierList;
+/* Edit 73: export the current section as PDF (print dialog -> save PDF). */
+window.exportSectionPdf=function(title){
+ let src=document.querySelector('#app > section')||document.getElementById('app');
+ if(!src)return;
+ let old=document.getElementById('pdfPrintArea');if(old)old.remove();
+ let area=document.createElement('div');area.id='pdfPrintArea';area.dir='rtl';
+ let clone=src.cloneNode(true);
+ clone.querySelectorAll('textarea').forEach(t=>{let d=document.createElement('div');
+  d.style.cssText='white-space:pre-wrap;border:1px solid var(--border);border-radius:12px;padding:10px;margin:6px 0';
+  d.textContent=t.value||'—';t.replaceWith(d)});
+ clone.querySelectorAll('input').forEach(i=>{let d=document.createElement('span');
+  d.textContent=i.value||'';i.replaceWith(d)});
+ clone.querySelectorAll('button,select,.tabs,.seg,#newVer').forEach(el=>el.remove());
+ clone.querySelectorAll('[onclick]').forEach(el=>el.removeAttribute('onclick'));
+ area.appendChild(clone);document.body.appendChild(area);
+ let prevTitle=document.title;if(title)document.title=title;
+ document.body.classList.add('print-pdf');
+ let done=false,cleanup=()=>{if(done)return;done=true;
+  document.body.classList.remove('print-pdf');document.title=prevTitle;area.remove()};
+ window.addEventListener('afterprint',cleanup,{once:true});
+ setTimeout(()=>{try{window.print()}catch(e){cleanup();return}
+  setTimeout(cleanup,1500)},80)};
+window.exportPdfBtn=function(title,label){
+ return `<button class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900" onclick="exportSectionPdf('${title}')">📄 ${label||'صدّر القسم ده PDF'}</button>`};
 window.onyxStats=statsBreakdown;
 window.onyxBreakdownHtml=function(st){if(!st||st.right==null)return'';
  let t=st.right*10+(st.doneN||0)*20+(st.exams||0)*50+(st.bonus||0);
@@ -660,7 +698,7 @@ function renderLeaderboard(){
  navEnter('big-leaderboard');paintChrome();
  app.innerHTML=head('🏆 لوحة الصدارة')+
  `<div style="display:flex;justify-content:flex-end;margin-bottom:12px">
-   <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);font-weight:900;padding:10px 22px;margin-inline-end:8px" onclick="printLeaderboardPage()">🖨️ اطبع الصفحة</button>
+   <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);font-weight:900;padding:10px 22px;margin-inline-end:8px" onclick="printLeaderboardPage()">📄 صدّر الصدارة PDF</button>
    <button id="lbRefresh" class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900;padding:10px 22px" onclick="refreshLeaderboard()">🔄 حدّث الصدارة</button></div>`+
  card('🏆 صدارة '+(lbSubject==='all'?'كل المواد':DATA.find(x=>x.id===lbSubject).ar),
  `<div class="seg">${[['all','🌟 الكل'],...DATA.map(x=>[x.id,x.icon+' '+x.ar])].map(([id,l])=>`<button class="${lbSubject===id?'on':''}" onclick="lbSet('s','${id}')">${l}</button>`).join('')}</div>
@@ -705,6 +743,7 @@ function renderFlash(){
      <button class="pill pressable" onclick="flashShuffle()">🎲 اخلط الكروت</button>
      <button class="pill pressable" style="background:var(--goodbg);color:var(--good);font-weight:900" onclick="flashKnow(true)">✅ عارفها</button>
      <button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900" onclick="flashKnow(false)">🔁 هراجعها</button>
+     ${exportPdfBtn('فلاش كاردز - ONYX','صدّر الفلاش كاردز PDF')}
     </div><p class="dim" style="font-weight:800;margin-top:12px">✅ عارفها / 🔁 هراجعها دي علامات لتنظيم مراجعتك بس — مفيش عليها أي نقط ⭐</p>`:'<p class="dim">مفيش كروت في المادة دي.</p>')+'</section>';scrollTo(0,0);
 }
 function renderProfile(){
@@ -724,7 +763,8 @@ function renderProfile(){
    <p style="font-size:19px;margin:8px 0">⭐ <b>${totalPoints(s)}</b> نقطة • 🔥 سلسلة <b>${streak}</b> يوم • 📅 أيام مذاكرة <b>${days.length}</b></p>
    ${onyxBreakdownHtml(statsBreakdown(s))}
    <p class="dim" style="font-weight:800">${totalPoints(s)>=1000?'🏆 أسطورة ONYX':totalPoints(s)>=500?'🥇 نجم الدفعة':totalPoints(s)>=200?'🥈 ماشي صح يا بطل':'🌱 البداية دايمًا صعبة، كمل وهتوصل'}</p>
-   <button class="pill pressable" onclick="bigView('account')">🖼️ غيّر صورتك وإعدادات حسابك</button></div></div>
+   <button class="pill pressable" onclick="bigView('account')">🖼️ غيّر صورتك وإعدادات حسابك</button>
+   ${exportPdfBtn('ملفي وإنجازاتي - ONYX','صدّر ملفي PDF')}</div></div>
   <div class="statgrid">
    <div class="statbox"><b>${rows.reduce((a,r)=>a+r.right,0)}</b>✅ إجابة صح</div>
    <div class="statbox"><b>${rows.reduce((a,r)=>a+r.ans,0)}</b>📝 سؤال حليته</div>
@@ -778,7 +818,7 @@ function renderSettings(){
    <button class="ditem pressable" onclick="bigView('offline')"><span class="di">📴</span>وضع الأوفلاين</button>
    <button class="ditem pressable" onclick="bigView('notes')"><span class="di">📝</span>ملاحظاتي</button>
    <button class="ditem pressable" style="background:#e11d48;color:#fff" onclick="if(confirm('تسجل خروج؟'))logout()"><span class="di">🚪</span>تسجيل الخروج</button>
-  </div>`)+card('⭐ جدول قيم النجوم',starTableHtml())+'</section>';scrollTo(0,0);
+  </div>`)+card('⭐ جدول قيم النجوم',starTableHtml()+`<div style="margin-top:12px">${exportPdfBtn('جدول قيم النجوم - ONYX','صدّر جدول النجوم PDF')}</div>`)+'</section>';scrollTo(0,0);
 }
 /* ---------- friend requests: send / accept / reject (edit 49) ----------
    Central via onyx_friend_* RPCs (v49 SQL). Pre-SQL/offline fallback:
@@ -1038,7 +1078,7 @@ function renderPlan(){
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
     <button class="pill pressable" onclick="curTab='exams';subject('${x.id}')">📝 امتحن المادة</button>
     <button class="pill pressable" onclick="flashSet('${x.id}')">🃏 فلاش كاردز المادة</button>
-    <button class="pill pressable" onclick="window.print()">🖨️ اطبع الخطة</button></div>`
+    ${exportPdfBtn('خطة مذاكرة - ONYX','صدّر الخطة PDF')}</div>`
   :'<p class="dim" style="font-weight:800">اختار المادة وتاريخ الامتحان، والخطة هتتوزع على الأيام بجداول وروابط لكل محاضرة.</p>'}`)+'</section>';scrollTo(0,0);
 }
 window.bigPlan2=function(){let sub=$q('#planSub2').value,date=$q('#planDate2').value;

@@ -1475,6 +1475,7 @@ app.innerHTML=`<section class="anim-rise" style="padding-top:20px"><button class
 ${code?`<button class="pill pressable" style="background:#0d1526;color:#fff" onclick="curTab='code';subject('${id}')">💻 ${code} سؤال كود: Output وتعديل وكتابة وتصليح — اللي الدكتورة بتحبه 🎯</button>`:''}
 ${doneQ?`<span class="pill">نتيجتك في البنك: ${rightQ}/${doneQ} ⭐</span>`:''}</div></div>
 <nav class="tabs">${TABS.filter(([k])=>k!=='code'||code).map(([k,n])=>`<button class="tab pressable ${curTab===k?'on':''}" style="${curTab===k?'background:'+x.hue:''}" onclick="curTab='${k}';subject('${id}')">${n}</button>`).join('')}</nav>
+<div style="margin-top:12px"><button class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900" onclick="exportSectionPdf('${x.ar} - '+(TABS.find(t=>t[0]===curTab)||[])[1]+' - ONYX')">📄 صدّر القسم ده PDF</button></div>
 <div class="anim-rise" style="margin-top:20px">${body}</div></section>`;
 if(pendingQScroll===id+':'+curTab){pendingQScroll=null;let pos=s.pos[id+':'+curTab+':'+(curTab==='bank'?bankFilter:trainMode)],el=pos&&document.getElementById('q-'+id+'q'+pos.j);
 if(el){el.scrollIntoView({block:'center'});el.style.outline='3px solid var(--gold)'}else scrollTo(0,0)}else scrollTo(0,0)}
@@ -1878,7 +1879,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=72;
+ const ONYX_BUILD=73;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -1908,4 +1909,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=49"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=72"></script></body></html>
+</script><script src="big-update.js?v=73"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=73"></script></body></html>
