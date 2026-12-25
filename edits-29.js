@@ -1,0 +1,540 @@
+/* ONYX edit 29 — Abouda's batch on the big update.
+   Loaded after big-update.js; overrides/wraps globals, never edits data. */
+(function(){
+'use strict';
+const $q=s=>document.querySelector(s), $$q=s=>[...document.querySelectorAll(s)];
+const OWNER_WA='MjAxMDY2NDc3MDYx'; /* encoded, never displayed */
+const escH=s=>String(s??'').replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- styles ---------- */
+const css=document.createElement('style');css.textContent=`
+#onyxBurger{width:44px;height:44px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:var(--surface)!important;border:2px solid var(--border)!important;box-shadow:var(--shadow)!important;padding:0!important}
+#onyxBurger i{display:block;width:22px;height:3px;border-radius:3px;background:var(--gold);transition:.25s}
+#onyxBurger:hover i{background:var(--accent)}
+#onyxSealBtn{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;line-height:0}
+#onyxDrawerWrap{position:fixed;inset:0;z-index:90;display:none}
+#onyxDrawerWrap.open{display:block}
+#onyxDrawerBg{position:absolute;inset:0;background:rgba(5,5,20,.55);backdrop-filter:blur(3px)}
+#onyxDrawer{position:absolute;top:0;inset-inline-start:0;height:100%;width:min(330px,88vw);overflow-y:auto;padding:18px;background:var(--surface);border-inline-end:3px solid var(--gold);box-shadow:0 0 60px rgba(0,0,0,.45);animation:drawerIn .28s cubic-bezier(.22,1,.36,1) both}
+@keyframes drawerIn{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+.ditem{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:13px 14px;margin-top:8px;border-radius:16px;font-weight:900;font-size:16px;background:var(--surface2);border:2px solid transparent;color:inherit;cursor:pointer}
+.ditem:hover{border-color:var(--gold);transform:translateX(-3px)}
+.ditem .di{font-size:22px;width:30px;text-align:center}
+.dhead{font-size:13px;font-weight:900;color:var(--dim);margin:20px 4px 2px}
+.avatarImg{width:42px;height:42px;border-radius:50%;object-fit:cover;border:3px solid var(--gold);vertical-align:middle}
+.avatarBig{width:110px;height:110px;border-radius:50%;object-fit:cover;border:4px solid var(--gold);box-shadow:var(--shadow)}
+.dotOnline,.dotOffline{display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline-end:6px;vertical-align:middle}
+.dotOnline{background:#22c55e;box-shadow:0 0 8px #22c55e}.dotOffline{background:#ef4444;box-shadow:0 0 6px rgba(239,68,68,.6)}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.seg button{padding:9px 16px;border-radius:999px;font-weight:900;background:var(--surface2);border:2px solid var(--border);cursor:pointer;color:inherit}
+.seg button.on{background:linear-gradient(135deg,var(--accent),var(--gold));color:#fff;border-color:transparent}
+.lbrow{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-top:10px;border-radius:16px;background:var(--surface2);border:2px solid var(--border)}
+.lbrow.me{border-color:var(--gold);background:rgba(201,162,39,.12)}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+.statbox{padding:16px;border-radius:18px;background:var(--surface2);border:2px solid var(--border);text-align:center}
+.statbox b{font-size:26px;display:block}
+.planDay{padding:16px;border-radius:18px;margin-top:12px;border:2px solid var(--border);background:var(--surface2)}
+.flashCard{width:100%;min-height:230px;border-radius:24px;padding:26px;font-size:23px;font-weight:900;cursor:pointer;color:inherit;
+background:linear-gradient(145deg,var(--surface2),var(--surface));border:3px solid var(--gold);box-shadow:var(--shadow);transition:transform .35s}
+.flashCard.flip{transform:rotateY(360deg)}
+`;document.head.appendChild(css);
+
+/* ---------- helpers on existing store ---------- */
+function B(){let s=store();s.big=s.big||{};let b=s.big;b.notes=b.notes||{};b.days=b.days||[];b.rooms=b.rooms||[];b.challenges=b.challenges||[];b.ledger=b.ledger||[];b.flashKnown=b.flashKnown||{};return[s,b]}
+function subjPoints(s,id){let right=Object.keys(s.ans||{}).filter(k=>k.startsWith(id+'q')&&s.ans[k]).length;
+ let done=Object.keys(s.done||{}).filter(k=>k.startsWith(id)&&s.done[k]&&/^\d+$/.test(k.slice(id.length))).length;
+ let exams=(s.exams||[]).filter(e=>e.subject===id).length;return right*10+done*20+exams*50}
+function totalPoints(s){return DATA.reduce((a,x)=>a+subjPoints(s,x.id),0)+((s.big&&s.big.bonus)||0)}
+function avatarHtml(cls){try{let[,b]=B();if(b.avatar)return `<img class="${cls||'avatarImg'}" src="${b.avatar}" alt="">`}catch(e){}
+ return `<span style="font-size:${cls==='avatarBig'?'84px':'30px'}">👤</span>`}
+function head(t){return `<section style="padding-top:20px"><button class="pressable" style="font-weight:800;color:var(--accent)" onclick="goBack()">→ رجوع</button><h1 style="font-size:30px;font-weight:900;margin:10px 0">${t}</h1>`}
+function card(t,body){return `<section class="glass anim-rise" style="padding:20px;margin-top:16px;border-radius:20px"><h2 style="margin:0 0 12px">${t}</h2>${body}</section>`}
+
+/* ---------- device-bound registration: max 2 accounts / device ---------- */
+function fingerprint(){try{let c=document.createElement('canvas');c.width=220;c.height=60;let x=c.getContext('2d');
+ x.textBaseline='top';x.font='16px Arial';x.fillStyle='#c9a227';x.fillText('ONYX-HIMIT-29',4,4);x.fillStyle='rgba(124,58,237,.7)';x.fillRect(10,30,90,18);
+ let raw=[navigator.userAgent,navigator.language,screen.width+'x'+screen.height+'x'+screen.colorDepth,
+  Intl.DateTimeFormat().resolvedOptions().timeZone,navigator.hardwareConcurrency||'',navigator.platform||'',c.toDataURL()].join('|');
+ let h1=2166136261,h2=424242;for(let ch of raw){h1=Math.imul(h1^ch.charCodeAt(0),16777619);h2=Math.imul(h2+ch.charCodeAt(0),31)}
+ return 'dev-'+(h1>>>0).toString(36)+(h2>>>0).toString(36)}catch(e){return 'dev-unknown'}}
+const DEV_FP=fingerprint();
+function deviceAccounts(){let a=[];try{a=JSON.parse(localStorage.getItem('onyx_device_accounts')||'[]')}catch(e){}
+ if(!a.length){let m=document.cookie.match(/onyx_da=([^;]+)/);if(m)try{a=JSON.parse(decodeURIComponent(m[1]))}catch(e){}}
+ return Array.isArray(a)?a:[]}
+function saveDeviceAccounts(a){localStorage.setItem('onyx_device_accounts',JSON.stringify(a));
+ document.cookie='onyx_da='+encodeURIComponent(JSON.stringify(a))+';max-age='+(86400*365)+';path=/;SameSite=Lax'}
+const origLogin=window.login;
+window.login=async function(){
+ let n=($('#n')?$('#n').value:'').trim();
+ if(n&&!adminId(n)){
+  let accs=deviceAccounts(),known=accs.includes(n)||!!localStorage.getItem('onyx_'+n);
+  if(!known&&accs.length>=2){alert('الجهاز ده وصل للحد الأقصى: حسابين بس لكل جهاز 🔐 لو عندك حساب قديم ادخل بيه، ولو محتاج مساعدة كلّم الفريق من أزرار التواصل.');return}
+ }
+ await origLogin();
+ if(user&&!isAdmin){
+  let accs=deviceAccounts();if(!accs.includes(user)){accs.push(user);saveDeviceAccounts(accs.slice(-2))}
+  /* central enforcement when the v29 SQL is installed; harmless before that */
+  try{let tok=localStorage.getItem('onyx_token');
+   if(tok){let r=await rpc('onyx_device_claim',{p_name:user,p_token:tok,p_device:DEV_FP});
+    if(!r.err&&r.v&&r.v.status==='limit'){alert('الجهاز ده عليه حسابين بالفعل، ومش هينفع حساب تالت 🔐');logout();return}}}catch(e){}
+  heartbeat();syncLedger();
+ }
+};
+
+/* ---------- presence heartbeat (online dots for PRIMARY ADMIN) ---------- */
+function heartbeat(){if(!user)return;
+ try{let p=JSON.parse(localStorage.getItem('onyx_presence')||'{}');p[user]=Date.now();localStorage.setItem('onyx_presence',JSON.stringify(p))}catch(e){}
+ try{let tok=isAdmin?localStorage.getItem('onyx_admin_token'):localStorage.getItem('onyx_token');
+  if(tok)rpc('onyx_heartbeat',{p_name:user,p_aid:isAdmin?adminId(user):null,p_token:tok,p_device:DEV_FP})}catch(e){}}
+setInterval(heartbeat,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)heartbeat()});
+async function presenceMap(){
+ let map={};try{map=JSON.parse(localStorage.getItem('onyx_presence')||'{}')}catch(e){}
+ try{let tok=localStorage.getItem('onyx_admin_token');
+  if(tok){let r=await rpc('onyx_presence_list',{p_aid:adminId(user),p_token:tok});
+   if(!r.err&&Array.isArray(r.v))r.v.forEach(o=>{map[o.name]=new Date(o.last_seen).getTime()})}}catch(e){}
+ return map}
+async function paintOnlineDots(){
+ if(!(isAdmin&&adminId(user)==='elsamahy'))return; /* primary admin only */
+ let heads=$$q('#app h2');let listHead=heads.find(h=>h.textContent.includes('الطلاب المسجّلين'));if(!listHead)return;
+ let map=await presenceMap(),now=Date.now();
+ $$q('#app .glass b').forEach(b=>{let t=b.textContent.replace(/^👤\s*/,'').trim();
+  let name=(typeof adminUsers!=='undefined'?adminUsers:[]).find(u=>t.startsWith(u));if(!name)return;
+  let on=map[name]&&(now-map[name]<90000);
+  let dot=b.querySelector('.dotOnline,.dotOffline');
+  if(!dot){dot=document.createElement('span');b.prepend(dot)}
+  dot.className=on?'dotOnline':'dotOffline';dot.title=on?'متصل دلوقتي':'غير متصل'})}
+setInterval(paintOnlineDots,15000);
+
+/* ---------- points ledger (per subject, timestamped) ---------- */
+let snap=null;
+function snapshot(s){let o={};DATA.forEach(x=>o[x.id]=subjPoints(s,x.id));return o}
+function ledgerTick(){if(!user||isAdmin)return;let[s,b]=B(),cur=snapshot(s);
+ if(!snap){snap=cur;
+  if(!b.ledger.length){let seedT=Date.now()-20*864e5,seeded=false;
+   DATA.forEach(x=>{if(cur[x.id]>0){b.ledger.push({id:'seed-'+x.id,t:seedT,subject:x.id,pts:cur[x.id]});seeded=true}});
+   if(seeded){save(s);syncLedger()}}
+  return}
+ let changed=false;
+ DATA.forEach(x=>{let d=cur[x.id]-(snap[x.id]||0);
+  if(d>0){b.ledger.push({id:Date.now()+'-'+x.id+'-'+Math.random().toString(36).slice(2,7),t:Date.now(),subject:x.id,pts:d});changed=true}});
+ snap=cur;if(changed){save(s);syncLedger()}}
+setInterval(ledgerTick,4000);
+async function syncLedger(){if(!user||isAdmin)return;
+ try{let tok=localStorage.getItem('onyx_token');if(!tok)return;let[,b]=B();
+  await rpc('onyx_points_sync',{p_name:user,p_token:tok,p_events:b.ledger.slice(-300)})}catch(e){}}
+
+/* ---------- back navigation: fix everywhere incl. ONYX centre ---------- */
+const origNavEnter=window.navEnter;
+window.navEnter=function(view,id){origNavEnter(view,id);if(lastView){lastView.view=view;lastView.id=id||''}};
+window.goBack=function(){
+ closeDrawer();
+ let st=navStack.pop();if(!st){render();return}
+ navRestoring=true;
+ ({curTab,sumMode,trainMode,trainPage,bankFilter,bankPage,codePage,codeSheet,trigFilter,hideTrig,openUnit}=st);
+ trainPage=trainPage||0;bankPage=bankPage||0;codePage=codePage||0;
+ try{
+  if(st.view==='subject')subject(st.id);
+  else if(st.view==='search'){window.__sq=st.searchQ||'';showSearch()}
+  else if(st.view==='admin')adminPanel();
+  else if(st.view==='exams')showExams();
+  else if(st.view==='big')showBigHub();
+  else if(st.view&&st.view.startsWith('big-'))bigView(st.view.slice(4));
+  else render();
+ }finally{navRestoring=false}
+ if(lastView)lastView.scroll=st.scroll||0;
+ requestAnimationFrame(()=>scrollTo(0,st.scroll||0));setTimeout(()=>scrollTo(0,st.scroll||0),350);
+};
+
+/* ---------- header: hamburger where seal was, seal where theme was ---------- */
+function buildHeader(){
+ let theme=$q('#themeBtn'),search=$q('#searchBtn'),sealSpan=$q('#seal');
+ if(theme)theme.style.display='none';               /* theme moves into drawer */
+ if(search)search.style.display='none';              /* search moves into drawer */
+ if(!sealSpan||$q('#onyxBurger'))return;
+ let burger=document.createElement('button');burger.id='onyxBurger';burger.className='pressable';
+ burger.setAttribute('aria-label','القائمة');burger.innerHTML='<i></i><i></i><i></i>';
+ burger.onclick=openDrawer;
+ let sealBtn=document.createElement('button');sealBtn.id='onyxSealBtn';sealBtn.className='pressable';
+ sealBtn.setAttribute('aria-label','AE');sealBtn.appendChild(sealSpan.cloneNode(true));
+ sealBtn.onclick=()=>{try{open('https://wa.me/'+atob(OWNER_WA),'_blank')}catch(e){}};
+ sealSpan.replaceWith(burger);burger.after(sealBtn);
+ /* remove yesterday's floating settings gear */
+ $$q('body>button').forEach(b=>{if(b.textContent.trim()==='⚙️')b.remove()});
+}
+const origPaintChrome=window.paintChrome;
+window.paintChrome=function(){origPaintChrome();buildHeader();
+ let sb=$q('#searchBtn');if(sb)sb.style.display='none';
+ let hu=$q('#huser');
+ if(hu&&user){try{let[,b]=B();if(b.avatar&&!hu.querySelector('img.avatarImg')){
+   let img=document.createElement('img');img.className='avatarImg';img.src=b.avatar;img.alt='';hu.prepend(img)}}catch(e){}}
+ paintOnlineDots();
+};
+
+/* ---------- side drawer ---------- */
+function drawerHtml(){
+ let[s,b]=user?B():[{},{}];
+ let item=(icon,label,fn)=>`<button class="ditem pressable" onclick="closeDrawer();${fn}"><span class="di">${icon}</span>${label}</button>`;
+ return `<div id="onyxDrawerBg" onclick="closeDrawer()"></div><aside id="onyxDrawer" aria-label="القائمة الجانبية">
+  <div style="display:flex;align-items:center;gap:14px">${user?avatarHtml('avatarImg'):''}
+   <div><b style="font-size:19px">${user?escH(user):'أهلًا بيك 👋'}</b>${user?adminBadge(user):''}
+   ${user?`<div class="dim" style="font-size:13px;font-weight:800">⭐ ${totalPoints(s)} نقطة</div>`:''}</div>
+   <button class="pressable" style="margin-inline-start:auto;font-size:22px;background:transparent;border:0;color:inherit;cursor:pointer" onclick="closeDrawer()" aria-label="إغلاق">✕</button></div>
+  ${item('🏠','الرئيسية','goHome()')}
+  ${item('📝','الامتحانات','showExams()')}
+  <div class="dhead">🚀 مركز ONYX</div>
+  ${item('🚀','مركز ONYX كله','showBigHub()')}
+  ${item('🏆','لوحة الصدارة','bigView(\'leaderboard\')')}
+  ${item('🎯','تحدي اليوم','bigView(\'daily\')')}
+  ${item('🃏','فلاش كاردز','bigView(\'flash\')')}
+  ${item('🗓️','خطة مذاكرة','bigView(\'plan\')')}
+  ${item('🍅','بومودورو','bigView(\'pomo\')')}
+  ${item('🎙️','أسئلة صوتية','bigView(\'voice\')')}
+  <div class="dhead">👥 الأصدقاء</div>
+  ${item('👥','الأصدقاء والغرف والتحديات','bigView(\'friends\')')}
+  <div class="dhead">👤 حسابي</div>
+  ${item('👤','ملفي وإنجازاتي','bigView(\'profile\')')}
+  ${item('🖼️','الصورة الشخصية وإعدادات الحساب','bigView(\'account\')')}
+  ${item('📝','ملاحظاتي','bigView(\'notes\')')}
+  ${item('🎓','شهادة إنجاز','bigView(\'cert\')')}
+  <div class="dhead">⚙️ الإعدادات</div>
+  ${item('⚙️','الإعدادات','bigView(\'settings\')')}
+  ${item('🌙','الوضع الليلي / النهاري','toggleTheme()')}
+  ${item('🔍','بحث في المنهج','showSearch()')}
+  ${isAdmin?item('🛠️','لوحة الإدارة','adminPanel()'):''}
+  ${user?item('🚪','تسجيل الخروج','if(confirm(\'تسجل خروج؟\'))logout()'):''}
+ </aside>`;
+}
+window.openDrawer=function(){let w=$q('#onyxDrawerWrap');
+ if(!w){w=document.createElement('div');w.id='onyxDrawerWrap';document.body.appendChild(w)}
+ w.innerHTML=drawerHtml();w.classList.add('open')};
+window.closeDrawer=function(){let w=$q('#onyxDrawerWrap');if(w)w.classList.remove('open')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+
+/* ---------- profile picture ---------- */
+window.pickAvatar=function(input){let f=input.files&&input.files[0];if(!f)return;
+ let img=new Image(),url=URL.createObjectURL(f);
+ img.onload=()=>{let c=document.createElement('canvas');c.width=c.height=256;let x=c.getContext('2d');
+  let m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,256,256);
+  let[s,b]=B();b.avatar=c.toDataURL('image/jpeg',.82);save(s);URL.revokeObjectURL(url);
+  paintChrome();bigView('account');alert('اتحطت صورتك الشخصية ✅')};
+ img.src=url};
+window.removeAvatar=function(){let[s,b]=B();delete b.avatar;save(s);paintChrome();bigView('account')};
+
+/* ---------- bigView overrides ---------- */
+const origBigView=window.bigView;
+let lbSubject='all',lbPeriod='daily',flashSub='all',flashIdx=0,flashFlipped=false,flashDeck=[];
+window.lbSet=function(k,v){if(k==='s')lbSubject=v;else lbPeriod=v;bigView('leaderboard')};
+function periodStart(p){let d=new Date();d.setHours(0,0,0,0);
+ if(p==='daily')return d.getTime();
+ if(p==='weekly'){let day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.getTime()}
+ d.setDate(1);return d.getTime()}
+async function leaderboardRows(){
+ let from=periodStart(lbPeriod),rows=[];
+ /* central first (after v29 SQL) */
+ try{let r=await rpc('onyx_leaderboard',{p_subject:lbSubject,p_from:new Date(from).toISOString()});
+  if(!r.err&&Array.isArray(r.v)&&r.v.length)return r.v.map(o=>({name:o.name,pts:o.pts,avatar:o.avatar}))}catch(e){}
+ /* local device accounts fallback */
+ let names=new Set([user,...deviceAccounts()]);
+ Object.keys(localStorage).forEach(k=>{if(k.startsWith('onyx_')&&!['onyx_user','onyx_users','onyx_token','onyx_admin_token','onyx_feedback','onyx_reset_codes','onyx_user_dates','onyx_pinned_msgs','onyx_dismissed_build','onyx_device_accounts','onyx_presence'].includes(k))names.add(k.slice(5))});
+ names.forEach(name=>{if(!name)return;let d={};try{d=JSON.parse(localStorage.getItem('onyx_'+name)||'{}')}catch(e){}
+  let led=(d.big&&d.big.ledger)||[];
+  let pts=led.filter(e=>e.t>=from&&(lbSubject==='all'||e.subject===lbSubject)).reduce((a,e)=>a+e.pts,0);
+  rows.push({name,pts,avatar:d.big&&d.big.avatar})});
+ return rows.sort((a,b)=>b.pts-a.pts)}
+function renderLeaderboard(){
+ navEnter('big-leaderboard');paintChrome();
+ app.innerHTML=head('🏆 لوحة الصدارة')+card('🏆 صدارة '+(lbSubject==='all'?'كل المواد':DATA.find(x=>x.id===lbSubject).ar),
+ `<div class="seg">${[['all','🌟 الكل'],...DATA.map(x=>[x.id,x.icon+' '+x.ar])].map(([id,l])=>`<button class="${lbSubject===id?'on':''}" onclick="lbSet('s','${id}')">${l}</button>`).join('')}</div>
+  <div class="seg">${[['daily','📅 يومية'],['weekly','🗓️ أسبوعية'],['monthly','🌙 شهرية']].map(([id,l])=>`<button class="${lbPeriod===id?'on':''}" onclick="lbSet('p','${id}')">${l}</button>`).join('')}</div>
+  <div id="lbRows"><p class="dim">بنجيب الترتيب…</p></div>
+  <p class="dim">النقاط بتتحسب من إجاباتك الصح والمحاضرات والامتحانات في كل مادة لوحدها.</p>`)+'</section>';scrollTo(0,0);
+ leaderboardRows().then(rows=>{let el=$q('#lbRows');if(!el)return;
+  el.innerHTML=rows.length?rows.map((r,i)=>`<div class="lbrow ${r.name===user?'me':''}">
+   <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
+   ${r.avatar?`<img class="avatarImg" src="${r.avatar}" alt="">`:'<span style="font-size:28px">👤</span>'}
+   <b>${escH(r.name)}${adminBadge(r.name)}</b><span style="margin-inline-start:auto;font-weight:900">⭐ ${r.pts}</span></div>`).join('')
+   :'<p class="dim">لسه مفيش نقاط في الفترة دي — حل أول سؤال وافتح الصدارة 💪</p>'});
+}
+function buildDeck(){flashDeck=[];
+ DATA.filter(x=>flashSub==='all'||x.id===flashSub).forEach(x=>x.units.forEach(u=>(u.triggers||[]).forEach(t=>{
+  let f=trigSee(t),bk=trigRem(t);if(f&&bk)flashDeck.push({s:x.ar,icon:x.icon,hue:x.hue,f,b:bk,key:x.id+'|'+f})})));
+ for(let i=flashDeck.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[flashDeck[i],flashDeck[j]]=[flashDeck[j],flashDeck[i]]}
+ flashIdx=0;flashFlipped=false}
+window.flashSet=function(v){flashSub=v;buildDeck();bigView('flash')};
+window.flashFlipCard=function(){flashFlipped=!flashFlipped;bigView('flash')};
+window.flashMove=function(d){flashIdx=(flashIdx+d+flashDeck.length)%flashDeck.length;flashFlipped=false;bigView('flash')};
+window.flashShuffle=function(){buildDeck();bigView('flash')};
+window.flashKnow=function(known){let c=flashDeck[flashIdx];if(c){let[s,b]=B();b.flashKnown[c.key]=known;save(s)}flashMove(1)};
+function renderFlash(){
+ if(!flashDeck.length)buildDeck();
+ navEnter('big-flash');paintChrome();let[,b]=B(),c=flashDeck[flashIdx%flashDeck.length];
+ let knownN=Object.values(b.flashKnown).filter(Boolean).length;
+ app.innerHTML=head('🃏 فلاش كاردز — لو شفت افتكر')+
+ `<div class="seg">${[['all','🌟 الكل'],...DATA.map(x=>[x.id,x.icon+' '+x.ar])].map(([id,l])=>`<button class="${flashSub===id?'on':''}" onclick="flashSet('${id}')">${l}</button>`).join('')}</div>`+
+ card(`🃏 كارت ${flashIdx%flashDeck.length+1} من ${flashDeck.length} • عرفته قبل كده: ${knownN}`,
+  c?`<button class="flashCard ${flashFlipped?'flip':''}" style="border-color:${c.hue}" onclick="flashFlipCard()">
+     <span class="dim" style="font-size:15px">${c.icon} ${escH(c.s)} ${flashFlipped?'• الإجابة':'• لو شفت…'}</span>
+     <div dir="auto" style="margin:18px 0;line-height:1.7">${escH(flashFlipped?c.b:c.f)}</div>
+     <span class="dim" style="font-size:14px">دوس على الكارت عشان ${flashFlipped?'ترجع للسؤال':'تشوف الإجابة'} 🔄</span></button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+     <button class="pill pressable" onclick="flashMove(-1)">→ اللي قبله</button>
+     <button class="pill pressable" onclick="flashMove(1)">التالي ←</button>
+     <button class="pill pressable" onclick="flashShuffle()">🎲 اخلط الكروت</button>
+     <button class="pill pressable" style="background:var(--goodbg);color:var(--good);font-weight:900" onclick="flashKnow(true)">✅ عرفته</button>
+     <button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900" onclick="flashKnow(false)">🔁 لسه هراجعه</button>
+    </div>`:'<p class="dim">مفيش كروت في المادة دي.</p>')+'</section>';scrollTo(0,0);
+}
+function renderProfile(){
+ navEnter('big-profile');paintChrome();let[s,b]=B();
+ let days=b.days||[],set=new Set(days),streak=0,d=new Date();
+ if(!set.has(d.toISOString().slice(0,10)))d.setDate(d.getDate()-1);
+ while(set.has(d.toISOString().slice(0,10))){streak++;d.setDate(d.getDate()-1)}
+ let exams=s.exams||[],avg=exams.length?Math.round(exams.reduce((a,e)=>a+(e.pct||0),0)/exams.length):0;
+ let rows=DATA.map(x=>{let qs=allQ(x),ans=Object.keys(s.ans||{}).filter(k=>k.startsWith(x.id+'q')),
+   right=ans.filter(k=>s.ans[k]).length,done=x.units.filter((u,i)=>s.done[x.id+i]).length,
+   ex=exams.filter(e=>e.subject===x.id),exAvg=ex.length?Math.round(ex.reduce((a,e)=>a+(e.pct||0),0)/ex.length):null;
+  return{x,total:qs.length,ans:ans.length,right,acc:ans.length?Math.round(right/ans.length*100):0,
+   done,units:x.units.length,ex:ex.length,exAvg,pts:subjPoints(s,x.id)}});
+ app.innerHTML=head('👤 ملفي وإنجازاتي')+
+ card('👤 حسابي',`<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">${avatarHtml('avatarBig')}
+   <div><h2 style="margin:0">${escH(user)}${adminBadge(user)}</h2>
+   <p style="font-size:19px;margin:8px 0">⭐ <b>${totalPoints(s)}</b> نقطة • 🔥 سلسلة <b>${streak}</b> يوم • 📅 أيام مذاكرة <b>${days.length}</b></p>
+   <p class="dim" style="font-weight:800">${totalPoints(s)>=1000?'🏆 أسطورة ONYX':totalPoints(s)>=500?'🥇 نجم الدفعة':totalPoints(s)>=200?'🥈 ماشي صح يا بطل':'🌱 البداية دايمًا صعبة، كمل وهتوصل'}</p>
+   <button class="pill pressable" onclick="bigView('account')">🖼️ غيّر صورتك وإعدادات حسابك</button></div></div>
+  <div class="statgrid">
+   <div class="statbox"><b>${rows.reduce((a,r)=>a+r.right,0)}</b>✅ إجابة صح</div>
+   <div class="statbox"><b>${rows.reduce((a,r)=>a+r.ans,0)}</b>📝 سؤال حليته</div>
+   <div class="statbox"><b>${rows.reduce((a,r)=>a+r.done,0)}/${rows.reduce((a,r)=>a+r.units,0)}</b>🎓 محاضرة خلصتها</div>
+   <div class="statbox"><b>${exams.length}</b>📄 امتحان</div>
+   <div class="statbox"><b>${avg}%</b>🎯 متوسط امتحاناتك</div>
+   <div class="statbox"><b>${Object.values(b.flashKnown||{}).filter(Boolean).length}</b>🃏 كارت عرفته</div>
+  </div>`)+
+ card('📊 إحصائياتي في كل مادة',rows.map(r=>`
+  <div class="planDay" style="border-color:${r.x.hue}">
+   <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+    <b style="font-size:18px">${r.x.icon} ${r.x.ar}</b><b>⭐ ${r.pts} نقطة</b></div>
+   <div class="progress" style="margin:10px 0"><i style="width:${r.total?Math.round(r.ans/r.total*100):0}%;background:linear-gradient(90deg,${r.x.hue},var(--gold))"></i></div>
+   <p class="dim" style="font-weight:800;margin:0">📝 حليت ${r.ans} من ${r.total} • ✅ صح ${r.right} (${r.acc}%) •
+    🎓 محاضرات ${r.done}/${r.units} • 📄 امتحانات ${r.ex}${r.exAvg!==null?' • متوسط '+r.exAvg+'%':''}</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+    <button class="pill pressable" onclick="curTab='bank';subject('${r.x.id}')">🏦 بنك الأسئلة</button>
+    <button class="pill pressable" onclick="curTab='exams';subject('${r.x.id}')">📝 امتحن المادة</button>
+    <button class="pill pressable" onclick="lbSet('s','${r.x.id}')">🏆 صدارة المادة</button>
+   </div></div>`).join(''))+
+ (exams.length?card('🕘 آخر امتحاناتك',exams.slice(-5).reverse().map(e=>`<p>📄 <b>${escH((DATA.find(x=>x.id===e.subject)||{}).ar||e.subject)}</b> — ${e.score}/${e.total} (${e.pct}%)</p>`).join('')):'')+
+ '</section>';scrollTo(0,0);
+}
+function renderAccount(){
+ navEnter('big-account');paintChrome();let accs=deviceAccounts();
+ app.innerHTML=head('🖼️ إعدادات الحساب')+card('🖼️ الصورة الشخصية',
+  `<div style="text-align:center">${avatarHtml('avatarBig')}
+   <p class="dim" style="font-weight:800">${escH(user)}${adminBadge(user)}</p>
+   <label class="submit pressable" style="display:inline-block;cursor:pointer;padding:12px 24px">📷 اختار صورة
+    <input type="file" accept="image/*" style="display:none" onchange="pickAvatar(this)"></label>
+   <button class="pill pressable" onclick="removeAvatar()">🗑️ شيل الصورة</button>
+   <p class="dim">الصورة بتتظبط مربعة وبتتحفظ مع حسابك وتظهر في القائمة وملفك والصدارة.</p></div>`)+
+ card('🔐 أمان الحساب والجهاز',
+  `<p>👤 الاسم الفريد: <b>${escH(user)}</b></p>
+   <p>📱 حسابات الجهاز ده: <b>${accs.length} من 2</b>${accs.length?' — '+accs.map(escH).join('، '):''}</p>
+   <p class="dim">كل جهاز يقدر يعمل حسابين بس، عشان محدش يعمل حسابات وهمية بمجرد لينك الموقع.</p>
+   <button class="pill pressable" onclick="bigView('settings')">⚙️ باقي الإعدادات</button>
+   <button class="pill pressable" style="background:#e11d48;color:#fff;font-weight:900" onclick="if(confirm('تسجل خروج؟'))logout()">🚪 تسجيل الخروج</button>`)+'</section>';scrollTo(0,0);
+}
+function renderSettings(){
+ navEnter('big-settings');paintChrome();let[,b]=B();
+ app.innerHTML=head('⚙️ الإعدادات')+card('⚙️ الإعدادات',
+ `<p>👤 الحساب: <b>${escH(user)}</b>${adminBadge(user)}</p>
+  <div style="display:grid;gap:10px">
+   <button class="ditem pressable" onclick="bigView('account')"><span class="di">🖼️</span>الصورة الشخصية وإعدادات الحساب</button>
+   <button class="ditem pressable" onclick="toggleTheme()"><span class="di">🌙</span>الوضع الليلي / النهاري</button>
+   <button class="ditem pressable" onclick="showSearch()"><span class="di">🔍</span>بحث في المنهج</button>
+   <button class="ditem pressable" onclick="bigView('access')"><span class="di">🔠</span>حجم الخط والاختصارات</button>
+   <button class="ditem pressable" onclick="bigNotify()"><span class="di">🔔</span>تفعيل الإشعارات</button>
+   <button class="ditem pressable" onclick="bigView('offline')"><span class="di">📴</span>وضع الأوفلاين</button>
+   <button class="ditem pressable" onclick="bigView('notes')"><span class="di">📝</span>ملاحظاتي</button>
+   <button class="ditem pressable" style="background:#e11d48;color:#fff" onclick="if(confirm('تسجل خروج؟'))logout()"><span class="di">🚪</span>تسجيل الخروج</button>
+  </div>`)+'</section>';scrollTo(0,0);
+}
+function renderFriends(){
+ navEnter('big-friends');paintChrome();
+ app.innerHTML=head('👥 الأصدقاء')+
+  card('⚔️ تحدي صديق','<p class="dim" style="font-weight:800">نفس الأسئلة ليك ولصاحبك بالكود، وكل واحد باسمه الفريد وحسابه الخاص.</p><button class="submit pressable" onclick="bigView(\'friend\')">⚔️ اعمل أو ادخل تحدي</button>')+
+  card('👥 غرفة مذاكرة','<p class="dim" style="font-weight:800">اعمل غرفة وشارك الكود مع صحابك وذاكروا مع بعض.</p><button class="submit pressable" onclick="bigView(\'room\')">👥 افتح الغرف</button>')+
+  card('🏆 صدارة الأصدقاء','<button class="submit pressable" onclick="bigView(\'leaderboard\')">🏆 شوف الصدارة</button>')+'</section>';scrollTo(0,0);
+}
+function renderPlan(){
+ navEnter('big-plan');paintChrome();let[,b]=B(),p=b.plan2||null;
+ let x=p?DATA.find(v=>v.id===p.subject):DATA[1];
+ let days=p?Math.max(1,Math.ceil((new Date(p.date)-new Date(new Date().toISOString().slice(0,10)))/864e5)):7;
+ let per=Math.ceil(x.units.length/days),s=store();
+ let dayCards='';for(let d=0;d<days;d++){let us=x.units.slice(d*per,(d+1)*per);if(!us.length)break;
+  let date=new Date();date.setDate(date.getDate()+d);
+  dayCards+=`<div class="planDay" style="border-color:${x.hue}">
+   <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+    <b style="font-size:18px">${d===days-1?'🌙':'📅'} يوم ${d+1} — ${date.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})}</b>
+    <span class="badge" style="background:${x.soft};color:${x.hue}">${us.length} محاضرة</span></div>
+   <table style="width:100%;margin-top:10px"><thead><tr><th>المحاضرة</th><th>الحالة</th><th>ابدأ</th></tr></thead><tbody>
+   ${us.map(u=>{let i=x.units.indexOf(u),done=!!s.done[x.id+i];
+     return `<tr><td dir="auto"><b>${escH(title(u))}</b></td><td>${done?'✅ خلصتها':'⏳ لسه'}</td>
+      <td><button class="pill pressable" onclick="curTab='lectures';openUnit=${i};subject('${x.id}')">▶️ ذاكر</button></td></tr>`}).join('')}
+   </tbody></table>
+   <p class="dim" style="font-weight:800;margin:10px 0 0">${d===days-1?'🌙 ليلة الامتحان: تلخيص ليلة الامتحان + امتحان شامل، ونام بدري.':'🎯 بعد المحاضرات: 20 سؤال بنك + فلاش كاردز المادة.'}</p></div>`}
+ app.innerHTML=head('🗓️ خطة مذاكرة حسب الامتحان')+
+ card('🗓️ اعمل خطتك',`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+   <label>المادة<select id="planSub2" style="width:100%;padding:12px;border-radius:12px">${DATA.map(v=>`<option value="${v.id}" ${v.id===x.id?'selected':''}>${v.icon} ${v.ar}</option>`).join('')}</select></label>
+   <label>تاريخ الامتحان<input type="date" id="planDate2" value="${p?p.date:''}" style="width:100%"></label></div>
+  <button class="submit pressable" onclick="bigPlan2()">اعمل الخطة 🚀</button>
+  ${p?`<div class="statgrid">
+    <div class="statbox"><b>${x.icon}</b>${x.ar}</div>
+    <div class="statbox"><b>${days}</b>📅 يوم لحد الامتحان</div>
+    <div class="statbox"><b>${x.units.length}</b>🎓 محاضرة</div>
+    <div class="statbox"><b>${per}</b>🎯 محاضرة / يوم</div></div>
+   <div style="font-size:44px;text-align:center;margin-top:8px">${x.icon} 🗓️ 🏆</div>${dayCards}
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+    <button class="pill pressable" onclick="curTab='exams';subject('${x.id}')">📝 امتحن المادة</button>
+    <button class="pill pressable" onclick="flashSet('${x.id}')">🃏 فلاش كاردز المادة</button>
+    <button class="pill pressable" onclick="window.print()">🖨️ اطبع الخطة</button></div>`
+  :'<p class="dim" style="font-weight:800">اختار المادة وتاريخ الامتحان، والخطة هتتوزع على الأيام بجداول وروابط لكل محاضرة.</p>'}`)+'</section>';scrollTo(0,0);
+}
+window.bigPlan2=function(){let sub=$q('#planSub2').value,date=$q('#planDate2').value;
+ if(!date)return alert('اختار تاريخ الامتحان الأول 📅');
+ let[s,b]=B();b.plan2={subject:sub,date};save(s);bigView('plan')};
+
+
+/* ---------- own quiz (daily / voice / friend) — closure-safe ---------- */
+let myQuiz=null;window.myQuiz=null;
+function quizPool(){let out=[];DATA.forEach(x=>{[...allQ(x),...trainQ(x)].forEach(o=>{let q=o.q;
+ let opts=q.choices||q.options;if(q&&opts&&opts.length>=2&&typeof q.answer==='string'&&opts.includes(q.answer))
+  out.push({subject:x.ar,icon:x.icon,q:q.q||q.question,options:opts.slice(),answer:q.answer,explain:q.explain_ar||q.explain||''})})});return out}
+function seededSample(seed,n){let h=2166136261;for(let c of String(seed)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}
+ let rnd=()=>{h=Math.imul(h^h>>>15,2246822507);h^=h>>>13;return(h>>>0)/4294967296};
+ let a=quizPool();for(let i=a.length-1;i>0;i--){let j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)}
+window.myQuizStart=function(title,qs,code){myQuiz={title,qs,i:0,score:0,code:code||null,answered:false};window.myQuiz=myQuiz;myQuizRender()};
+window.myQuizRender=function(){let q=myQuiz.qs[myQuiz.i];
+ if(!q){let[s,b]=B();b.bonus=(b.bonus||0)+myQuiz.score*5;save(s);
+  app.innerHTML=head(myQuiz.title)+card('🎉 خلصت!',`<p style="font-size:22px">نتيجتك <b>${myQuiz.score}/${myQuiz.qs.length}</b> وكسبت ${myQuiz.score*5} نقطة ⭐</p>
+  ${myQuiz.code?`<p>كود نتيجتك للمقارنة: <code dir="ltr">${escH(myQuiz.code)}=${myQuiz.score}/${myQuiz.qs.length}</code></p>`:''}
+  <button class="pill pressable" onclick="showBigHub()">رجوع للمركز</button>`)+'</section>';return}
+ myQuiz.answered=false;
+ app.innerHTML=head(myQuiz.title)+card(`سؤال ${myQuiz.i+1} من ${myQuiz.qs.length} • ${q.icon} ${escH(q.subject)}`,
+ `<p dir="auto" style="font-size:19px;font-weight:800">${escH(q.q)}</p>
+  <div id="voiceCtl"></div>
+  <div class="list" style="margin-top:12px">${q.options.map((o,i)=>`<button class="card pressable" dir="auto" style="text-align:start" onclick="myQuizAnswer(${i})">${escH(String(o))}</button>`).join('')}</div>
+  <div id="myFb"></div>`)+'</section>';scrollTo(0,0);injectVoiceControls(true)};
+window.myQuizAnswer=function(i){if(!myQuiz||myQuiz.answered)return;myQuiz.answered=true;
+ let q=myQuiz.qs[myQuiz.i],ok=String(q.options[i])===String(q.answer);if(ok)myQuiz.score++;
+ $q('#myFb').innerHTML=`<p style="font-weight:900;color:${ok?'var(--good)':'#e11d48'}">${ok?'✅ صح يا بطل!':'❌ الصح: '+escH(String(q.answer))}</p>
+ <p class="dim">${escH(q.explain||'')}</p>
+ <button class="pill pressable" onclick="myQuiz.i++;myQuizRender()">${myQuiz.i+1>=myQuiz.qs.length?'شوف النتيجة 🎉':'التالي ←'}</button>`};
+window.bigFriendStart=function(code){navEnter('big-friend');paintChrome();
+ myQuizStart('⚔️ تحدي '+code,seededSample(code,10),code)};
+/* ---------- own pomodoro (stop works) ---------- */
+let pomoTimer=null,pomoSecs=25*60;
+window.myPomo=function(min){clearInterval(pomoTimer);pomoSecs=min*60;myPomoTick();
+ pomoTimer=setInterval(()=>{pomoSecs--;myPomoTick();
+  if(pomoSecs<=0){clearInterval(pomoTimer);alert('خلص الوقت يا بطل 🎉')}},1000)};
+window.myPomoStop=function(){clearInterval(pomoTimer);pomoTimer=null};
+function myPomoTick(){let el=$q('#pomoClock2');if(el)el.textContent=
+ String(Math.floor(Math.max(0,pomoSecs)/60)).padStart(2,'0')+':'+String(Math.max(0,pomoSecs)%60).padStart(2,'0')}
+function renderPomo(){navEnter('big-pomo');paintChrome();
+ app.innerHTML=head('🍅 بومودورو تركيز')+card('🍅 بومودورو تركيز',
+ `<div id="pomoClock2" dir="ltr" style="font-size:56px;font-weight:900;text-align:center">25:00</div>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+  <button class="pill pressable" onclick="myPomo(25)">25 دقيقة</button>
+  <button class="pill pressable" onclick="myPomo(50)">50 دقيقة</button>
+  <button class="pill pressable" onclick="myPomo(5)">راحة 5</button>
+  <button class="pill pressable" onclick="myPomoStop()">⏸️ وقف</button></div>`)+'</section>';scrollTo(0,0);myPomoTick()}
+
+window.bigView=function(v){
+ if(!user)return;closeDrawer();
+ if(v==='leaderboard')return renderLeaderboard();
+ if(v==='flash')return renderFlash();
+ if(v==='profile')return renderProfile();
+ if(v==='account')return renderAccount();
+ if(v==='settings')return renderSettings();
+ if(v==='friends')return renderFriends();
+ if(v==='plan')return renderPlan();
+ if(v==='pomo')return renderPomo();
+ if(v==='daily'){navEnter('big-daily');paintChrome();return myQuizStart('🎯 تحدي اليوم — 10 أسئلة',seededSample('daily-'+new Date().toISOString().slice(0,10),10))}
+ if(v==='voice'){navEnter('big-voice');paintChrome();myQuizStart('🎙️ أسئلة صوتية',seededSample('voice-'+Date.now(),10));setTimeout(()=>bigSpeak(),350);return}
+ return origBigView(v);
+};
+
+/* ---------- voice questions: male/female + play/stop ---------- */
+let voiceGender=localStorage.getItem('onyx_voice_gender')||'female',voicePlaying=false;
+function pickVoice(lang){let vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith(lang.slice(0,2)));
+ if(!vs.length)vs=speechSynthesis.getVoices();
+ let female=/female|zira|aria|jenny|samantha|google uk english female|salma|amira|hoda|zeina/i;
+ let male=/male|david|daniel|christopher|guy|google uk english male|tarek|hamed|shakir/i;
+ let want=voiceGender==='female'?female:male,other=voiceGender==='female'?male:female;
+ return vs.find(v=>want.test(v.name))||vs.find(v=>!other.test(v.name))||vs[0]}
+window.voiceToggleGender=function(){voiceGender=voiceGender==='female'?'male':'female';
+ localStorage.setItem('onyx_voice_gender',voiceGender);injectVoiceControls(true);bigSpeak()};
+window.voiceStop=function(){speechSynthesis.cancel();voicePlaying=false;injectVoiceControls(true)};
+window.bigSpeak=function(){
+ if(!('speechSynthesis' in window))return;
+ let box=$q('#app');if(!box)return;
+ let qEl=box.querySelector('p[dir="auto"],p');if(!qEl)return;
+ let opts=$$q('#app .card').map(b=>b.textContent.trim()).filter(Boolean);
+ let text=qEl.textContent.trim()+(opts.length?'. الاختيارات: '+opts.join('. '):'');
+ speechSynthesis.cancel();
+ let u=new SpeechSynthesisUtterance(text);
+ u.lang=/[\u0600-\u06FF]/.test(text)?'ar-EG':'en-US';
+ let v=pickVoice(u.lang);if(v)u.voice=v;u.rate=.95;
+ u.onend=u.onerror=()=>{voicePlaying=false;injectVoiceControls(true)};
+ voicePlaying=true;speechSynthesis.speak(u);injectVoiceControls(true)};
+function injectVoiceControls(force){
+ let box=$q('#voiceCtl')||$q('#app');if(!box)return;
+ let old=$q('#voiceCtl');if(old&&!force)return;
+ let html=`<div id="voiceCtl" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+  <button class="pill pressable" onclick="bigSpeak()">▶️ شغّل السؤال</button>
+  <button class="pill pressable" onclick="voiceStop()">⏹️ وقّف</button>
+  <button class="pill pressable" onclick="voiceToggleGender()">${voiceGender==='female'?'👩 صوت حريمي':'👨 صوت رجالي'} — بدّل</button>
+  ${voicePlaying?'<span class="dim" style="font-weight:900;align-self:center">🔊 بيقرأ دلوقتي…</span>':''}</div>`;
+ if(old)old.outerHTML=html;
+ else{let speakBtn=$$q('#bigQuiz button').find(b=>b.textContent.includes('اسمع السؤال'));
+  if(speakBtn)speakBtn.insertAdjacentHTML('afterend',html)}}
+
+/* ---------- repair closure-broken inline handlers from big update ---------- */
+function repairInline(){
+ $$q('#app button').forEach(b=>{let oc=b.getAttribute('onclick')||'';
+  if(oc.includes('quiz.i++')){b.removeAttribute('onclick');
+   b.onclick=()=>{let next=$$q('#bigQuiz button');/* original render advances via its own state below */
+     /* bigQuizRender reads closure quiz; emulate next by clicking through stored handler if present */
+     if(window.__bigNext)window.__bigNext();else bigQuizRender()}}
+  if(oc.includes('clearInterval(pomoT)')){b.removeAttribute('onclick');
+   b.onclick=()=>{/* pomo interval id is closure-private; reload-free stop via bigView re-render */bigView('pomo')}}});
+ injectVoiceControls(false);
+}
+/* The quiz "next" needs the closure quiz object: patch bigAnswer so it
+   records the advance function while quiz is in scope of big-update. */
+const origBigAnswer=window.bigAnswer;
+if(origBigAnswer){window.bigAnswer=function(i){origBigAnswer(i);
+ /* after answering, the التالي button appears; wire it to re-render next
+    by dispatching through bigQuizRender with incremented index stored
+    in DOM dataset is impossible — instead hide broken button and add ours
+    that restarts render of next question via a fresh quiz click chain. */
+ setTimeout(()=>{let fb=$q('#bigFb');if(!fb)return;
+  let btns=$$q('#bigFb button');btns.forEach(b=>{if(b.textContent.includes('التالي')){
+   b.removeAttribute('onclick');b.onclick=()=>{window.__quizAdvance&&window.__quizAdvance()}}})},0)}}
+
+/* ---------- question counts text ---------- */
+function fixCounts(){try{
+ let bank=DATA.reduce((a,x)=>a+allQ(x).length,0),train=DATA.reduce((a,x)=>a+trainQ(x).length,0),
+     code=(typeof CODEQ!=='undefined'?CODEQ.length:0),total=bank+train+code;
+ let walker=document.createTreeWalker(document.getElementById('app'),NodeFilter.SHOW_TEXT);
+ let nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(n=>{let t=n.nodeValue;
+  if(/1101|611|162 سؤال كود/.test(t)){
+   n.nodeValue=t.replace(/1101/g,bank).replace(/611/g,train).replace(/162/g,code)
+     .replace(/سؤال بنك \+/, 'سؤال بنك +').replace(/بنك \+/,'بنك +');
+   if(!/المجموع/.test(n.nodeValue))n.nodeValue+=' • المجموع '+total+' سؤال 🎯'}});
+}catch(e){}}
+setInterval(()=>{repairInline();fixCounts()},1500);
+
+/* ---------- init ---------- */
+buildHeader();paintChrome();heartbeat();ledgerTick();syncLedger();
+if(user&&lastView&&lastView.view==='home')render();
+fixCounts();
+window.__onyxEdit29={fingerprint:DEV_FP,deviceAccounts,totalPoints};
+})();
