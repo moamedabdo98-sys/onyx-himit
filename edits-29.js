@@ -12,6 +12,8 @@ const css=document.createElement('style');css.textContent=`
 #onyxBurger i{display:block;width:22px;height:3px;border-radius:3px;background:var(--gold);transition:.25s}
 #onyxBurger:hover i{background:var(--accent)}
 #onyxSealBtn{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;line-height:0}
+#onyxClock{display:inline-flex;align-items:center;gap:5px;direction:ltr;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:900;font-size:15px;letter-spacing:1px;padding:6px 11px;border-radius:999px;background:var(--surface);border:2px solid var(--gold);color:var(--gold);box-shadow:var(--shadow);white-space:nowrap}
+@media(max-width:640px){#onyxClock{font-size:11px;padding:4px 7px;gap:3px}#onyxClock .clkSec{display:none}}
 #onyxDrawerWrap{position:fixed;inset:0;z-index:90;display:none}
 #onyxDrawerWrap.open{display:block}
 #onyxDrawerBg{position:absolute;inset:0;background:rgba(5,5,20,.55);backdrop-filter:blur(3px)}
@@ -283,19 +285,29 @@ let snap=null;
    seed82 entries now keep their original date; only pre-82 seeds are
    dropped, and a later unrecorded remainder lands as a dated adj82.
    Delta ids also carry the day, so the same jump dedupes across
-   devices that day but a genuine repeat on a later day still counts. */
+   devices that day but a genuine repeat on a later day still counts.
+   Edit 94: that still leaked historical points into TODAY. A device
+   first opened after Cairo midnight seeded yesterday's remainder
+   dated now, and periodPoints/server added any unrecorded remainder
+   (computed - recorded) to the CURRENT period -- so five students
+   who had done nothing today showed 50/20/20/20/10 daily, exactly
+   their totals. Baseline seed82/adj82 entries are now dated epoch
+   (t=0), existing ones are re-dated on reconcile, and period sums
+   count ONLY real dated delta/bonus entries in the period: no seed,
+   no remainder. Historical points stay in the all-time total only. */
 function snapshot(s){let o={};DATA.forEach(x=>o[x.id]=subjPoints(s,x.id));return o}
 function ledgerTick(){if(!user)return;let[s,b]=B(),cur=snapshot(s);
  if(!snap){snap=cur;
   let before=JSON.stringify(b.ledger);
   let seen=new Set();b.ledger=b.ledger.filter(e=>{if(!e||seen.has(e.id))return false;seen.add(e.id);return true});
   b.ledger=b.ledger.filter(e=>!/^seed/.test(e.id||'')||/^seed82-/.test(e.id||''));
+  b.ledger.forEach(e=>{if(/^(seed82|adj82)-/.test(e.id||''))e.t=0}); /* Edit 94: baseline, never period earnings */
   let seed=(subject,total)=>{let recorded=b.ledger.filter(e=>e.subject===subject).reduce((a,e)=>a+(+e.pts||0),0);
    let missing=total-recorded;
    if(missing>0&&!b.ledger.some(e=>e.id==='seed82-'+subject))
-    b.ledger.push({id:'seed82-'+subject,t:Date.now(),subject,pts:missing});
+    b.ledger.push({id:'seed82-'+subject,t:0,subject,pts:missing}); /* Edit 94: epoch-dated baseline */
    else if(missing!==0){let id='adj82-'+subject+'-'+total;
-    if(!b.ledger.some(e=>e.id===id))b.ledger.push({id,t:Date.now(),subject,pts:missing})}};
+    if(!b.ledger.some(e=>e.id===id))b.ledger.push({id,t:0,subject,pts:missing})}}; /* Edit 94: epoch-dated baseline */
   DATA.forEach(x=>seed(x.id,cur[x.id]));
   seed('bonus',(s.big&&s.big.bonus)||0);
   if(JSON.stringify(b.ledger)!==before){save(s);syncLedger()}
@@ -356,8 +368,23 @@ function buildHeader(){
  /* remove yesterday's floating settings gear */
  $$q('body>button').forEach(b=>{if(b.textContent.trim()==='⚙️')b.remove()});
 }
+/* Edit 95: digital clock at the top-left of the header, Cairo time
+   (same fixed timezone as the leaderboard periods), ticking every
+   second. Appended last in the end side so it sits at the far left,
+   beside the institute logo. */
+function ensureClock(){
+ let end=$q('.hside.end');if(!end||$q('#onyxClock'))return;
+ let clk=document.createElement('span');clk.id='onyxClock';
+ clk.title='الساعة بتوقيت مصر';clk.setAttribute('aria-label','الساعة بتوقيت مصر');
+ clk.innerHTML='🕐 <span class="clkHm">--:--</span><span class="clkSec">:--</span>';
+ end.appendChild(clk);
+ let tick=()=>{let o=cairoParts(Date.now()),pad=n=>String(n).padStart(2,'0');
+  let hm=clk.querySelector('.clkHm'),sec=clk.querySelector('.clkSec');
+  if(hm)hm.textContent=pad(o.hour)+':'+pad(o.minute);
+  if(sec)sec.textContent=':'+pad(o.second)};
+ tick();setInterval(tick,1000)}
 const origPaintChrome=window.paintChrome;
-window.paintChrome=function(){origPaintChrome();buildHeader();
+window.paintChrome=function(){origPaintChrome();buildHeader();ensureClock();
  let sb=$q('#searchBtn');if(sb)sb.style.display='none';
  let hu=$q('#huser');
  if(hu&&user){try{let[,b]=B();if(b.avatar&&!hu.querySelector('img.avatarImg')){
@@ -615,24 +642,23 @@ function localAccountNames(){
   let d=null;try{d=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
   if(d&&typeof d==='object'&&(d.ans||d.done||d.exams||d.big))names.add(name)});
  return [...names].filter(n=>n&&!isTestName(n))}
-/* Period points for one progress object. Points earned before the ledger
-   existed (or on another device) have no ledger entry: the unrecorded
-   remainder (computed total - recorded total) counts in the current period
-   instead of vanishing, so 830 historical points show as 830, not 0. */
+/* Period points for one progress object. Edit 94: ONLY real dated
+   entries inside the period count. Baseline seed82/adj82 entries and
+   any unrecorded remainder (computed - recorded) are historical --
+   they belong to the all-time total, never to today/this week/this
+   month (before this, opening the site after midnight put yesterday's
+   points on today's board). Edit 82 cap still applies. */
+const isBaselineEntry=e=>/^(seed82|adj82|seed)-/.test((e&&e.id)||'');
 function periodPoints(d,from){
  let led=(d.big&&d.big.ledger)||[],subjects=lbSubject==='all'?DATA.map(x=>x.id):[lbSubject],pts=0;
  let seen=new Set();led=led.filter(e=>{if(!e||seen.has(e.id))return false;seen.add(e.id);return true});
  subjects.forEach(id=>{
-  let recorded=led.filter(e=>e.subject===id).reduce((a,e)=>a+(+e.pts||0),0);
-  let inPeriod=led.filter(e=>e.t>=from&&e.subject===id).reduce((a,e)=>a+(+e.pts||0),0);
-  /* Edit 82 invariant: period points for a subject can NEVER exceed
-     that subject's real total, however inflated the ledger is. */
-  pts+=Math.min(subjPoints(d,id),Math.max(0,inPeriod+Math.max(0,subjPoints(d,id)-recorded)))});
+  let inPeriod=led.filter(e=>e.t>=from&&e.subject===id&&!isBaselineEntry(e)).reduce((a,e)=>a+(+e.pts||0),0);
+  pts+=Math.min(subjPoints(d,id),Math.max(0,inPeriod))});
  if(lbSubject==='all'){
   let bonus=(d.big&&d.big.bonus)||0;
-  let bRec=led.filter(e=>e.subject==='bonus').reduce((a,e)=>a+(+e.pts||0),0);
-  let bPer=led.filter(e=>e.subject==='bonus'&&e.t>=from).reduce((a,e)=>a+(+e.pts||0),0);
-  pts+=Math.min(bonus,Math.max(0,bPer+Math.max(0,bonus-bRec)));
+  let bPer=led.filter(e=>e.subject==='bonus'&&e.t>=from&&!isBaselineEntry(e)).reduce((a,e)=>a+(+e.pts||0),0);
+  pts+=Math.min(bonus,Math.max(0,bPer));
   pts=Math.min(totalPoints(d),Math.max(0,pts))}
  return pts}
 /* Edit 90 (El-Halawany feedback): admins may log in under any alias
