@@ -799,7 +799,7 @@ window.loadFriendChat=async function(first){
   alert('الشات ده بين الأصحاب بس — ابعت طلب صداقة الأول 🤝');return renderFriends()}
  if(!r.err&&r.v&&Array.isArray(r.v.messages)){
   dmCentral=true;let note=$q('#dmNote');if(note)note.textContent='';
-  let msgs=r.v.messages;
+  let msgs=applyQuoteCache('dm:'+dmFriend,r.v.messages);
   if(first)box.innerHTML=msgs.length?msgs.map(m=>chatMsgHtml(m,'dm')).join(''):'<p class="dim">لسه مفيش رسائل — ابعت أول رسالة 💬</p>';
   else if(msgs.length){if(dmLastId===0)box.innerHTML='';box.insertAdjacentHTML('beforeend',msgs.map(m=>chatMsgHtml(m,'dm')).join(''))}
   if(msgs.length){dmLastId=Math.max(dmLastId,...msgs.map(m=>+m.id||0));box.scrollTop=box.scrollHeight}
@@ -808,7 +808,7 @@ window.loadFriendChat=async function(first){
  dmCentral=false;let note=$q('#dmNote');
  if(note)note.textContent='📴 الشات شغال على الجهاز ده بس لحد ما يتشغّل ملف SQL الجديد (supabase-v57.sql)، وبعده هيبقى بينك وبين صاحبك على كل الأجهزة.';
  let[,b]=B(),msgs=((b.dm||{})[dmFriend])||[];
- box.innerHTML=msgs.length?msgs.map(m=>chatMsgHtml(m,'room')).join(''):'<p class="dim">لسه مفيش رسائل — ابعت أول رسالة 💬</p>';
+ box.innerHTML=msgs.length?msgs.map(m=>chatMsgHtml(m,'dm')).join(''):'<p class="dim">لسه مفيش رسائل — ابعت أول رسالة 💬</p>';
  box.scrollTop=box.scrollHeight};
 window.sendFriendChat=async function(){
  let inp=$q('#dmInput');if(!inp||!dmFriend)return;
@@ -817,7 +817,7 @@ window.sendFriendChat=async function(){
  let r=await rpc('onyx_friend_chat_send',friendAuth(reply&&reply.id?{p_friend:dmFriend,p_msg:msg,p_reply_id:reply.id}:{p_friend:dmFriend,p_msg:msg}),10000);
  if(r.err&&reply&&reply.id) /* pre-v61 SQL: resend without quote rather than lose the message */
   r=await rpc('onyx_friend_chat_send',friendAuth({p_friend:dmFriend,p_msg:msg}),10000);
- if(!r.err&&r.v&&r.v.status==='ok'){dmCentral=true;dmReply=null;paintReplyBar('dm');await loadFriendChat(false);return}
+ if(!r.err&&r.v&&r.v.status==='ok'){dmCentral=true;saveQuoteCache('dm:'+dmFriend,r.v.id,reply,msg);dmReply=null;paintReplyBar('dm');await loadFriendChat(false);return}
  if(!r.err&&r.v&&r.v.status==='not_friends')
   return alert('الشات ده بين الأصحاب بس — ابعت طلب صداقة الأول 🤝');
  /* fallback: keep it on this device */
@@ -1149,6 +1149,31 @@ window.openRoomChat=function(code){primaryViewRoom=null;chatCode=code;chatLastId
    The quoted snapshot (reply_name/reply_msg) travels with the new
    message; the server re-derives it from the quoted id inside the
    same conversation, so nobody can forge a quote. */
+/* Edit 63: quote must survive sending. Before supabase-v61.sql runs,
+   the central send falls back to the old function WITHOUT the quote,
+   so the sent message came back plain. Keep a local quote cache keyed
+   by conversation + message id and merge it into every central load;
+   once v61 runs the server returns the quote itself and the cache is
+   just a no-op backup. */
+function quoteCache(){try{return JSON.parse(localStorage.getItem('onyx_quote_cache')||'{}')}catch(e){return{}}}
+function saveQuoteCache(key,id,reply,msg){
+ if(!reply||!reply.msg)return;
+ let c=quoteCache();c[key]=c[key]||{};
+ c[key][id||('pending:'+Date.now())]={reply_id:reply.id||null,reply_name:reply.name||'',reply_msg:reply.msg,msg:msg,at:Date.now()};
+ let ks=Object.keys(c[key]);if(ks.length>100)ks.slice(0,ks.length-100).forEach(k=>delete c[key][k]);
+ try{localStorage.setItem('onyx_quote_cache',JSON.stringify(c))}catch(e){}}
+function applyQuoteCache(key,msgs){
+ let c=quoteCache()[key];if(!c||!Array.isArray(msgs))return msgs;
+ let changed=false;
+ msgs.forEach(m=>{
+  if(m.reply_msg)return;
+  let q=m.id&&c[m.id];
+  if(!q){let pk=Object.keys(c).find(k=>k.startsWith('pending:')&&c[k].msg===m.msg&&m.name===user);
+   if(pk){q=c[pk];if(m.id){c[m.id]=q;delete c[pk];changed=true}}}
+  if(q){m.reply_id=q.reply_id;m.reply_name=q.reply_name;m.reply_msg=q.reply_msg}});
+ if(changed){let all=quoteCache();all[key]=c;
+  try{localStorage.setItem('onyx_quote_cache',JSON.stringify(all))}catch(e){}}
+ return msgs}
 function paintReplyBar(ctx){
  let el=$q(ctx==='dm'?'#dmReplyBar':'#roomReplyBar');if(!el)return;
  let r=ctx==='dm'?dmReply:roomReply;
@@ -1221,7 +1246,7 @@ async function loadRoomChat(first){
    if(Array.isArray(r.v.members))primaryViewRoom.members=r.v.members;
    if(r.v.member_count!=null)primaryViewRoom.member_count=r.v.member_count}
   applyRoomRpc(chatCode,r.v);paintRoomMembers();
-  let msgs=r.v.messages;
+  let msgs=applyQuoteCache('room:'+chatCode,r.v.messages);
   if(first)box.innerHTML=msgs.length?msgs.map(m=>chatMsgHtml(m,'room')).join(''):'<p class="dim">لسه مفيش رسائل 💬</p>';
   else if(msgs.length){if(chatLastId===0)box.innerHTML='';box.insertAdjacentHTML('beforeend',msgs.map(m=>chatMsgHtml(m,'room')).join(''))}
   if(msgs.length){chatLastId=Math.max(chatLastId,...msgs.map(m=>+m.id||0));box.scrollTop=box.scrollHeight}
@@ -1249,7 +1274,7 @@ window.sendRoomChat=async function(){
  let r=await rpc('onyx_room_chat_send',{...roomAuth(chatCode),p_msg:msg,...(reply&&reply.id?{p_reply_id:reply.id}:{})},10000);
  if(r.err&&reply&&reply.id) /* pre-v61 SQL: resend without quote rather than lose the message */
   r=await rpc('onyx_room_chat_send',{...roomAuth(chatCode),p_msg:msg},10000);
- if(!r.err&&r.v&&r.v.status==='ok'){chatCentral=true;roomReply=null;paintReplyBar('room');await loadRoomChat(false);return}
+ if(!r.err&&r.v&&r.v.status==='ok'){chatCentral=true;saveQuoteCache('room:'+chatCode,r.v.id,reply,msg);roomReply=null;paintReplyBar('room');await loadRoomChat(false);return}
  if(!r.err&&r.v&&r.v.status==='deleted'){markRoomDeleted(chatCode);
   alert('الغرفة دي اتمسحت 🗑️');return renderRooms()}
  if(!r.err&&r.v&&r.v.status==='room_limit')return alert(roomLimitMsg());
