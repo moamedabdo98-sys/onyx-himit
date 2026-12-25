@@ -218,7 +218,7 @@ math:{ar:'مبادئ رياضيات',en:'Principles of Mathematics',icon:'∑',h
 is:{ar:'مقدمة نظم معلومات',en:'Introduction to Information Systems',icon:'🗂️',hue:'#EA580C',soft:'#FFEDD5',exam:'الامتحان الخميس 31 ديسمبر'}};
 const ORDER=['cs','programming','physics','calculus','english','math','is'];
 DATA.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));DATA.forEach(x=>Object.assign(x,META[x.id]));
-let user=localStorage.getItem('onyx_user'),isAdmin=false,adminUsers=[],adminCode='',adminCodeName='',adminOpen=false,confirmReset=-1,confirmDelMsg=-1,adminMsgs=[],pinnedCol=true,curTab='lectures',sumMode='start',trainMode='all',trainPage=0,bankFilter='all',bankPage=0,codePage=0,codeSheet=false,restoredPos={},trigFilter='all',hideTrig=false,openUnit=0;
+let user=localStorage.getItem('onyx_user'),isAdmin=false,adminUsers=[],adminCode='',adminCodeName='',adminOpen=false,confirmReset=-1,confirmDelMsg=-1,adminMsgs=[],selMsgs=new Set(),selUsers=new Set(),bulkConfirm='',bulkBusy=false,pinnedCol=true,curTab='lectures',sumMode='start',trainMode='all',trainPage=0,bankFilter='all',bankPage=0,codePage=0,codeSheet=false,restoredPos={},trigFilter='all',hideTrig=false,openUnit=0;
 const readProg=k=>{try{let v=JSON.parse(localStorage.getItem(k)||'{}');return v&&typeof v==='object'?v:{}}catch(e){return{}}};
 /* Edit 31: progress NEVER shrinks by accident. Every save first merges the
    incoming copy with onyx_backup_<user> and the current device copy (union of
@@ -488,6 +488,67 @@ if(!rec||rec.exp<Date.now()||ch!==rec.h)return alert('الكود غلط أو ا�
 let users=JSON.parse(localStorage.getItem('onyx_users')||'{}');users[n]=await hash(np);localStorage.setItem('onyx_users',JSON.stringify(users));
 delete codes[n];localStorage.setItem('onyx_reset_codes',JSON.stringify(codes));alert('اتغيرت كلمة السر ✅ ادخل بيها دلوقتي')}
 const fmtDate=t=>t?new Date(t).toLocaleString('ar-EG-u-nu-latn',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+
+const msgKey=f=>f.id!=null?'id:'+f.id:'local:'+(f.localIdx??'')+':'+(f.at||0)+':'+(f.user||'');
+function bulkBar(kind){
+ let n=kind==='msgs'?selMsgs.size:selUsers.size,total=kind==='msgs'?adminMsgs.length:adminUsers.length;
+ let btn=(label,act,style='')=>`<button class="pill pressable" ${n&&!bulkBusy?'':'disabled'} style="padding:8px 14px;font-size:14px;font-weight:800;opacity:${n&&!bulkBusy?1:.45};${style}" onclick="${act}">${label}</button>`;
+ let acts=kind==='msgs'
+  ?btn('📌 تثبيت المحدد','bulkPin(true)','background:var(--gold);color:#2e2203')+btn('📌 إلغاء تثبيت المحدد','bulkPin(false)','background:var(--surface)')+btn('🗑️ حذف المحدد',"bulkConfirm='delMsgs';adminPanel()",'background:var(--badbg);color:var(--bad)')
+  :btn('🗑️ تصفير المحدد',"bulkConfirm='resetUsers';adminPanel()",'background:var(--badbg);color:var(--bad)');
+ let confirm='';
+ if(kind==='msgs'&&bulkConfirm==='delMsgs'&&n)confirm=`<div class="anim-pop" style="margin-top:10px;border-radius:16px;padding:12px;background:var(--badbg)"><b style="color:var(--bad)">متأكد؟ هتمسح ${n} رسالة نهائيًا.</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="pill pressable" style="background:var(--bad);color:#fff;padding:8px 16px" onclick="bulkDeleteMsgs()">أيوه، امسح ${n} 🗑️</button><button class="pill pressable" style="background:var(--surface);padding:8px 16px" onclick="bulkConfirm='';adminPanel()">لأ، خليهم</button></div></div>`;
+ if(kind==='users'&&bulkConfirm==='resetUsers'&&n)confirm=`<div class="anim-pop" style="margin-top:10px;border-radius:16px;padding:12px;background:var(--badbg)"><b style="color:var(--bad)">متأكد؟ هتصفّر ${n} حساب بكلمات سرهم وتقدمهم كله، ويقدروا يسجّلوا من أول وجديد.</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="pill pressable" style="background:var(--bad);color:#fff;padding:8px 16px" onclick="bulkResetUsers()">أيوه، صفّر ${n} 🗑️</button><button class="pill pressable" style="background:var(--surface);padding:8px 16px" onclick="bulkConfirm='';adminPanel()">لأ، خليهم</button></div></div>`;
+ return `<div class="glass" style="padding:12px 14px;margin-top:12px;position:sticky;top:8px;z-index:5">
+ <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+ <label style="display:flex;align-items:center;gap:6px;font-weight:900;cursor:pointer"><input type="checkbox" class="bulk-all-${kind}" ${total&&n===total?'checked':''} onchange="toggleAllSel('${kind}',this.checked)" style="width:20px;height:20px;accent-color:var(--gold)"> تحديد الكل</label>
+ <span class="dim" style="font-weight:800">المحدد: <b id="selCount-${kind}">${n}</b> من ${total}</span>
+ ${acts}
+ <button class="pill pressable" style="background:var(--surface);padding:8px 14px;font-size:14px;font-weight:800" onclick="clearSel('${kind}')">إلغاء التحديد</button>
+ </div>${confirm}</div>`;
+}
+function paintSel(kind){
+ let n=kind==='msgs'?selMsgs.size:selUsers.size,total=kind==='msgs'?adminMsgs.length:adminUsers.length;
+ let c=document.getElementById('selCount-'+kind);if(c)c.textContent=n;
+ document.querySelectorAll('.bulk-all-'+kind).forEach(x=>{x.checked=!!total&&n===total;x.indeterminate=n>0&&n<total});
+ document.querySelectorAll(kind==='msgs'?'.sel-msg':'.sel-user').forEach(x=>{
+   let on=kind==='msgs'?selMsgs.has(x.dataset.key):selUsers.has(x.dataset.key);
+   x.checked=on;let card=x.closest('.glass');if(card)card.style.outline=on?'2px solid var(--gold)':'';
+ });
+}
+function toggleSelMsg(i,on){let f=adminMsgs[i];if(!f)return;on?selMsgs.add(msgKey(f)):selMsgs.delete(msgKey(f));bulkConfirm='';adminPanelRefreshBars()}
+function toggleSelUser(i,on){let u=adminUsers[i];if(u==null)return;on?selUsers.add(u):selUsers.delete(u);bulkConfirm='';adminPanelRefreshBars()}
+function toggleAllSel(kind,on){
+ if(kind==='msgs'){selMsgs=on?new Set(adminMsgs.map(msgKey)):new Set()}else{selUsers=on?new Set(adminUsers):new Set()}
+ bulkConfirm='';paintSel(kind);
+ // enable/disable action buttons without refetch
+ adminPanelRefreshBars();
+}
+function clearSel(kind){kind==='msgs'?selMsgs.clear():selUsers.clear();bulkConfirm='';paintSel(kind);adminPanelRefreshBars()}
+function adminPanelRefreshBars(){
+ // re-render only bulk bars in place (no refetch)
+ let m=document.getElementById('bulkBar-msgs'),u=document.getElementById('bulkBar-users');
+ if(m)m.innerHTML=bulkBar('msgs');if(u)u.innerHTML=bulkBar('users');
+ paintSel('msgs');paintSel('users');
+}
+async function bulkPin(next){
+ if(!adminGuard()||bulkBusy||!selMsgs.size)return;bulkBusy=true;
+ let targets=adminMsgs.filter(f=>selMsgs.has(msgKey(f)));
+ for(let f of targets)await pinOne(f,next);
+ selMsgs.clear();bulkConfirm='';bulkBusy=false;adminPanel();
+}
+async function bulkDeleteMsgs(){
+ if(!adminGuard()||bulkBusy||!selMsgs.size)return;bulkBusy=true;
+ let targets=adminMsgs.filter(f=>selMsgs.has(msgKey(f)));
+ for(let f of targets)await deleteOne(f);
+ selMsgs.clear();bulkConfirm='';bulkBusy=false;adminPanel();
+}
+async function bulkResetUsers(){
+ if(!adminGuard()||bulkBusy||!selUsers.size)return;bulkBusy=true;
+ let targets=adminUsers.filter(u=>selUsers.has(u));
+ for(let u of targets)await resetOne(u);
+ selUsers.clear();bulkConfirm='';bulkBusy=false;adminCode='';adminPanel();
+}
 async function adminPanel(){adminOpen=true;navEnter('admin');paintChrome();scrollTo(0,0);
 let back=`<button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-weight:900" onclick="goBack()">→ رجوع</button>
 <h1 style="margin:16px 0 0;font-size:30px;font-weight:900">🛠️ لوحة الإدارة</h1>`;
@@ -507,14 +568,15 @@ let localPins=JSON.parse(localStorage.getItem('onyx_pinned_msgs')||'[]');
 if(srows!==null&&mrows!==null){central=true;adminUsers=srows.map(r=>r.name);dates={};srows.forEach(r=>dates[r.name]=new Date(r.created_at).getTime());
 fb=mrows.map(r=>({id:r.id,user:r.user_name,msg:r.msg,at:new Date(r.created_at).getTime(),pinned:!!r.pinned||localPins.includes(r.id)}))}
 else fb=fb.map((f,i)=>({...f,localIdx:JSON.parse(localStorage.getItem('onyx_feedback')||'[]').length-1-i,pinned:!!f.pinned}));
-fb.sort((a,b)=>(b.pinned-a.pinned)||(b.at-a.at));adminMsgs=fb;
+fb.sort((a,b)=>(b.pinned-a.pinned)||(b.at-a.at));adminMsgs=fb;selMsgs=new Set([...selMsgs].filter(k=>fb.some(f=>msgKey(f)===k)));selUsers=new Set([...selUsers].filter(u=>adminUsers.includes(u)));
 let stat=(n,label)=>`<div class="glass anim-pop" style="padding:16px;text-align:center"><div style="font-size:30px;font-weight:900">${n}</div><div class="dim" style="font-size:14px;font-weight:700">${label}</div></div>`;
 app.innerHTML=`<section class="anim-rise" style="max-width:672px;margin:auto;padding-top:24px">${back}
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px">${stat(adminUsers.length,'طالب مسجّل 👥')}${stat(fb.length,'رسالة من «قول رأيك» 💬')}</div>
 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px"><h2 style="margin:0;font-size:20px;font-weight:900">📩 رسائل الطلاب</h2>
 <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-size:14px" onclick="adminPanel()">🔄 تحديث</button></div>
+<div id="bulkBar-msgs">${bulkBar('msgs')}</div>
 <div class="list" style="margin-top:12px">${fb.map((f,i)=>`<div class="glass anim-pop" style="padding:16px;${f.pinned?'border:2px solid var(--gold);background:rgba(201,162,39,.08)':''}">
-<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-weight:900">👤 ${esc(f.user)}${adminBadge(f.user)}${f.pinned?' <span class="badge" style="background:var(--gold);color:#2e2203">📌 مثبتة</span>':''}</b>
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-weight:900"><label style="cursor:pointer" title="تحديد الرسالة"><input type="checkbox" class="sel-msg" data-key="${esc(msgKey(f))}" ${selMsgs.has(msgKey(f))?'checked':''} onchange="toggleSelMsg(${i},this.checked)" style="width:20px;height:20px;vertical-align:middle;accent-color:var(--gold)"></label> 👤 ${esc(f.user)}${adminBadge(f.user)}${f.pinned?' <span class="badge" style="background:var(--gold);color:#2e2203">📌 مثبتة</span>':''}</b>
 <span class="dim" style="font-size:12px;font-weight:700">${fmtDate(f.at)}</span></div>
 <p class="rel" style="margin:8px 0 0;white-space:pre-wrap;line-height:1.8">${esc(f.msg)}</p>
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
@@ -539,9 +601,10 @@ ${adminCode?`<div class="anim-pop" style="margin-top:12px;border-radius:16px;pad
 </div>
 <h2 style="margin:32px 0 0;font-size:20px;font-weight:900">👥 الطلاب المسجّلين</h2>
 <p class="dim" style="font-size:14px;margin:6px 0 0">«تصفير الحساب» بيمسح الحساب وكلمة سره وتقدمه كله، وصاحبه يقدر يسجّل من أول وجديد بنفس الاسم.</p>
+<div id="bulkBar-users">${bulkBar('users')}</div>
 <div class="list" style="margin-top:12px">${adminUsers.map((u,i)=>`<div class="glass" style="padding:12px 16px">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
-<span><b style="font-weight:900">👤 ${esc(u)}${adminBadge(u)}</b>${dates[u]?` <span class="dim" style="font-size:12px;font-weight:700">من ${fmtDate(dates[u])}</span>`:''}</span>
+<span><label style="cursor:pointer" title="تحديد الحساب"><input type="checkbox" class="sel-user" data-key="${esc(u)}" ${selUsers.has(u)?'checked':''} onchange="toggleSelUser(${i},this.checked)" style="width:20px;height:20px;vertical-align:middle;accent-color:var(--gold)"></label> <b style="font-weight:900">👤 ${esc(u)}${adminBadge(u)}</b>${dates[u]?` <span class="dim" style="font-size:12px;font-weight:700">من ${fmtDate(dates[u])}</span>`:''}</span>
 <button class="pill pressable" style="background:var(--badbg);color:var(--bad);padding:8px 16px;font-size:14px" onclick="confirmReset=${i};adminPanel()">🗑️ تصفير الحساب</button></div>
 ${confirmReset===i?`<div class="anim-pop" style="margin-top:12px;border-radius:16px;padding:12px;background:var(--badbg)">
 <b style="color:var(--bad)">متأكد؟ حساب «${esc(u)}»${adminBadge(u)} هيتمسح بكلمة سره وتقدمه كله، ويقدر يسجّل من أول وجديد.</b>
@@ -550,8 +613,8 @@ ${confirmReset===i?`<div class="anim-pop" style="margin-top:12px;border-radius:1
 <button class="pill pressable" style="background:var(--surface);padding:8px 16px" onclick="confirmReset=-1;adminPanel()">لأ، خليه</button></div></div>`:''}
 </div>`).join('')||'<p class="dim" style="font-weight:700">لسه مفيش حد سجّل.</p>'}</div>
 <p class="dim" style="font-size:13px;margin-top:20px">${central?'🌐 الحسابات والرسائل مركزية من Supabase — بتشوف كل الطلاب من أي جهاز.':'⚠️ السيرفر المركزي لسه مش متفعل (جداول Supabase)، فاللوحة بتشوف حسابات ورسائل الجهاز ده بس.'}${central&&!pinnedCol?' 📌 التثبيت شغال على الجهاز ده بس لحد ما يتنفذ سطر SQL الخاص بعمود pinned في Supabase.':''}</p>
-</section>`}
-async function pinMsg(i){if(!adminGuard())return;let f=adminMsgs[i];if(!f)return;let next=!f.pinned;
+</section>`;paintSel('msgs');paintSel('users')}
+async function pinOne(f,next){if(!f)return;
 if(f.id!=null){let atok=localStorage.getItem('onyx_admin_token'),done=false;
 if(atok){let rr=await rpc('onyx_admin_pin',{p_aid:adminId(user),p_token:atok,p_id:f.id,p_pinned:next});done=!rr.err&&!!rr.v}
 let r=!done&&pinnedCol?await sb('messages?id=eq.'+f.id,{method:'PATCH',body:JSON.stringify({pinned:next})}):null;
@@ -560,8 +623,9 @@ pins=next?[...new Set([...pins,f.id])]:pins.filter(x=>x!==f.id);
 localStorage.setItem('onyx_pinned_msgs',JSON.stringify(pins))}
 else{let all=JSON.parse(localStorage.getItem('onyx_feedback')||'[]');
 if(all[f.localIdx]){all[f.localIdx].pinned=next;localStorage.setItem('onyx_feedback',JSON.stringify(all))}}
-confirmDelMsg=-1;adminPanel()}
-async function deleteMsg(i){if(!adminGuard())return;let f=adminMsgs[i];if(!f)return;
+}
+async function pinMsg(i){if(!adminGuard())return;let f=adminMsgs[i];if(!f)return;await pinOne(f,!f.pinned);confirmDelMsg=-1;adminPanel()}
+async function deleteOne(f){if(!f)return;
 if(f.id!=null){let atok=localStorage.getItem('onyx_admin_token'),done=false;
 if(atok){let rr=await rpc('onyx_admin_delete_message',{p_aid:adminId(user),p_token:atok,p_id:f.id});done=!rr.err&&!!rr.v}
 if(!done)await sb('messages?id=eq.'+f.id,{method:'DELETE'});
@@ -570,7 +634,8 @@ localStorage.setItem('onyx_pinned_msgs',JSON.stringify(pins))}
 let all=JSON.parse(localStorage.getItem('onyx_feedback')||'[]');
 all=all.filter(x=>!(x.msg===f.msg&&(x.user||'زائر')===(f.user||'زائر')&&Math.abs((x.at||0)-f.at)<2000));
 localStorage.setItem('onyx_feedback',JSON.stringify(all));
-confirmDelMsg=-1;adminPanel()}
+}
+async function deleteMsg(i){if(!adminGuard())return;let f=adminMsgs[i];if(!f)return;await deleteOne(f);confirmDelMsg=-1;adminPanel()}
 async function issueReset(){if(!adminGuard())return;let n=$('#resetName').value.trim(),err=$('#resetErr');
 if(!n)return err.textContent='اكتب اسم الطالب الأول ✍️';
 let atok=localStorage.getItem('onyx_admin_token');
@@ -587,7 +652,7 @@ let codes=JSON.parse(localStorage.getItem('onyx_reset_codes')||'{}');
 codes[n]={h:ch,exp};localStorage.setItem('onyx_reset_codes',JSON.stringify(codes));
 users[n]=null;localStorage.setItem('onyx_users',JSON.stringify(users))}
 adminCode=code;adminCodeName=n;adminPanel()}
-async function resetUser(i){if(!adminGuard())return;let u=adminUsers[i];if(!u)return;
+async function resetOne(u){if(!u)return;
 let atok=localStorage.getItem('onyx_admin_token'),done=false;
 if(atok){let rr=await rpc('onyx_admin_reset_user',{p_aid:adminId(user),p_token:atok,p_name:u});done=!rr.err&&!!rr.v}
 if(!done){await sb('students?name=eq.'+sbEnc(u),{method:'DELETE'});await sb('progress?name=eq.'+sbEnc(u),{method:'DELETE'})}
@@ -595,7 +660,8 @@ let users=JSON.parse(localStorage.getItem('onyx_users')||'{}');delete users[u];l
 let dates=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');delete dates[u];localStorage.setItem('onyx_user_dates',JSON.stringify(dates));
 localStorage.removeItem('onyx_'+u);localStorage.removeItem('onyx_backup_'+u);
 let codes=JSON.parse(localStorage.getItem('onyx_reset_codes')||'{}');delete codes[u];localStorage.setItem('onyx_reset_codes',JSON.stringify(codes));
-confirmReset=-1;adminCode='';adminPanel()}
+}
+async function resetUser(i){if(!adminGuard())return;let u=adminUsers[i];if(!u)return;await resetOne(u);confirmReset=-1;adminCode='';adminPanel()}
 const TABS=[['lectures','🎙️ المحاضرات'],['summaries','📝 تلخيصات'],['map','🗺️ خريطة ومسار'],['tables','🖼️ جداول واسكيمات'],['training','🏋️ تدريبات'],['bank','🏦 بنك الأسئلة'],['exams','📝 امتحانات'],['code','💻 أسئلة أكواد'],['triggers','👀 لو شفت افتكر'],['book','📖 الكتاب مبسط']];
 function list(a){return Array.isArray(a)?`<ul>${a.map(v=>`<li>${esc(typeof v==='object'?JSON.stringify(v):v)}</li>`).join('')}</ul>`:a?`<p class="rel">${esc(a)}</p>`:''}
 function codeBlock(code,label){return `<div dir="ltr" style="background:#0d1526;border-radius:12px;overflow:hidden"><div style="display:flex;gap:6px;align-items:center;padding:8px 12px"><i style="height:10px;width:10px;border-radius:50%;background:#f87171"></i><i style="height:10px;width:10px;border-radius:50%;background:#fbbf24"></i><i style="height:10px;width:10px;border-radius:50%;background:#34d399"></i><span style="color:#8b98b8;font-size:12px;margin-left:6px">${esc(label||'code')}</span></div><pre style="margin:0;border-radius:0">${esc(fmtCode(code))}</pre></div>`}
@@ -1448,7 +1514,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=38;
+ const ONYX_BUILD=39;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -1478,4 +1544,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=38"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=38"></script></body></html>
+</script><script src="big-update.js?v=39"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=39"></script></body></html>
