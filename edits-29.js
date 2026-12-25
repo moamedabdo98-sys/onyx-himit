@@ -281,12 +281,12 @@ window.closeDrawer=function(){let w=$q('#onyxDrawerWrap');if(w)w.classList.remov
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 
 
-/* ---------- Edit 65: 15 diverse preset avatars ----------
+/* ---------- Edit 65 classic preset avatars (kept for existing choices) ----------
    Drawn as inline SVG (no external images): different skin tones, hair,
    hijab, glasses, beard, cap and colours. Stored in b.avatar as a
    data:image/svg+xml URI, so it syncs and displays everywhere a photo
    does (drawer, profile, leaderboard, certificate, print). */
-const AVATAR_PRESETS=[
+const AVATAR_CLASSIC=[
  {bg:['#7c3aed','#312e81'],skin:'#f1c27d',hair:'#1f2937',style:'short',shirt:'#f59e0b'},
  {bg:['#0ea5e9','#164e63'],skin:'#8d5524',hair:'#111827',style:'curly',shirt:'#22c55e'},
  {bg:['#ec4899','#831843'],skin:'#ffdbac',hair:'#7c2d12',style:'long',shirt:'#38bdf8'},
@@ -303,7 +303,7 @@ const AVATAR_PRESETS=[
  {bg:['#d946ef','#701a75'],skin:'#f1c27d',hair:'#4a044e',style:'bun',shirt:'#14b8a6'},
  {bg:['#64748b','#0f172a'],skin:'#c68642',hair:'#9ca3af',style:'bald',shirt:'#7c3aed',beard:1,glasses:1}
 ];
-function avatarPreset(i){let a=AVATAR_PRESETS[i];if(!a)return'';
+function avatarClassic(i){let a=AVATAR_CLASSIC[i];if(!a)return'';
  let hair='';
  if(a.style==='short')hair=`<path d="M68 112c-4-48 24-74 60-74s64 26 60 74c-10-30-24-42-60-42s-50 12-60 42z" fill="${a.hair}"/>`;
  else if(a.style==='curly')hair=[78,102,128,154,178].map(x=>`<circle cx="${x}" cy="${x===128?48:62}" r="26" fill="${a.hair}"/>`).join('')+`<path d="M66 104c0-38 28-58 62-58s62 20 62 58c-16-24-34-32-62-32s-46 8-62 32z" fill="${a.hair}"/>`;
@@ -317,11 +317,95 @@ function avatarPreset(i){let a=AVATAR_PRESETS[i];if(!a)return'';
  let glasses=a.glasses?`<g fill="none" stroke="#111827" stroke-width="6"><circle cx="102" cy="126" r="20"/><circle cx="154" cy="126" r="20"/><path d="M122 126h12M82 122l-14-6M174 122l14-6"/></g>`:'';
  let svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a.bg[0]}"/><stop offset="1" stop-color="${a.bg[1]}"/></linearGradient></defs><rect width="256" height="256" fill="url(#g)"/><circle cx="42" cy="42" r="5" fill="#fff" opacity=".55"/><circle cx="216" cy="58" r="7" fill="#fff" opacity=".4"/><circle cx="202" cy="202" r="4" fill="#fff" opacity=".5"/><path d="M28 256c8-48 46-72 100-72s92 24 100 72z" fill="${a.shirt}"/><path d="M104 176h48l-24 30z" fill="#fff" opacity=".85"/><rect x="112" y="158" width="32" height="38" rx="12" fill="${a.skin}"/><circle cx="66" cy="128" r="13" fill="${a.skin}"/><circle cx="190" cy="128" r="13" fill="${a.skin}"/><ellipse cx="128" cy="122" rx="62" ry="70" fill="${a.skin}"/>${hair}${beard}<circle cx="102" cy="126" r="6" fill="#111827"/><circle cx="154" cy="126" r="6" fill="#111827"/><path d="M88 108q14-8 28 0M140 108q14-8 28 0" fill="none" stroke="#111827" stroke-width="5" stroke-linecap="round"/><path d="M128 132q-6 16 4 20" fill="none" stroke="#00000055" stroke-width="5" stroke-linecap="round"/><path d="M106 164q22 18 44 0" fill="none" stroke="#7f1d1d" stroke-width="7" stroke-linecap="round"/><circle cx="84" cy="152" r="10" fill="#fb7185" opacity=".45"/><circle cx="172" cy="152" r="10" fill="#fb7185" opacity=".45"/>${glasses}</svg>`;
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
+
+/* ---------- Edit 69: 15 avatars in each of five styles ----------
+   Anime, glossy 3D cartoon, pixel art, animals and ONYX symbols:
+   75 new choices, all drawn as inline SVG (no external images), plus
+   the 15 classic Edit-65 avatars kept so existing choices remain
+   selectable. Stored in b.avatar as a data:image/svg+xml URI, so a
+   chosen avatar syncs and displays everywhere a photo does. */
+const AV_BG=[['#7c3aed','#312e81'],['#0ea5e9','#164e63'],['#ec4899','#831843'],['#f59e0b','#92400e'],['#22c55e','#14532d'],['#6366f1','#1e1b4b'],['#14b8a6','#134e4a'],['#e11d48','#4c0519'],['#334155','#020617'],['#a855f7','#581c87'],['#f97316','#7c2d12'],['#06b6d4','#155e75'],['#84cc16','#365314'],['#d946ef','#701a75'],['#facc15','#854d0e']];
+function avSvg(inner,i){let b=AV_BG[i%15];return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${b[0]}"/><stop offset="1" stop-color="${b[1]}"/></linearGradient><radialGradient id="r" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".55" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs><rect width="256" height="256" fill="url(#g)"/><circle cx="38" cy="40" r="5" fill="#fff" opacity=".6"/><circle cx="218" cy="56" r="7" fill="#fff" opacity=".45"/><circle cx="204" cy="208" r="4" fill="#fff" opacity=".5"/>${inner}</svg>`)}
+const ANIME_HAIR=['#2563eb','#ec4899','#7c3aed','#111827','#f59e0b','#dc2626','#06b6d4','#f8fafc','#22c55e','#92400e','#f472b6','#312e81','#eab308','#0f766e','#991b1b'];
+const AV_SKIN=['#ffdbac','#f1c27d','#e0ac69','#c68642','#8d5524'];
+function avatarAnime(i){let h=ANIME_HAIR[i],skin=AV_SKIN[i%5],eye=['#2563eb','#7c3aed','#059669','#dc2626','#d97706'][i%5],st=i%5;
+ let back=st===1||st===3?`<path d="M52 236V112c0-52 32-84 76-84s76 32 76 84v124h-36V120c0-34-16-52-40-52s-40 18-40 52v116z" fill="${h}"/>`:'';
+ let top=st===0?`<path d="M58 116l10-58 24 30 12-52 24 40 20-46 20 48 22-28 8 66c-18-30-40-42-70-42s-52 12-70 42z" fill="${h}"/>`
+  :st===2?`<circle cx="128" cy="34" r="27" fill="${h}"/><path d="M60 118c-2-52 28-82 68-82s70 30 68 82c-14-34-34-46-68-46s-54 12-68 46z" fill="${h}"/>`
+  :st===4?`<path d="M58 120c-4-56 28-88 70-88s74 32 70 88l-22-34-16 24-18-34-20 30-18-32-20 28-12-20z" fill="${h}"/>`
+  :`<path d="M58 120c-2-54 30-86 70-86s72 32 70 86c-16-36-38-50-70-50s-54 14-70 50z" fill="${h}"/><path d="M72 92l18 34 14-30 16 28 16-32 16 30 14-28 18 30 8-38c-18-20-40-28-64-28s-46 10-56 34z" fill="${h}"/>`;
+ let acc=i%5===0?`<path d="M70 58L58 18l38 24zM186 58l12-40-38 24z" fill="${h}"/><path d="M72 48L66 30l18 12zM184 48l6-18-18 12z" fill="#fbcfe8"/>`
+  :i%5===1?`<circle cx="184" cy="62" r="17" fill="#facc15"/><circle cx="184" cy="62" r="7" fill="#fff7cc"/>`
+  :i%5===2?`<g fill="none" stroke="#111827" stroke-width="6"><rect x="76" y="112" width="42" height="34" rx="12"/><rect x="138" y="112" width="42" height="34" rx="12"/><path d="M118 124h20"/></g>`
+  :i%5===3?`<path d="M58 128c-8-58 24-96 70-96s78 38 70 96" fill="none" stroke="#111827" stroke-width="13"/><rect x="42" y="118" width="30" height="52" rx="14" fill="#111827"/><rect x="184" y="118" width="30" height="52" rx="14" fill="#111827"/><circle cx="57" cy="144" r="8" fill="#facc15"/><circle cx="199" cy="144" r="8" fill="#facc15"/>`
+  :`<path d="M164 48l34-20-4 38 30 14-36 12-6 34-18-32-36 6 24-28-20-30 34 12z" fill="#facc15"/>`;
+ let mouth=i%3===0?`<path d="M112 174q16 14 32 0" fill="none" stroke="#9f1239" stroke-width="6" stroke-linecap="round"/>`:i%3===1?`<ellipse cx="128" cy="176" rx="10" ry="13" fill="#9f1239"/>`:`<path d="M110 172q18 20 36 0q-4 20-18 20t-18-20z" fill="#fff" stroke="#9f1239" stroke-width="4"/>`;
+ return avSvg(`${back}<path d="M30 256c8-46 44-68 98-68s90 22 98 68z" fill="${['#111827','#f8fafc','#7c3aed','#0ea5e9','#e11d48'][i%5]}"/><path d="M104 184h48l-24 28z" fill="#facc15"/><rect x="112" y="162" width="32" height="36" rx="12" fill="${skin}"/><ellipse cx="128" cy="126" rx="64" ry="72" fill="${skin}"/>${top}<ellipse cx="98" cy="132" rx="13" ry="19" fill="#fff"/><ellipse cx="158" cy="132" rx="13" ry="19" fill="#fff"/><ellipse cx="98" cy="134" rx="8" ry="15" fill="${eye}"/><ellipse cx="158" cy="134" rx="8" ry="15" fill="${eye}"/><circle cx="98" cy="138" r="4" fill="#111827"/><circle cx="158" cy="138" r="4" fill="#111827"/><circle cx="94" cy="126" r="4" fill="#fff"/><circle cx="154" cy="126" r="4" fill="#fff"/><path d="M82 116q16-10 32-2M142 114q16-8 32 2" fill="none" stroke="#111827" stroke-width="6" stroke-linecap="round"/><circle cx="78" cy="160" r="12" fill="#fb7185" opacity=".55"/><circle cx="178" cy="160" r="12" fill="#fb7185" opacity=".55"/>${mouth}${acc}`,i)}
+function avatar3d(i){let skin=AV_SKIN[(i+2)%5],hair=ANIME_HAIR[(i*4)%15],shirt=['#ef4444','#2563eb','#22c55e','#f59e0b','#a855f7'][i%5];
+ let top=i%5===0?`<path d="M54 104c6-46 36-70 74-70s68 24 74 70z" fill="${hair}"/><path d="M38 106h180c12 0 16 16 4 20H34c-12-4-8-20 4-20z" fill="${hair}"/>`
+  :i%5===1?`<path d="M56 112c0-48 32-78 72-78s72 30 72 78c-18-28-40-40-72-40s-54 12-72 40z" fill="${hair}"/><circle cx="128" cy="42" r="24" fill="${hair}"/>`
+  :i%5===2?`<path d="M52 118l14-52 24 28 16-48 24 38 20-42 22 44 20-24 12 56c-20-28-44-40-76-40s-56 12-76 40z" fill="${hair}"/>`
+  :i%5===3?`<path d="M50 230V116c0-52 34-84 78-84s78 32 78 84v114h-36V122c0-34-16-52-42-52s-42 18-42 52v108z" fill="${hair}"/>`
+  :`<path d="M58 112c2-46 32-72 70-72s68 26 70 72c-16-30-38-42-70-42s-54 12-70 42z" fill="${hair}"/>`;
+ let eyes=i%4===0?`<g><rect x="66" y="116" width="52" height="34" rx="16" fill="#111827"/><rect x="138" y="116" width="52" height="34" rx="16" fill="#111827"/><path d="M118 128h20" stroke="#111827" stroke-width="8"/><path d="M76 124l24 16M148 124l24 16" stroke="#fff" stroke-width="6" opacity=".65"/></g>`
+  :`<ellipse cx="98" cy="130" rx="11" ry="15" fill="#111827"/><ellipse cx="158" cy="130" rx="11" ry="15" fill="#111827"/><circle cx="94" cy="124" r="4" fill="#fff"/><circle cx="154" cy="124" r="4" fill="#fff"/>`;
+ let mouth=i%3===0?`<path d="M104 168q24 24 48 0q-4 28-24 28t-24-28z" fill="#fff" stroke="#9f1239" stroke-width="5"/>`:i%3===1?`<path d="M106 172q22 18 44 0" fill="none" stroke="#9f1239" stroke-width="8" stroke-linecap="round"/>`:`<ellipse cx="128" cy="176" rx="14" ry="17" fill="#9f1239"/><ellipse cx="128" cy="184" rx="9" ry="7" fill="#fb7185"/>`;
+ return avSvg(`<ellipse cx="128" cy="238" rx="82" ry="14" fill="#000" opacity=".22"/><path d="M28 256c8-50 46-74 100-74s92 24 100 74z" fill="${shirt}"/><ellipse cx="82" cy="218" rx="34" ry="16" fill="#fff" opacity=".25"/><rect x="110" y="162" width="36" height="40" rx="14" fill="${skin}"/><circle cx="58" cy="132" r="16" fill="${skin}"/><circle cx="198" cy="132" r="16" fill="${skin}"/><ellipse cx="128" cy="126" rx="72" ry="76" fill="${skin}"/><ellipse cx="128" cy="126" rx="72" ry="76" fill="url(#r)"/>${top}${eyes}<path d="M82 108q16-9 32 0M142 108q16-9 32 0" fill="none" stroke="#111827" stroke-width="6" stroke-linecap="round"/><ellipse cx="128" cy="150" rx="9" ry="13" fill="#000" opacity=".12"/><circle cx="78" cy="158" r="14" fill="#fb7185" opacity=".5"/><circle cx="178" cy="158" r="14" fill="#fb7185" opacity=".5"/>${mouth}<ellipse cx="88" cy="76" rx="34" ry="18" fill="#fff" opacity=".28" transform="rotate(-18 88 76)"/>`,i+3)}
+const PIXEL_MAPS=[
+['00100000100','00010001000','00111111100','01101110110','11111111111','10111111101','10100000101','00011011000'],
+['00011111000','01111111110','11111111111','11011011011','11111111111','01111111110','00101110100','00010001000'],
+['01110001110','11111011111','11111111111','01111111110','00111111100','00011111000','00001110000','00000100000'],
+['10000000001','11000000011','11100000111','11110001111','11111011111','11111111111','01111111110','00111111100'],
+['00111111100','01111111110','11011011011','11111111111','11101110111','01111111110','00110001100','01100000110']];
+function avatarPixel(i){let map=PIXEL_MAPS[i%5],pal=[['#facc15','#111827','#fff'],['#22c55e','#052e16','#bbf7d0'],['#ec4899','#500724','#fff'],['#38bdf8','#082f49','#e0f2fe'],['#a78bfa','#2e1065','#ede9fe']][Math.floor(i/5)%5];
+ let cells='';map.forEach((row,y)=>{[...row].forEach((c,x)=>{if(c==='1'){let eye=(y===3&&(x===3||x===7));cells+=`<rect x="${26+x*19}" y="${42+y*21}" width="19" height="21" fill="${eye?pal[1]:pal[0]}"/>`}})});
+ let deco=i%3===0?`<rect x="34" y="34" width="14" height="14" fill="${pal[2]}"/><rect x="208" y="34" width="14" height="14" fill="${pal[2]}"/><rect x="34" y="208" width="14" height="14" fill="${pal[2]}"/><rect x="208" y="208" width="14" height="14" fill="${pal[2]}"/>`:i%3===1?`<path d="M128 18l8 18 18 2-14 12 4 18-16-10-16 10 4-18-14-12 18-2z" fill="${pal[2]}"/>`:`<rect x="112" y="18" width="32" height="14" fill="${pal[2]}"/><rect x="121" y="32" width="14" height="18" fill="${pal[2]}"/>`;
+ return avSvg(`<g shape-rendering="crispEdges">${deco}${cells}<rect x="83" y="190" width="19" height="21" fill="${pal[0]}"/><rect x="154" y="190" width="19" height="21" fill="${pal[0]}"/></g>`,i+6)}
+const ANIMALS=[['ثعلب','#f97316','pointy','#fff7ed'],['قطة','#64748b','pointy','#f8fafc'],['باندا','#f8fafc','round','#111827'],['بومة','#92400e','tuft','#fef3c7'],['أرنب','#e2e8f0','long','#fbcfe8'],['دب','#92400e','round','#fde68a'],['ضفدع','#22c55e','eyes','#dcfce7'],['بطريق','#1e293b','none','#f8fafc'],['أسد','#f59e0b','mane','#fef3c7'],['نمر','#fb923c','pointy','#fff7ed'],['كوالا','#94a3b8','fluffy','#f1f5f9'],['كلب','#b45309','floppy','#fef3c7'],['قرد','#a16207','round','#fde68a'],['فيل','#94a3b8','big','#e2e8f0'],['زرافة','#facc15','horns','#fef9c3']];
+function avatarAnimal(i){let[name,base,ear,muzzle]=ANIMALS[i],dark='#111827';
+ let ears=ear==='pointy'?`<path d="M66 78L52 24l52 34zM190 78l14-54-52 34z" fill="${base}"/><path d="M68 64L62 38l26 18zM188 64l6-26-26 18z" fill="#fbcfe8"/>`
+  :ear==='round'?`<circle cx="66" cy="66" r="30" fill="${i===2?dark:base}"/><circle cx="190" cy="66" r="30" fill="${i===2?dark:base}"/><circle cx="66" cy="66" r="15" fill="${muzzle}"/><circle cx="190" cy="66" r="15" fill="${muzzle}"/>`
+  :ear==='long'?`<ellipse cx="82" cy="52" rx="22" ry="52" fill="${base}" transform="rotate(-12 82 52)"/><ellipse cx="174" cy="52" rx="22" ry="52" fill="${base}" transform="rotate(12 174 52)"/><ellipse cx="82" cy="54" rx="10" ry="36" fill="#fbcfe8" transform="rotate(-12 82 54)"/><ellipse cx="174" cy="54" rx="10" ry="36" fill="#fbcfe8" transform="rotate(12 174 54)"/>`
+  :ear==='tuft'?`<path d="M64 76L54 28l44 30zM192 76l10-48-44 30z" fill="${base}"/>`
+  :ear==='eyes'?`<circle cx="82" cy="58" r="27" fill="${base}"/><circle cx="174" cy="58" r="27" fill="${base}"/><circle cx="82" cy="58" r="17" fill="#fff"/><circle cx="174" cy="58" r="17" fill="#fff"/><circle cx="82" cy="60" r="8" fill="${dark}"/><circle cx="174" cy="60" r="8" fill="${dark}"/>`
+  :ear==='mane'?`<circle cx="128" cy="128" r="104" fill="#b45309"/><circle cx="128" cy="128" r="104" fill="none" stroke="#92400e" stroke-width="18" stroke-dasharray="18 14"/>`
+  :ear==='fluffy'?`<circle cx="58" cy="92" r="38" fill="${base}"/><circle cx="198" cy="92" r="38" fill="${base}"/><circle cx="58" cy="92" r="22" fill="#e2e8f0"/><circle cx="198" cy="92" r="22" fill="#e2e8f0"/>`
+  :ear==='floppy'?`<ellipse cx="54" cy="126" rx="28" ry="62" fill="#78350f" transform="rotate(14 54 126)"/><ellipse cx="202" cy="126" rx="28" ry="62" fill="#78350f" transform="rotate(-14 202 126)"/>`
+  :ear==='big'?`<ellipse cx="52" cy="132" rx="42" ry="66" fill="${base}"/><ellipse cx="204" cy="132" rx="42" ry="66" fill="${base}"/><ellipse cx="56" cy="132" rx="24" ry="46" fill="#fbcfe8"/><ellipse cx="200" cy="132" rx="24" ry="46" fill="#fbcfe8"/>`
+  :ear==='horns'?`<path d="M88 62V24M168 62V24" stroke="#92400e" stroke-width="13" stroke-linecap="round"/><circle cx="88" cy="22" r="15" fill="#92400e"/><circle cx="168" cy="22" r="15" fill="#92400e"/><ellipse cx="62" cy="82" rx="24" ry="15" fill="${base}" transform="rotate(-28 62 82)"/><ellipse cx="194" cy="82" rx="24" ry="15" fill="${base}" transform="rotate(28 194 82)"/>`:'';
+ let marks=i===9?`<path d="M82 66l10 24M128 58v28M174 66l-10 24M58 128h30M168 128h30" stroke="${dark}" stroke-width="9" stroke-linecap="round"/>`
+  :i===14?`<circle cx="82" cy="104" r="17" fill="#d97706" opacity=".65"/><circle cx="176" cy="92" r="13" fill="#d97706" opacity=".65"/><circle cx="168" cy="176" r="18" fill="#d97706" opacity=".5"/>`
+  :i===2?`<ellipse cx="94" cy="122" rx="24" ry="30" fill="${dark}" transform="rotate(-18 94 122)"/><ellipse cx="162" cy="122" rx="24" ry="30" fill="${dark}" transform="rotate(18 162 122)"/>`
+  :i===3?`<circle cx="94" cy="124" r="34" fill="${muzzle}"/><circle cx="162" cy="124" r="34" fill="${muzzle}"/>`:'';
+ let nose=i===13?`<path d="M116 150c0 48-8 70-28 82" fill="none" stroke="${base}" stroke-width="34" stroke-linecap="round"/>`
+  :i===7?`<path d="M108 146h40l-20 24z" fill="#f59e0b"/>`
+  :i===3?`<path d="M112 150h32l-16 24z" fill="#f59e0b"/>`
+  :`<ellipse cx="128" cy="158" rx="17" ry="12" fill="${i===6?'#166534':'#111827'}"/><path d="M128 170v12M128 182q-14 14-30 4M128 182q14 14 30 4" fill="none" stroke="#111827" stroke-width="6" stroke-linecap="round"/>`;
+ let eyes=ear==='eyes'?'':`<circle cx="94" cy="124" r="10" fill="${dark}"/><circle cx="162" cy="124" r="10" fill="${dark}"/><circle cx="90" cy="120" r="3.5" fill="#fff"/><circle cx="158" cy="120" r="3.5" fill="#fff"/>`;
+ return avSvg(`${ears}<ellipse cx="128" cy="140" rx="82" ry="78" fill="${base}"/><ellipse cx="128" cy="140" rx="82" ry="78" fill="url(#r)"/>${marks}${eyes}<ellipse cx="128" cy="176" rx="46" ry="36" fill="${muzzle}" opacity="${i===7?.95:.82}"/>${nose}<circle cx="72" cy="164" r="11" fill="#fb7185" opacity=".45"/><circle cx="184" cy="164" r="11" fill="#fb7185" opacity=".45"/>`,i+9)}
+const ONYX_SYMBOLS=['◆','✦','♛','⚡','☾','★','⬢','♞','✚','♜','☀','♠','⬣','✧','♟'];
+function avatarOnyx(i){let sym=ONYX_SYMBOLS[i],gold=['#facc15','#f59e0b','#fde68a','#d97706','#fef08a'][i%5],shape=i%3;
+ let gem=shape===0?`<path d="M128 28l72 58-72 142L56 86z" fill="#111827" stroke="${gold}" stroke-width="7"/><path d="M56 86h144M128 28L92 86l36 142 36-142zM92 86h72" fill="none" stroke="${gold}" stroke-width="4" opacity=".75"/>`
+  :shape===1?`<circle cx="128" cy="128" r="96" fill="#111827" stroke="${gold}" stroke-width="8"/><circle cx="128" cy="128" r="76" fill="none" stroke="${gold}" stroke-width="3" stroke-dasharray="8 10" opacity=".8"/>`
+  :`<path d="M128 24l90 52v104l-90 52-90-52V76z" fill="#111827" stroke="${gold}" stroke-width="8"/><path d="M128 48l68 40v80l-68 40-68-40V88z" fill="none" stroke="${gold}" stroke-width="3" opacity=".75"/>`;
+ return avSvg(`${gem}<text x="128" y="154" text-anchor="middle" font-family="Arial,sans-serif" font-size="76" font-weight="900" fill="${gold}">${sym}</text><text x="128" y="204" text-anchor="middle" font-family="Arial,sans-serif" font-size="19" font-weight="900" letter-spacing="5" fill="#f8fafc">ONYX</text>`,i+12)}
+const AVATAR_GROUPS=[
+ {id:'anime',label:'🧑‍🎤 أنمي',make:avatarAnime},
+ {id:'cartoon3d',label:'😎 كرتون 3D',make:avatar3d},
+ {id:'pixel',label:'👾 بيكسل',make:avatarPixel},
+ {id:'animals',label:'🦊 حيوانات لطيفة',make:avatarAnimal},
+ {id:'onyx',label:'◆ رموز ONYX الذهبية',make:avatarOnyx},
+ {id:'classic',label:'👤 الكلاسيك',make:avatarClassic}
+];
+function avatarPreset(kind,i){let g=AVATAR_GROUPS.find(x=>x.id===kind);return g?g.make(i):''}
 function avatarPickerHtml(step){let cur='';try{cur=B()[1].avatar||''}catch(e){}
- return `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0" role="group" aria-label="اختار أفاتار جاهز">`+
- AVATAR_PRESETS.map((a,i)=>{let src=avatarPreset(i),sel=cur===src;
-  return `<button type="button" class="pressable" title="أفاتار ${i+1}" aria-label="اختيار أفاتار ${i+1}" onclick="chooseAvatar(${i},${step?'true':'false'})" style="padding:3px;border-radius:50%;border:3px solid ${sel?'var(--gold)':'transparent'};background:${sel?'var(--gold)':'transparent'};cursor:pointer;line-height:0"><img src="${src}" alt="" style="width:100%;aspect-ratio:1;border-radius:50%;display:block"></button>`}).join('')+'</div>'}
-window.chooseAvatar=function(i,step){let[s,b]=B();b.avatar=avatarPreset(i);b.avatarPrompted=true;save(s);paintChrome();
+ return AVATAR_GROUPS.map((g,gi)=>{
+  let items=Array.from({length:15},(_,i)=>{let src=g.make(i),sel=cur===src;
+   let title=g.id==='animals'?ANIMALS[i][0]:g.label.replace(/^[^ ]+ /,'')+' '+(i+1);
+   return `<button type="button" class="pressable" title="${title}" aria-label="اختيار أفاتار ${title}" onclick="chooseAvatar('${g.id}',${i},${step?'true':'false'})" style="padding:3px;border-radius:50%;border:3px solid ${sel?'var(--gold)':'transparent'};background:${sel?'var(--gold)':'transparent'};cursor:pointer;line-height:0"><img loading="lazy" src="${src}" alt="" style="width:100%;aspect-ratio:1;border-radius:50%;display:block"></button>`}).join('');
+  let hasSel=Array.from({length:15},(_,i)=>g.make(i)).includes(cur);
+  return `<details ${gi===0||hasSel?'open':''} style="margin:12px 0;text-align:right"><summary class="pill pressable" style="cursor:pointer;font-weight:900;padding:10px 16px">${g.label} — 15 أفاتار</summary><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0" role="group" aria-label="${g.label}">${items}</div></details>`}).join('')}
+window.chooseAvatar=function(kind,i,step){let[s,b]=B();b.avatar=avatarPreset(kind,i);b.avatarPrompted=true;save(s);paintChrome();
  if(step){closeAvatarStep();render()}else bigView('account')};
 
 /* ---------- profile picture ---------- */
@@ -645,7 +729,7 @@ function renderAccount(){
    <label class="submit pressable" style="display:inline-block;cursor:pointer;padding:12px 24px">📷 اختار صورة
     <input type="file" accept="image/*" style="display:none" onchange="pickAvatar(this)"></label>
    <button class="pill pressable" onclick="removeAvatar()">🗑️ شيل الصورة</button>
-   <p style="font-weight:900;margin:18px 0 0">🎭 أو اختار أفاتار جاهز من دول:</p>${avatarPickerHtml(false)}
+   <p style="font-weight:900;margin:18px 0 0">🎭 أو اختار أفاتار جاهز — 15 من كل نوع:</p>${avatarPickerHtml(false)}
    <p class="dim">الصورة أو الأفاتار بيتحفظ مع حسابك ويظهر في القائمة وملفك والصدارة والشهادة.</p></div>`)+
  card('🔐 أمان الحساب والجهاز',
   `<p>👤 الاسم الفريد: <b>${escH(user)}</b></p>
