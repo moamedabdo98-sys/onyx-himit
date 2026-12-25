@@ -1180,12 +1180,23 @@ function applyRoomRpc(code,v){
   let m=[...new Set([...(r.members||[]),...v.members])];
   if(m.length!==(r.members||[]).length){r.members=m;ch=true}}
  if(ch)save(s)}
+/* Edit 74: room names are unique (normalised like usernames: case,
+   spaces, hamza/taa-marbuta variants) -- a second "ONYX" is rejected,
+   "ONYX 2" is a different name and allowed. Server enforces it too
+   (v74 SQL, status name_taken); this local check catches known rooms. */
+function normRoomName(n){return String(n||'').trim().toLowerCase()
+ .replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')
+ .replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[ـًٌٍَُِّْٰ]/g,'')
+ .replace(/\s+/g,' ')}
 window.createRoom=async function(){
  /* Edit 50: creating takes a NAME and mints a random code; joining an
     existing room is by CODE ONLY (below), so knowing/guessing a room
     name no longer lets anyone in. */
  let name=($q('#roomCreateName')||{}).value?.trim();
  if(!name)return alert('اكتب اسم الغرفة الجديدة ✍️');
+ let[,bKnown]=B();
+ if((bKnown.rooms||[]).some(r=>r.name&&r.name!==r.code&&normRoomName(r.name)===normRoomName(name)))
+  return alert('في غرفة بنفس الاسم «'+name+'» أصلًا 👥 أسماء الغرف لازم تبقى فريدة — جرّب اسم مختلف زي «'+name+' 2»');
  let[,b0]=B(),code;
  do{code='ROOM-'+Math.floor(100000+Math.random()*900000)}
  while(b0.rooms.some(r=>r.code===code)||(b0.deletedRooms||{})[code]);
@@ -1230,6 +1241,10 @@ async function joinRoomByCode(name,code,direct,isCreate){
  applyRoomRpc(code,res.v);
  if(!res.err&&status==='deleted'){markRoomDeleted(code);
   alert('الغرفة دي اتمسحت من اللي عملها أو الإدارة الرئيسية 🗑️');return renderRooms()}
+ if(!res.err&&status==='name_taken'){
+  let[s2,b2]=B();b2.rooms=(b2.rooms||[]).filter(x=>x.code!==code);save(s2);
+  alert('في غرفة بنفس الاسم «'+name+'» أصلًا 👥 أسماء الغرف لازم تبقى فريدة — جرّب اسم مختلف زي «'+name+' 2»');
+  return renderRooms()}
  if(!res.err&&(status==='full'||status==='room_limit')){
   let[s2,b2]=B(),r2=b2.rooms.find(x=>x.code===code);
   if(r2){r2.blockedAt=Date.now();save(s2)}
