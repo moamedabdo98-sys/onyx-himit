@@ -83,6 +83,23 @@ table{width:100%;border-collapse:collapse;min-width:420px}td,th{padding:10px 12p
 .timeline{position:relative;display:grid;gap:12px}.tnode{display:flex;gap:12px}.node{height:44px;width:44px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:900;z-index:1;background:var(--surface);border:2px solid var(--border);color:var(--dim)}
 bdi{unicode-bidi:isolate}.qline{unicode-bidi:isolate}.qline.ltr{direction:ltr;text-align:left}.qline.rtl{direction:rtl;text-align:right}.qnum{unicode-bidi:isolate;direction:ltr}.qtext{unicode-bidi:isolate}.opt[dir=ltr]{direction:ltr;text-align:left}.opt[dir=rtl]{direction:rtl;text-align:right}.opt .optsuffix{float:inline-end;margin-inline-start:10px}.confetti{position:absolute;top:-4px;inset-inline-start:24px;display:flex;gap:4px}.confetti span{animation:conf .9s ease-out both}
 .trw{cursor:pointer;background:rgba(201,162,39,.07);border:1px solid rgba(201,162,39,.22);border-radius:999px;padding:.01em .3em;margin:0 .04em;box-decoration-break:clone;-webkit-box-decoration-break:clone;transition:background .15s,border-color .15s}.trw:hover{background:rgba(201,162,39,.16);border-color:rgba(201,162,39,.45)}.trw:active{background:rgba(201,162,39,.26)}
+
+/* 📖 simplified book */
+.bookcover{border-radius:24px;padding:26px;color:#fff;position:relative;overflow:hidden}
+.bookcover:before{content:"";position:absolute;inset:auto -60px -90px auto;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.16)}
+.booktoc{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.booktoc button{text-align:start;border-radius:16px;padding:12px;background:var(--surface);box-shadow:var(--shadow);border:2px solid transparent}
+.booktoc button.on{border-color:var(--gold)}
+.bookpage{border-radius:24px;padding:clamp(18px,4vw,34px);background:var(--surface);box-shadow:var(--shadow);line-height:1.95}
+.bookpage p{font-size:17px}.bookgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.bookcard{border-radius:18px;padding:16px;background:var(--surface2)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;justify-content:center}
+.flowstep{flex:1 1 130px;max-width:210px;border-radius:16px;padding:14px 10px;text-align:center;font-weight:800;background:var(--surface2);border:2px solid var(--border)}
+.flowarrow{align-self:center;font-size:22px;font-weight:900;color:var(--golddeep)}
+.bookfig{border-radius:20px;padding:16px;background:var(--surface2);text-align:center;overflow-x:auto}
+.bookfig svg{max-width:100%;height:auto}
+.mindbranch{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.mindbranch div{border-radius:16px;padding:12px;background:var(--surface2);border-inline-start:5px solid var(--gold)}
 </style></head><body>
 <canvas id="ambient"></canvas>
 <header><div class="hwrap">
@@ -500,6 +517,57 @@ if(restoredPos[k]||!pos)return null;restoredPos[k]=1;
 if(pos.page!=null)return clampPage(pos.page,filtered.length);
 let pi=pos.j!=null?filtered.findIndex(o=>indexOf(o)===pos.j):-1;
 return pi>=0?Math.floor(pi/PAGE):null}
+
+/* ===== 📖 الكتاب مبسط — كتاب حقيقي جوه القسم، من غير تحويل للمحاضرات ===== */
+let bookUnit={};
+function bookParas(u){let v=u.summary_ar||u.summary||'';let a=Array.isArray(v)?v:String(v).split(/(?<=[.!؟])\s+(?=[\u0600-\u06FFA-Z])/);return a.filter(Boolean)}
+function bookShort(t,n){t=String(t||'').replace(/\*\*/g,'');return t.length>(n||90)?t.slice(0,n||90)+'…':t}
+function bookDiagram(x,u,i){
+ const c=x.hue,soft=x.soft,t=(title(u)+' '+(u.title_en||'')).toLowerCase();
+ const box=(x1,y,w,h,txt,fill)=>`<g><rect x="${x1}" y="${y}" width="${w}" height="${h}" rx="14" fill="${fill||soft}" stroke="${c}" stroke-width="2"/><text x="${x1+w/2}" y="${y+h/2+5}" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor">${txt}</text></g>`;
+ const arrow=(x1,y,x2)=>`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${c}" stroke-width="3" marker-end="url(#bkarr)"/><defs><marker id="bkarr" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="${c}"/></marker></defs>`;
+ let inner='';
+ if(x.id==='physics'&&/circuit|resistor|ohm|دائرة|مقاومة/.test(t))inner=`<rect x="70" y="45" width="460" height="130" rx="18" fill="none" stroke="${c}" stroke-width="4"/><circle cx="70" cy="110" r="24" fill="${soft}" stroke="${c}" stroke-width="3"/><text x="70" y="116" text-anchor="middle" font-weight="900">V</text>${box(210,82,120,56,'R1')}${box(380,82,120,56,'R2')}<text x="300" y="215" text-anchor="middle" font-weight="900" fill="${c}">V = I × R</text>`;
+ else if(x.id==='physics')inner=`<circle cx="300" cy="115" r="28" fill="${c}"/><text x="300" y="121" text-anchor="middle" fill="#fff" font-weight="900">N</text><ellipse cx="300" cy="115" rx="170" ry="58" fill="none" stroke="${c}" stroke-width="3"/><ellipse cx="300" cy="115" rx="58" ry="95" fill="none" stroke="${c}" stroke-width="3" opacity=".65"/><circle cx="470" cy="115" r="11" fill="${c}"/><circle cx="300" cy="20" r="11" fill="${c}"/><text x="300" y="238" text-anchor="middle" font-weight="800">نواة + إلكترونات في أغلفة حولها</text>`;
+ else if(x.id==='calculus')inner=`<line x1="70" y1="205" x2="540" y2="205" stroke="currentColor" stroke-width="2"/><line x1="110" y1="225" x2="110" y2="25" stroke="currentColor" stroke-width="2"/><path d="M110 195 Q300 30 520 55 L520 205 L110 205 Z" fill="${soft}" stroke="${c}" stroke-width="4"/><line x1="215" y1="165" x2="390" y2="62" stroke="${c}" stroke-width="3" stroke-dasharray="7 6"/><text x="455" y="45" font-weight="900" fill="${c}">f(x)</text><text x="330" y="190" text-anchor="middle" font-weight="800">المساحة = التكامل ∫</text><text x="300" y="92" text-anchor="middle" font-weight="800">ميل المماس = المشتقة f′</text>`;
+ else if(x.id==='math')inner=`${box(230,20,140,52,'الاختيار')}${arrow(260,92,150)}${arrow(340,92,450)}<line x1="260" y1="72" x2="150" y2="92" stroke="${c}" stroke-width="3"/><line x1="340" y1="72" x2="450" y2="92" stroke="${c}" stroke-width="3"/>${box(60,100,180,62,'الترتيب مهم؟')}${box(360,100,180,62,'الترتيب مش مهم؟')}${box(60,185,180,52,'تباديل P')}${box(360,185,180,52,'توافيق C')}`;
+ else if(x.id==='english')inner=`${box(40,80,150,80,'Introduction')}${arrow(195,120,225)}${box(230,80,150,80,'Body')}${arrow(385,120,415)}${box(420,80,150,80,'Conclusion')}<text x="300" y="215" text-anchor="middle" font-weight="800">مقدمة ← موضوع ← خاتمة</text>`;
+ else if(x.id==='is')inner=`<path d="M300 25 L455 205 L145 205 Z" fill="${soft}" stroke="${c}" stroke-width="3"/><line x1="248" y1="88" x2="352" y2="88" stroke="${c}" stroke-width="2"/><line x1="196" y1="148" x2="404" y2="148" stroke="${c}" stroke-width="2"/><text x="300" y="72" text-anchor="middle" font-weight="900">ESS</text><text x="300" y="130" text-anchor="middle" font-weight="900">MIS / DSS</text><text x="300" y="190" text-anchor="middle" font-weight="900">TPS</text>`;
+ else if(x.id==='cs')inner=`${box(35,85,125,70,'Input')}${arrow(165,120,195)}${box(200,65,180,110,'CPU')}${arrow(385,120,415)}${box(420,85,140,70,'Output')}<text x="290" y="105" text-anchor="middle" font-size="13">ALU • CU • Registers</text>${box(215,195,150,44,'Memory')}`;
+ else inner=`<ellipse cx="105" cy="120" rx="62" ry="34" fill="${soft}" stroke="${c}" stroke-width="3"/><text x="105" y="126" text-anchor="middle" font-weight="900">Start</text>${arrow(172,120,205)}<path d="M290 72 L365 120 L290 168 L215 120 Z" fill="${soft}" stroke="${c}" stroke-width="3"/><text x="290" y="126" text-anchor="middle" font-weight="900">Condition?</text>${arrow(370,120,405)}${box(410,88,130,64,'Process')}<text x="300" y="225" text-anchor="middle" font-weight="800">Flowchart: بداية ← قرار ← خطوة ← نهاية</text>`;
+ return `<figure class="bookfig"><svg viewBox="0 0 600 255" role="img" aria-label="مخطط توضيحي">${inner}</svg><figcaption class="dim" style="font-weight:800">🖼️ مخطط الفصل — بص على الصورة الأول، وبعدين اقرا الشرح تحتها</figcaption></figure>`;
+}
+function bookFlow(x,u){
+ let steps=keypts(u).slice(0,4).map(k=>bookShort(k,64));
+ if(steps.length<3)steps=['افهم الفكرة','شوف المثال','طبّق بنفسك','راجع الغلطات'];
+ return `<h3>🔀 Flowchart — امشِ كده خطوة خطوة</h3><div class="flow">${steps.map((st,j)=>`${j?'<span class="flowarrow">←</span>':''}<div class="flowstep" style="border-color:${x.hue}"><span class="badge" style="background:${x.hue};color:#fff">${j+1}</span><br>${esc(st)}</div>`).join('')}</div>`;
+}
+function bookTab(x){
+ let id=x.id,i=Math.min(bookUnit[id]||0,x.units.length-1),u=x.units[i],paras=bookParas(u),kps=keypts(u),trigs=u.triggers||[],forms=u.formulas||[],exs=u.worked_examples||[],codes=u.code_examples||[];
+ let toc=x.units.map((v,j)=>`<button class="pressable ${j===i?'on':''}" onclick="bookUnit['${id}']=${j};subject('${id}')"><span class="numchip" style="background:${j===i?x.hue:x.soft};color:${j===i?'#fff':x.hue};height:30px;min-width:30px">${j+1}</span> <b>${esc(bookShort(title(v),72))}</b></button>`).join('');
+ return `<div class="bookcover" style="background:linear-gradient(135deg,${x.hue},#14102e)"><div style="font-size:44px">${x.icon}</div><h2 style="margin:4px 0;font-size:30px;font-weight:900">📖 الكتاب مبسط — ${x.ar}</h2><p style="margin:0;opacity:.92;font-weight:700">كتاب كامل جوه الموقع: ${x.units.length} فصل، شرح مبسط وصور ومخططات وFlowcharts وجداول وأمثلة محلولة — من غير ما يوديك للمحاضرات.</p></div>
+ <h3 style="margin:18px 0 10px">📑 فهرس الكتاب — دوس على الفصل يفتح هنا</h3><div class="booktoc">${toc}</div>
+ <article class="bookpage anim-rise" style="margin-top:18px;border-top:7px solid ${x.hue}">
+ <span class="badge" style="background:${x.hue};color:#fff">الفصل ${i+1} من ${x.units.length}</span>
+ <h2 style="color:${x.hue};font-size:clamp(22px,4vw,32px);font-weight:900;line-height:1.5">${esc(title(u))}</h2>
+ ${u.title_en?`<p class="dim" dir="ltr" style="text-align:right;font-weight:800">${esc(u.title_en)}</p>`:''}
+ ${bookDiagram(x,u,i)}
+ <h3>✍️ الشرح المبسط</h3>${paras.map(t=>`<p>${esc(String(t).replace(/\*\*/g,''))}</p>`).join('')||'<p>شرح الفصل في النقاط الجوهرية تحت.</p>'}
+ ${kps.length?`<h3>⭐ أهم ما في الفصل — كروت ملونة</h3><div class="bookgrid">${kps.map((k,j)=>`<div class="bookcard" style="border-top:5px solid ${j%2?'var(--gold)':x.hue}"><b style="color:${x.hue}">${j+1}.</b> ${esc(bookShort(k,260))}</div>`).join('')}</div>`:''}
+ ${bookFlow(x,u)}
+ ${forms.length?`<h3>🧮 القوانين في جدول</h3><div class="tblwrap"><table><tr><th style="background:${x.soft};color:${x.hue}">#</th><th style="background:${x.soft};color:${x.hue}">القانون / القاعدة</th></tr>${forms.map((f,j)=>`<tr><td>${j+1}</td><td dir="auto"><b>${esc(typeof f==='string'?f:(f.formula||f.name||JSON.stringify(f)))}</b>${f.notes_ar?' — '+esc(f.notes_ar):''}</td></tr>`).join('')}</table></div>`:''}
+ ${codes.length?`<h3>💻 أمثلة كود من الفصل</h3>${codes.map(c=>codeBlock(c,x.id==='cs'?'C++':'C#')).join('')}`:''}
+ ${exs.length?`<h3>✅ أمثلة محلولة خطوة خطوة</h3>${exs.map(e=>`<div class="bookcard" style="margin-top:10px"><b>${esc(e.q||e.question||e.title||e.problem||'مثال')}</b><br><b style="color:${x.hue}">الحل:</b> ${esc(e.solution||e.answer||e.explain_ar||'')}</div>`).join('')}`:''}
+ ${kps.length?`<h3>🧠 خريطة ذهنية للفصل</h3><div style="text-align:center"><span class="badge" style="background:${x.hue};color:#fff;font-size:16px;padding:10px 22px;border-radius:999px">${esc(bookShort(title(u),60))}</span></div><div class="mindbranch" style="margin-top:12px">${kps.slice(0,6).map(k=>`<div>🌿 ${esc(bookShort(k,110))}</div>`).join('')}</div>`:''}
+ ${trigs.length?`<h3>👀 جدول «لو شفت… افتكر» بتاع الفصل</h3><div class="tblwrap"><table><tr><th style="background:${x.soft};color:${x.hue}">لو شفت 👀</th><th style="background:var(--surface2)">افتكر 💡</th></tr>${trigs.map(t=>`<tr><td><b>${esc(trigSee(t))}</b></td><td>${esc(trigRem(t))}</td></tr>`).join('')}</table></div>`:''}
+ <div class="bookcard" style="margin-top:18px;background:var(--goodbg);color:var(--good)"><b>🎯 زبدة الفصل لليلة الامتحان:</b> ${esc(bookShort(kps[0]||paras[0]||title(u),220))}</div>
+ <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:20px">
+ <button class="pill pressable" ${i===0?'disabled style="opacity:.4"':''} onclick="bookUnit['${id}']=${i-1};subject('${id}')">→ الفصل اللي قبله</button>
+ <span class="dim" style="font-weight:900">صفحة الفصل ${i+1} / ${x.units.length}</span>
+ <button class="pill pressable" style="background:${x.hue};color:#fff" ${i===x.units.length-1?'disabled style="opacity:.4"':''} onclick="bookUnit['${id}']=${i+1};subject('${id}')">الفصل اللي بعده ←</button></div>
+ </article>`;
+}
+
 function subject(id){adminOpen=false;navEnter('subject',id);paintChrome();let x=DATA.find(v=>v.id===id),s=store(),qs=allQ(x),done=x.units.filter((u,i)=>s.done[id+i]).length,code=CODEQ.filter(c=>c.subject===id).length;
 let doneQ=Object.keys(s.ans).filter(k=>k.startsWith(id+'q')).length,rightQ=Object.keys(s.ans).filter(k=>k.startsWith(id+'q')&&s.ans[k]).length,body='';
 if(curTab==='lectures'){body=`<p class="dim" style="font-weight:700">${x.units.length} محاضرة/وحدة، كل واحدة بملخصها ونقاطها الجوهرية وأسئلتها من صلبها — لأن سؤال الامتحان بييجي من كل محاضرة 🎯 دوس على أي محاضرة عشان تفتحها 👇</p>
@@ -608,11 +676,7 @@ ${x.units.map(u=>`<button class="pill pressable ${trigFilter===title(u)?'on':''}
 <article class="card" style="padding:0;overflow:hidden;margin-top:16px"><div class="tblwrap"><table><tr><th style="background:${x.soft};color:${x.hue}">لو شفت 👀</th><th style="background:var(--surface2)">افتكر 💡</th></tr>
 ${filtered.map(v=>`<tr><td><b>${esc(trigSee(v))}</b>${v.unit?`<br><span style="font-size:12px;font-weight:900;color:${x.hue}">${esc(v.unit)}</span>`:''}</td>
 <td>${hideTrig?`<button class="tile pressable" style="width:100%" onclick="this.outerHTML='<span class=anim-rise>${esc(trigRem(v)).replace(/'/g,"\\'")}</span>'">دوس عشان تفتكر 🤔</button>`:esc(trigRem(v))}</td></tr>`).join('')}</table></div></article>`}
-else if(curTab==='book'){body=`<article class="card"><h3 style="font-weight:900;margin-top:0">📖 الكتاب مبسط — ${x.ar}</h3><div class="list">
-${x.units.map((u,i)=>`<button class="tile pressable" style="display:flex;gap:12px;align-items:center;text-align:start;padding:12px" onclick="curTab='lectures';openUnit=${i};subject('${id}')">
-<span class="numchip" style="height:36px;min-width:36px;background:${x.soft};color:${x.hue}">${i+1}</span>
-<span style="flex:1"><b>${esc(title(u))}</b><br><span class="dim" style="font-size:14px">${keypts(u).length} نقطة • ${bankUnitCount(x,i)} سؤال بنك</span></span><span style="color:${x.hue}">←</span></button>`).join('')}</div></article>
-${x.extra&&Object.keys(x.extra).length?`<article class="card" style="margin-top:16px"><h3 style="font-weight:900">📚 بيانات إضافية كاملة من الكتاب والمصادر</h3><pre style="direction:rtl;text-align:right;background:var(--surface2);color:var(--text);font-family:Tajawal">${esc(JSON.stringify(x.extra,null,2))}</pre></article>`:''}`}
+else if(curTab==='book'){body=bookTab(x)}
 app.innerHTML=`<section class="anim-rise" style="padding-top:20px"><button class="pressable" style="font-weight:800;color:${x.hue}" onclick="goBack()">→ رجوع</button>
 <div class="hero" style="background:${x.soft}"><span class="heroicon anim-floaty">${x.icon}</span>
 <div style="flex:1;min-width:220px"><h1 style="margin:0;font-size:24px;font-weight:900;color:${x.hue}">${x.ar}</h1>
