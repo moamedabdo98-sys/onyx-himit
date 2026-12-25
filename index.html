@@ -103,6 +103,9 @@ bdi{unicode-bidi:isolate}.qline{unicode-bidi:isolate}.qline.ltr{direction:ltr;te
 
 .flowq{margin:14px auto;max-width:560px;border-radius:18px;padding:14px;background:var(--surface2);text-align:center;overflow-x:auto}
 .flowq svg{max-width:100%;height:auto}
+
+#newVer{position:fixed;inset-inline:14px;bottom:14px;z-index:9999;max-width:520px;margin:auto;background:linear-gradient(135deg,#14102e,#3b2d6b);color:#fff;border:2px solid var(--gold);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.4);padding:14px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+#newVer button{background:var(--gold);color:#2e2203;font-weight:900;border-radius:12px;padding:10px 18px;white-space:nowrap}
 </style></head><body>
 <canvas id="ambient"></canvas>
 <header><div class="hwrap">
@@ -1139,4 +1142,28 @@ function resetSection(id,section){let names={bank:'بنك الأسئلة',traini
  save(s);restoredPos={};subject(id);alert('اتصفّر تقدم '+names[section]+' ✅')}
 
 render();
+
+/* ===== 🔔 نسخة جديدة متاحة — فحص دوري من غير ما نعطّل الطالب ===== */
+(function(){
+ if(location.protocol==='file:')return;
+ let baseTag=null,shown=false;
+ async function headTag(){try{let r=await fetch(location.pathname+'?vcheck='+Date.now(),{method:'HEAD',cache:'no-store'});
+   if(!r.ok)return null;return r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length')}catch(e){return null}}
+ function show(){if(shown||document.getElementById('newVer'))return;shown=true;
+  let d=document.createElement('div');d.id='newVer';d.className='anim-pop';d.setAttribute('role','alert');
+  d.innerHTML='<b>✨ نسخة جديدة متاحة من ONYX!</b><button type="button">حدّث دلوقتي 🔄</button>';
+  d.querySelector('button').onclick=()=>{try{sessionStorage.setItem('onyx_just_updated','1')}catch(e){}
+   location.replace(location.pathname+'?v='+Date.now())};
+  document.body.appendChild(d)}
+ async function check(){let t=await headTag();if(!t)return;
+  if(baseTag===null){baseTag=t;return}
+  if(t!==baseTag)show()}
+ check();
+ setInterval(check,60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+ window.addEventListener('focus',check);
+ try{if(sessionStorage.getItem('onyx_just_updated')){sessionStorage.removeItem('onyx_just_updated');
+  setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
+   d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
+})();
 </script></body></html>
