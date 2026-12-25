@@ -38,6 +38,16 @@ const css=document.createElement('style');css.textContent=`
 .flashCard{width:100%;min-height:230px;border-radius:24px;padding:26px;font-size:23px;font-weight:900;cursor:pointer;color:inherit;
 background:linear-gradient(145deg,var(--surface2),var(--surface));border:3px solid var(--gold);box-shadow:var(--shadow);transition:transform .35s}
 .flashCard.flip{transform:rotateY(360deg)}
+.lbPager{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.lbPager button{padding:9px 20px;border-radius:999px;font-weight:900;background:var(--surface2);border:2px solid var(--border);color:inherit;cursor:pointer}
+.lbPager button:disabled{opacity:.4;cursor:default}
+#lbPrintArea{display:none}
+@media print{body.print-lb>*:not(#lbPrintArea){display:none!important}
+body.print-lb{background:#fff!important}
+body.print-lb #lbPrintArea{display:block;color:#111;font-family:inherit;padding:24px}
+#lbPrintArea table{width:100%;border-collapse:collapse;margin:10px 0 22px}
+#lbPrintArea th,#lbPrintArea td{border:1px solid #999;padding:8px 10px;text-align:right;font-size:15px}
+#lbPrintArea th{background:#f3e8c8}}
 .addFriendBtn{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--gold);background:rgba(201,162,39,.15);color:inherit;font-size:22px;font-weight:900;line-height:1;cursor:pointer;display:grid;place-items:center}
 .addFriendBtn:hover{background:var(--gold);color:#2e2203}
 .addFriendBtn:disabled{opacity:.75;cursor:default;font-size:15px;width:auto;padding:0 12px;border-radius:999px}
@@ -281,7 +291,8 @@ window.removeAvatar=function(){let[s,b]=B();b.avatar=null;save(s);paintChrome();
 /* ---------- bigView overrides ---------- */
 const origBigView=window.bigView;
 let lbSubject='all',lbPeriod='daily',flashSub='all',flashIdx=0,flashFlipped=false,flashDeck=[];
-window.lbSet=function(k,v){if(k==='s')lbSubject=v;else lbPeriod=v;bigView('leaderboard')};
+let lbPage=0,roomLbPage=0,lbCache=[],roomLbCache=[];const LB_PAGE=10; /* Edit 54: 10 per page */
+window.lbSet=function(k,v){if(k==='s')lbSubject=v;else lbPeriod=v;lbPage=0;bigView('leaderboard')};
 function periodStart(p){let d=new Date();d.setHours(0,0,0,0);
  if(p==='daily')return d.getTime();
  if(p==='weekly'){let day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.getTime()}
@@ -368,10 +379,56 @@ async function roomLeaderboardRows(){
    average:members.length?Math.round(total/members.length*10)/10:0}}))}
 window.refreshLeaderboard=function(){let b=$q('#lbRefresh');
  if(b){b.disabled=true;b.textContent='⏳ بيحدّث…'}renderLeaderboard()};
+
+function lbPagerHtml(kind,page,total){
+ let pages=Math.max(1,Math.ceil(total/LB_PAGE));
+ return total>LB_PAGE?`<div class="lbPager">
+  <button ${page<=0?'disabled':''} onclick="lbPageGo('${kind}',-1)">→ السابق</button>
+  <b>صفحة ${page+1} من ${pages} • ${page*LB_PAGE+1}–${Math.min(total,(page+1)*LB_PAGE)} من ${total}</b>
+  <button ${page>=pages-1?'disabled':''} onclick="lbPageGo('${kind}',1)">التالي ←</button></div>`:''}
+window.lbPageGo=function(kind,delta){
+ if(kind==='lb'){lbPage=Math.max(0,Math.min(Math.ceil(lbCache.length/LB_PAGE)-1,lbPage+delta));paintLbRows()}
+ else{roomLbPage=Math.max(0,Math.min(Math.ceil(roomLbCache.length/LB_PAGE)-1,roomLbPage+delta));paintRoomLbRows()}};
+function paintLbRows(){let el=$q('#lbRows');if(!el)return;let rows=lbCache,off=lbPage*LB_PAGE;
+ el.innerHTML=rows.length?rows.slice(off,off+LB_PAGE).map((r,j)=>{let i=off+j;return `<div class="lbrow ${r.name===user?'me':''}">
+   <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
+   ${r.avatar?`<img class="avatarImg" src="${r.avatar}" alt="">`:'<span style="font-size:28px">👤</span>'}
+   <b>${escH(r.name)}${adminBadge(r.name)}</b>${friendBtnHtml(r.name)}${r.solved?`<span class="dim" style="font-size:13px;font-weight:700">حل ${r.solved} سؤال</span>`:''}<span style="margin-inline-start:auto;font-weight:900">⭐ ${r.pts}</span></div>`}).join('')
+   +lbPagerHtml('lb',lbPage,rows.length)
+   :'<p class="dim">لسه مفيش نقاط في الفترة دي — حل أول سؤال وافتح الصدارة 💪</p>'}
+function paintRoomLbRows(){let el=$q('#roomLbRows');if(!el)return;let rows=roomLbCache,off=roomLbPage*LB_PAGE;
+ el.innerHTML=rows.length?rows.slice(off,off+LB_PAGE).map((r,j)=>{let i=off+j;return `<div class="lbrow ${(r.members||[]).includes(user)?'me':''}">
+   <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
+   <span>👥 <b>${escH(r.name)}</b><br><span class="dim" style="font-size:13px;font-weight:700">${r.member_count} عضو • مجموع ${r.total} ⭐${(r.members||[]).length?' • '+r.members.map(escH).join('، '):''}</span></span>
+   <span style="margin-inline-start:auto;font-weight:900">متوسط ⭐ ${(+r.average).toFixed(1).replace(/\.0$/,'')}</span></div>`}).join('')
+   +lbPagerHtml('room',roomLbPage,rows.length)
+   :'<p class="dim">لسه مفيش غرف — اعمل غرفة من «الأصدقاء والغرف» وشارك الكود مع صحابك 👥</p>'}
+/* Edit 54: print the CURRENT leaderboard page (students + rooms, 10 each) */
+window.printLeaderboardPage=function(){
+ let old=document.getElementById('lbPrintArea');if(old)old.remove();
+ let subj=lbSubject==='all'?'كل المواد':DATA.find(x=>x.id===lbSubject).ar;
+ let per={daily:'يومية',weekly:'أسبوعية',monthly:'شهرية'}[lbPeriod];
+ let sOff=lbPage*LB_PAGE,rOff=roomLbPage*LB_PAGE;
+ let div=document.createElement('div');div.id='lbPrintArea';div.dir='rtl';
+ div.innerHTML=`<h1 style="text-align:center;margin:0">🏆 لوحة صدارة ONYX HIMIT</h1>
+ <p style="text-align:center;font-weight:800">${escH(subj)} • ${per} • صفحة ${lbPage+1} • ${new Date().toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric'})}</p>
+ <table><tr><th>الترتيب</th><th>الاسم</th><th>أسئلة حلها</th><th>النقاط ⭐</th></tr>
+ ${lbCache.slice(sOff,sOff+LB_PAGE).map((r,j)=>`<tr><td>${sOff+j+1}</td><td>${escH(r.name)}</td><td>${r.solved||0}</td><td>${r.pts}</td></tr>`).join('')||'<tr><td colspan="4">لا توجد نتائج</td></tr>'}</table>
+ <h2>👥 صدارة الغرف — صفحة ${roomLbPage+1}</h2>
+ <table><tr><th>الترتيب</th><th>الغرفة</th><th>الأعضاء</th><th>المجموع ⭐</th><th>المتوسط ⭐</th></tr>
+ ${roomLbCache.slice(rOff,rOff+LB_PAGE).map((r,j)=>`<tr><td>${rOff+j+1}</td><td>${escH(r.name)}</td><td>${r.member_count} — ${(r.members||[]).map(escH).join('، ')}</td><td>${r.total}</td><td>${(+r.average).toFixed(1).replace(/\.0$/,'')}</td></tr>`).join('')||'<tr><td colspan="5">لا توجد غرف</td></tr>'}</table>
+ <p style="text-align:center;font-weight:800">Prepared by Team: ONYX</p>`;
+ document.body.appendChild(div);
+ document.body.classList.add('print-lb');
+ let done=()=>{document.body.classList.remove('print-lb');div.remove();removeEventListener('afterprint',done)};
+ addEventListener('afterprint',done);
+ setTimeout(()=>window.print(),60);
+ setTimeout(done,3000)};
 function renderLeaderboard(){
  navEnter('big-leaderboard');paintChrome();
  app.innerHTML=head('🏆 لوحة الصدارة')+
  `<div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+   <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);font-weight:900;padding:10px 22px;margin-inline-end:8px" onclick="printLeaderboardPage()">🖨️ اطبع الصفحة</button>
    <button id="lbRefresh" class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900;padding:10px 22px" onclick="refreshLeaderboard()">🔄 حدّث الصدارة</button></div>`+
  card('🏆 صدارة '+(lbSubject==='all'?'كل المواد':DATA.find(x=>x.id===lbSubject).ar),
  `<div class="seg">${[['all','🌟 الكل'],...DATA.map(x=>[x.id,x.icon+' '+x.ar])].map(([id,l])=>`<button class="${lbSubject===id?'on':''}" onclick="lbSet('s','${id}')">${l}</button>`).join('')}</div>
@@ -381,19 +438,11 @@ function renderLeaderboard(){
  card('👥 صدارة الغرف — متوسط نقاط الأعضاء',
   `<div id="roomLbRows"><p class="dim">بنجيب ترتيب الغرف…</p></div>
    <p class="dim">نقاط الغرفة = مجموع نقاط كل أعضائها ÷ عددهم، عشان الغرفة الصغيرة الشاطرة تنافس الكبيرة بعدل ⚖️</p>`)+'</section>';scrollTo(0,0);
- roomLeaderboardRows().then(rows=>{let el=$q('#roomLbRows');if(!el)return;
-  el.innerHTML=rows.length?rows.map((r,i)=>`<div class="lbrow ${(r.members||[]).includes(user)?'me':''}">
-   <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
-   <span>👥 <b>${escH(r.name)}</b><br><span class="dim" style="font-size:13px;font-weight:700">${r.member_count} عضو • مجموع ${r.total} ⭐</span></span>
-   <span style="margin-inline-start:auto;font-weight:900">متوسط ⭐ ${(+r.average).toFixed(1).replace(/\.0$/,'')}</span></div>`).join('')
-   :'<p class="dim">لسه مفيش غرف — اعمل غرفة من «الأصدقاء والغرف» وشارك الكود مع صحابك 👥</p>'});
- Promise.all([leaderboardRows(),friendData()]).then(([rows,fd])=>{let el=$q('#lbRows');if(!el)return;
-  setFriendState(fd);
-  el.innerHTML=rows.length?rows.map((r,i)=>`<div class="lbrow ${r.name===user?'me':''}">
-   <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
-   ${r.avatar?`<img class="avatarImg" src="${r.avatar}" alt="">`:'<span style="font-size:28px">👤</span>'}
-   <b>${escH(r.name)}${adminBadge(r.name)}</b>${friendBtnHtml(r.name)}${r.solved?`<span class="dim" style="font-size:13px;font-weight:700">حل ${r.solved} سؤال</span>`:''}<span style="margin-inline-start:auto;font-weight:900">⭐ ${r.pts}</span></div>`).join('')
-   :'<p class="dim">لسه مفيش نقاط في الفترة دي — حل أول سؤال وافتح الصدارة 💪</p>'});
+ roomLeaderboardRows().then(rows=>{roomLbCache=rows;
+  roomLbPage=Math.max(0,Math.min(Math.max(0,Math.ceil(rows.length/LB_PAGE)-1),roomLbPage));paintRoomLbRows()});
+ Promise.all([leaderboardRows(),friendData()]).then(([rows,fd])=>{
+  setFriendState(fd);lbCache=rows;
+  lbPage=Math.max(0,Math.min(Math.max(0,Math.ceil(rows.length/LB_PAGE)-1),lbPage));paintLbRows()});
 }
 function buildDeck(){flashDeck=[];
  DATA.filter(x=>flashSub==='all'||x.id===flashSub).forEach(x=>x.units.forEach(u=>(u.triggers||[]).forEach(t=>{
@@ -758,8 +807,37 @@ async function joinRoomByCode(name,code,direct){
   alert('الغرفة دي كاملة ('+ROOM_MAX+'/'+ROOM_MAX+' أعضاء) 👥 ما قدرتش تدخلها');return renderRooms()}
  if(!res.err&&status==='ok'){let[s2,b2]=B(),r2=b2.rooms.find(x=>x.code===code);
   if(r2){r2.joinedAt=Date.now();save(s2)}}
+ await syncRoomMembers(true);
  if(direct)return openRoomChat(code);
  renderRooms()}
+
+/* Edit 53: room leaderboard said 3 members while inside the room showed 1.
+   Local room.members only ever contained SELF (joining adds only you), and
+   nothing merged the central room_members back in -- renderRooms only
+   healed the room NAME from the leaderboard RPC. Now every rooms/chat
+   open unions central members (same RPC the leaderboard uses, so counts
+   always agree) into the local copy and repaints. */
+let roomSyncAt=0;
+async function syncRoomMembers(force){
+ if(!force&&Date.now()-roomSyncAt<10000)return false;
+ roomSyncAt=Date.now();
+ try{let r=await rpc('onyx_rooms_leaderboard',{},10000);
+  if(r.err||!Array.isArray(r.v))return false;
+  let rows=dedupeRoomRows(r.v),[s2,b2]=B(),changed=false;
+  rows.forEach(o=>{
+   let room=b2.rooms.find(x=>x.code===o.code||x.name===o.code||o.name===x.code);
+   if(!room)return;
+   let merged=[...new Set([...(room.members||[]),...(o.members||[])].filter(m=>m&&!isTestName(m)))];
+   if(merged.length!==(room.members||[]).length||merged.some(m=>!(room.members||[]).includes(m))){
+     room.members=merged;changed=true}
+   if(room.name===room.code&&o.name&&o.name!==o.code){room.name=o.name;changed=true}});
+  if(changed)save(s2);
+  return changed}catch(e){return false}}
+function paintRoomMembers(){
+ let[,b]=B(),r=b.rooms.find(x=>x.code===chatCode);if(!r)return;
+ let c=$q('#roomMemberCount'),l=$q('#roomMembersLine');
+ if(c)c.textContent=(r.members||[]).length+'/'+ROOM_MAX+' عضو';
+ if(l)l.textContent='الأعضاء: '+(r.members||[]).map(x=>x).join('، ')}
 let healedRoomCodes=new Set();
 function renderRooms(){
  navEnter('big-room');paintChrome();let[,b]=B();
@@ -769,11 +847,7 @@ function renderRooms(){
  b.rooms.forEach(r=>{if(r.name!==r.code&&codes.has(r.name)&&(r.blockedAt||0)<=(r.joinedAt||0)){
    r.blockedAt=Date.now();changed=true}});
  if(changed){let[s]=B();save(s)}
- rpc('onyx_rooms_leaderboard',{}).then(r=>{if(r.err||!Array.isArray(r.v))return;
-  let[s2,b2]=B(),ch=false;
-  r.v.forEach(o=>{let room=b2.rooms.find(x=>x.code===o.code);
-   if(room&&room.name===room.code&&o.name&&o.name!==o.code&&!healedRoomCodes.has(o.code)){healedRoomCodes.add(o.code);room.name=o.name;ch=true}});
-  if(ch){save(s2);if($q('#roomName'))renderRooms()}}).catch(()=>{});
+ syncRoomMembers(true).then(ch=>{if(ch&&$q('#roomName'))renderRooms()});
  app.innerHTML=head('👥 غرفة مذاكرة')+
  card('👥 غرف المذاكرة',`<p class="dim" style="font-weight:800">اعمل غرفة وشارك كودها مع صحابك، والدخول بالكود بس على طول. كل غرفة <b>10 أعضاء كحد أقصى</b> وفيها شات للأعضاء 💬</p>
   <label style="font-weight:900">🔐 ادخل غرفة موجودة بالكود بس</label>
@@ -805,8 +879,8 @@ function renderRoomChat(){
  navEnter('big-roomchat');paintChrome();let[,b]=B(),r=b.rooms.find(x=>x.code===chatCode);
  if(!r)return renderRooms();
  app.innerHTML=head('💬 شات غرفة '+escH(r.name))+
- card('👥 '+escH(r.name)+` — ${(r.members||[]).length}/${ROOM_MAX} عضو`,
-  `<p class="dim" style="font-weight:700;margin:0">الأعضاء: ${(r.members||[]).map(escH).join('، ')}</p>
+ card('👥 '+escH(r.name)+` — <span id="roomMemberCount">${(r.members||[]).length}/${ROOM_MAX} عضو</span>`,
+  `<p class="dim" id="roomMembersLine" style="font-weight:700;margin:0">الأعضاء: ${(r.members||[]).map(escH).join('، ')}</p>
    <div id="chatBox" style="max-height:52vh;overflow-y:auto;padding:6px 2px"><p class="dim">بنجيب الرسائل…</p></div>
    <p class="dim" id="chatNote" style="font-size:12px;font-weight:700"></p>
    <div style="display:flex;gap:8px;margin-top:10px">
@@ -815,9 +889,9 @@ function renderRoomChat(){
     <button class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900;padding:10px 22px" onclick="sendRoomChat()">ابعت 📩</button>
    </div>
    <button class="pill pressable" style="margin-top:12px" onclick="bigView('room')">→ كل الغرف</button>`)+'</section>';
- scrollTo(0,0);loadRoomChat(true);
+ scrollTo(0,0);loadRoomChat(true);syncRoomMembers(true).then(()=>paintRoomMembers());
  clearInterval(chatTimer);
- chatTimer=setInterval(()=>{if(!$q('#chatBox')){clearInterval(chatTimer);return}loadRoomChat(false)},5000)}
+ chatTimer=setInterval(()=>{if(!$q('#chatBox')){clearInterval(chatTimer);return}loadRoomChat(false);syncRoomMembers().then(()=>paintRoomMembers())},5000)}
 async function loadRoomChat(first){
  let box=$q('#chatBox');if(!box||!chatCode)return;
  let r=await rpc('onyx_room_chat_list',{...roomAuth(chatCode),p_after:first?0:chatLastId},10000);
