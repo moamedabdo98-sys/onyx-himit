@@ -239,7 +239,19 @@ function mergeProgress(local,remote){let a=(local&&typeof local==='object')?loca
  let ba=(a.big&&typeof a.big==='object')?a.big:{},bb=(b.big&&typeof b.big==='object')?b.big:{},big={...bb,...ba};
  big.notes={...(bb.notes||{}),...(ba.notes||{})};big.flashKnown={...(bb.flashKnown||{}),...(ba.flashKnown||{})};
  big.days=[...new Set([...(bb.days||[]),...(ba.days||[])])];
- for(let k of ['ledger','rooms','challenges']){let m=new Map();[...(bb[k]||[]),...(ba[k]||[])].forEach(e=>{if(e)m.set(e.id||JSON.stringify(e),e)});big[k]=[...m.values()]}
+ for(let k of ['ledger','challenges']){let m=new Map();[...(bb[k]||[]),...(ba[k]||[])].forEach(e=>{if(e)m.set(e.id||JSON.stringify(e),e)});big[k]=[...m.values()]}
+ /* Edit 44: rooms merge by code with member/chat union; blockedAt (room was
+    full) vs joinedAt decides visibility, so a full-room rejection sticks
+    through the progress union instead of resurrecting. */
+ let rm=new Map();[...(bb.rooms||[]),...(ba.rooms||[])].forEach(r=>{if(!r||!r.code)return;
+  let cur=rm.get(r.code);
+  if(!cur){rm.set(r.code,{...r,members:[...(r.members||[])],chat:[...(r.chat||[])]});return}
+  cur.members=[...new Set([...cur.members,...(r.members||[])])];
+  let cm=new Map(cur.chat.map(m=>[m.id||m.at+'|'+m.name+'|'+m.msg,m]));
+  (r.chat||[]).forEach(m=>cm.set(m.id||m.at+'|'+m.name+'|'+m.msg,m));cur.chat=[...cm.values()].slice(-200);
+  cur.blockedAt=Math.max(cur.blockedAt||0,r.blockedAt||0);
+  cur.joinedAt=Math.max(cur.joinedAt||0,r.joinedAt||0);cur.name=cur.name||r.name});
+ big.rooms=[...rm.values()];
  big.bonus=Math.max(bb.bonus||0,ba.bonus||0);out.big=big;return out}
 function applyServerProgress(n,remote){
  let merged=mergeProgress(mergeProgress(readProg('onyx_'+n),readProg('onyx_backup_'+n)),remote||{});
@@ -362,8 +374,15 @@ let syncedRooms=new Set();
 async function syncRooms(){if(!user)return;
  let tok=isAdmin?localStorage.getItem('onyx_admin_token'):localStorage.getItem('onyx_token');if(!tok)return;
  let rooms=(store().big&&store().big.rooms)||[];
- for(let r of rooms){if(!r||!r.code||syncedRooms.has(user+'|'+r.code))continue;
-  let res=await rpc('onyx_room_join',{p_name:user,p_aid:isAdmin?adminId(user):null,p_token:tok,p_room_name:r.name||r.code,p_code:r.code});
+ for(let r of rooms){if(!r||!r.code||(r.blockedAt||0)>(r.joinedAt||0)||syncedRooms.has(user+'|'+r.code))continue;
+  /* Edit 44: max 10 members/room. join2 reports 'full' explicitly so a
+     full room is removed locally once instead of retrying forever;
+     auth/network errors keep the room and retry on the next sync. */
+  let res=await rpc('onyx_room_join2',{p_name:user,p_aid:isAdmin?adminId(user):null,p_token:tok,p_room_name:r.name||r.code,p_code:r.code});
+  if(res.err)res=await rpc('onyx_room_join',{p_name:user,p_aid:isAdmin?adminId(user):null,p_token:tok,p_room_name:r.name||r.code,p_code:r.code});
+  if(!res.err&&res.v==='full'){let s=store(),rr=(s.big.rooms||[]).find(x=>x.code===r.code);
+   if(rr)rr.blockedAt=Date.now();writeProgress(user,s);
+   alert('غرفة «'+(r.name||r.code)+'» كاملة (10/10 أعضاء) فما قدرتش تدخلها 👥');continue}
   if(!res.err&&res.v)syncedRooms.add(user+'|'+r.code)}}
 setInterval(()=>{if(!document.hidden)syncProgress()},60000);
 addEventListener('pagehide',()=>{try{if(user)sbSaveProgress()}catch(e){}});
@@ -1620,7 +1639,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=43;
+ const ONYX_BUILD=44;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -1650,4 +1669,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=43"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=42"></script></body></html>
+</script><script src="big-update.js?v=43"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=44"></script></body></html>

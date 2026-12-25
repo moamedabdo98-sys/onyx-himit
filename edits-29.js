@@ -537,10 +537,110 @@ window.bigView=function(v){
  if(v==='friends')return renderFriends();
  if(v==='plan')return renderPlan();
  if(v==='pomo')return renderPomo();
+ if(v==='room')return renderRooms();
+ if(v==='roomchat')return renderRoomChat();
  if(v==='daily'){navEnter('big-daily');paintChrome();return myQuizStart('🎯 تحدي اليوم — 10 أسئلة',seededSample('daily-'+new Date().toISOString().slice(0,10),10))}
  if(v==='voice'){navEnter('big-voice');paintChrome();myQuizStart('🎙️ أسئلة صوتية',seededSample('voice-'+Date.now(),10));setTimeout(()=>bigSpeak(),350);return}
  return origBigView(v);
 };
+
+/* ---------- study rooms: max 10 members + chat (edit 44) ---------- */
+const ROOM_MAX=10;
+let chatCode=null,chatTimer=null,chatLastId=0,chatCentral=true;
+function roomTok(){return isAdmin?localStorage.getItem('onyx_admin_token'):localStorage.getItem('onyx_token')}
+function roomAuth(code,extra){return{p_name:user,p_aid:isAdmin?adminId(user):null,p_token:roomTok(),p_code:code,...(extra||{})}}
+window.bigRoom=async function(){
+ let name=($q('#roomName')||{}).value?.trim();if(!name)return alert('اكتب اسم الغرفة');
+ let[s,b]=B(),code='ROOM-'+Math.abs([...name].reduce((a,c)=>a*31+c.charCodeAt(0),7)%1000000);
+ let r=b.rooms.find(r=>r.code===code);
+ if(r&&(r.blockedAt||0)>(r.joinedAt||0)){ /* was full: ask server before unblocking */
+  let res=await rpc('onyx_room_join2',{...roomAuth(code),p_room_name:name});
+  if(!res.err&&res.v==='full')return alert('الغرفة دي لسه كاملة ('+ROOM_MAX+'/'+ROOM_MAX+' أعضاء) 👥');
+  if(!res.err&&res.v==='ok'){let[s2,b2]=B(),r2=b2.rooms.find(x=>x.code===code);
+   r2.joinedAt=Date.now();if(!r2.members.includes(user))r2.members.push(user);save(s2);return renderRooms()}
+  return alert('السيرفر مش بيرد دلوقتي، حاول تاني 📡')}
+ if(!r){r={name,code,members:[],joinedAt:Date.now()};b.rooms.push(r)}
+ if(!r.members.includes(user)){
+  if(r.members.length>=ROOM_MAX)return alert('الغرفة دي كاملة ('+ROOM_MAX+'/'+ROOM_MAX+' أعضاء) 👥 اعمل غرفة تانية أو استنى مكان يفضى');
+  r.members.push(user)}
+ save(s);
+ /* central authority on the 10-member cap (v44 SQL); pre-SQL/offline the
+    local cap above applies and sync retries later */
+ let res=await rpc('onyx_room_join2',{...roomAuth(code),p_room_name:name});
+ if(!res.err&&res.v==='full'){
+  let[s2,b2]=B(),r2=b2.rooms.find(x=>x.code===code);
+  if(r2){r2.blockedAt=Date.now();save(s2)}
+  alert('الغرفة دي كاملة ('+ROOM_MAX+'/'+ROOM_MAX+' أعضاء) 👥 ما قدرتش تدخلها');return renderRooms()}
+ if(!res.err&&res.v==='ok'){let[s2,b2]=B(),r2=b2.rooms.find(x=>x.code===code);
+  if(r2){r2.joinedAt=Date.now();save(s2)}}
+ renderRooms()};
+function renderRooms(){
+ navEnter('big-room');paintChrome();let[,b]=B();
+ app.innerHTML=head('👥 غرفة مذاكرة')+
+ card('👥 غرف المذاكرة',`<p class="dim" style="font-weight:800">اعمل غرفة وشارك اسمها مع صحابك، أو ادخل بنفس الاسم. كل غرفة <b>10 أعضاء كحد أقصى</b> وفيها شات للأعضاء 💬</p>
+  <input id="roomName" placeholder="اسم الغرفة…" onkeydown="if(event.key==='Enter')bigRoom()">
+  <button class="submit pressable" onclick="bigRoom()">اعمل / ادخل الغرفة</button>
+  <div style="display:grid;gap:12px;margin-top:16px">${b.rooms.filter(r=>!((r.blockedAt||0)>(r.joinedAt||0))).map(r=>`
+   <div class="planDay">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
+     <b style="font-size:18px">👥 ${escH(r.name)}</b>
+     <span class="badge" style="background:${(r.members||[]).length>=ROOM_MAX?'var(--badbg)':'var(--goodbg)'};color:${(r.members||[]).length>=ROOM_MAX?'var(--bad)':'var(--good)'}">${(r.members||[]).length}/${ROOM_MAX} عضو${(r.members||[]).length>=ROOM_MAX?' — كاملة':''}</span></div>
+    <p class="dim" style="font-weight:700;margin:8px 0">كود: <code dir="ltr">${escH(r.code)}</code> • الأعضاء: ${(r.members||[]).map(escH).join('، ')||'—'}</p>
+    <button class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900;padding:10px 20px" onclick="openRoomChat('${r.code}')">💬 افتح شات الغرفة</button>
+   </div>`).join('')||'<p class="dim">لسه مفيش غرف — اعمل أول غرفة وشارك اسمها مع صحابك 👥</p>'}</div>`)+'</section>';
+ scrollTo(0,0)}
+window.openRoomChat=function(code){chatCode=code;chatLastId=0;chatCentral=true;bigView('roomchat')};
+function chatMsgHtml(m){
+ let mine=m.name===user,at=m.at?new Date(m.at):null;
+ return `<div style="display:flex;${mine?'justify-content:flex-start':'justify-content:flex-end'}">
+  <div style="max-width:82%;padding:10px 14px;border-radius:16px;margin-top:8px;${mine?'background:linear-gradient(135deg,var(--accent),var(--gold));color:#fff':'background:var(--surface2);border:2px solid var(--border)'}">
+   <b style="font-size:13px">${escH(m.name)}${adminBadge(m.name)}</b>
+   <div dir="auto" style="white-space:pre-wrap;line-height:1.7">${escH(m.msg)}</div>
+   ${at?`<div style="font-size:11px;opacity:.75;font-weight:700">${at.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit'})}</div>`:''}
+  </div></div>`}
+function renderRoomChat(){
+ navEnter('big-roomchat');paintChrome();let[,b]=B(),r=b.rooms.find(x=>x.code===chatCode);
+ if(!r)return renderRooms();
+ app.innerHTML=head('💬 شات غرفة '+escH(r.name))+
+ card('👥 '+escH(r.name)+` — ${(r.members||[]).length}/${ROOM_MAX} عضو`,
+  `<p class="dim" style="font-weight:700;margin:0">الأعضاء: ${(r.members||[]).map(escH).join('، ')}</p>
+   <div id="chatBox" style="max-height:52vh;overflow-y:auto;padding:6px 2px"><p class="dim">بنجيب الرسائل…</p></div>
+   <p class="dim" id="chatNote" style="font-size:12px;font-weight:700"></p>
+   <div style="display:flex;gap:8px;margin-top:10px">
+    <input id="chatInput" placeholder="اكتب رسالتك للغرفة…" maxlength="500" style="flex:1;min-width:0;margin:0"
+     onkeydown="if(event.key==='Enter')sendRoomChat()">
+    <button class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900;padding:10px 22px" onclick="sendRoomChat()">ابعت 📩</button>
+   </div>
+   <button class="pill pressable" style="margin-top:12px" onclick="bigView('room')">→ كل الغرف</button>`)+'</section>';
+ scrollTo(0,0);loadRoomChat(true);
+ clearInterval(chatTimer);
+ chatTimer=setInterval(()=>{if(!$q('#chatBox')){clearInterval(chatTimer);return}loadRoomChat(false)},5000)}
+async function loadRoomChat(first){
+ let box=$q('#chatBox');if(!box||!chatCode)return;
+ let r=await rpc('onyx_room_chat_list',{...roomAuth(chatCode),p_after:first?0:chatLastId},10000);
+ if(!r.err&&r.v&&Array.isArray(r.v.messages)){
+  chatCentral=true;let note=$q('#chatNote');if(note)note.textContent='';
+  let msgs=r.v.messages;
+  if(first)box.innerHTML=msgs.length?msgs.map(chatMsgHtml).join(''):'<p class="dim">لسه مفيش رسائل — ابدأ الكلام مع صحابك 💬</p>';
+  else if(msgs.length){if(chatLastId===0)box.innerHTML='';box.insertAdjacentHTML('beforeend',msgs.map(chatMsgHtml).join(''))}
+  if(msgs.length){chatLastId=Math.max(chatLastId,...msgs.map(m=>+m.id||0));box.scrollTop=box.scrollHeight}
+  return}
+ /* pre-v44 SQL / offline: this device's local chat */
+ chatCentral=false;let note=$q('#chatNote');
+ if(note)note.textContent='📴 الشات شغال على الجهاز ده بس لحد ما الشات المركزي يتفعل.';
+ let[,b]=B(),room=b.rooms.find(x=>x.code===chatCode),msgs=(room&&room.chat)||[];
+ box.innerHTML=msgs.length?msgs.map(chatMsgHtml).join(''):'<p class="dim">لسه مفيش رسائل — ابدأ الكلام مع صحابك 💬</p>';
+ box.scrollTop=box.scrollHeight}
+window.sendRoomChat=async function(){
+ let inp=$q('#chatInput'),msg=(inp.value||'').trim();if(!msg||!chatCode)return;
+ inp.value='';
+ let r=await rpc('onyx_room_chat_send',{...roomAuth(chatCode),p_msg:msg},10000);
+ if(!r.err&&r.v&&r.v.status==='ok'){chatCentral=true;await loadRoomChat(false);return}
+ if(!r.err&&r.v&&r.v.status==='full')return alert('الغرفة كاملة ('+ROOM_MAX+'/'+ROOM_MAX+' أعضاء) 👥');
+ if(!r.err&&r.v&&r.v.status==='not_member')return alert('انت مش عضو في الغرفة دي 👥');
+ /* fallback: keep it on this device */
+ let[s,b]=B(),room=b.rooms.find(x=>x.code===chatCode);if(!room)return;
+ room.chat=[...(room.chat||[]),{name:user,msg,at:Date.now()}].slice(-200);save(s);loadRoomChat(true)};
 
 /* ---------- voice questions: male/female + play/stop ---------- */
 let voiceGender=localStorage.getItem('onyx_voice_gender')||'female',voicePlaying=false;
