@@ -259,6 +259,9 @@ function periodPoints(d,from){
  if(lbSubject==='all')pts+=((d.big&&d.big.bonus)||0);
  return pts}
 async function leaderboardRows(){
+ /* Edit 36: pull-merge first, so a fresh phone shows the account's real
+    points instead of its empty local copy. */
+ try{await syncProgress(true)}catch(e){}
  let from=periodStart(lbPeriod),byName=new Map();
  /* local device accounts first (always correct for this device, incl. admin) */
  localAccountNames().forEach(name=>{

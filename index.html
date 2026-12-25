@@ -273,7 +273,7 @@ function sbSaveProgress(){if(!user)return;clearTimeout(sbSaveT);
   let payload=shrink?{...data,__allowShrink:true}:data;
   if(admin){let aid=adminId(u),tok=localStorage.getItem('onyx_admin_token');
    if(aid&&tok){let r=await rpc('onyx_admin_save_progress',{p_aid:aid,p_token:tok,p_data:payload});
-    if(!r.err&&r.v&&typeof r.v==='object'&&gen===shrinkGen)applyServerProgress(u,r.v)}
+    if(!r.err&&r.v&&typeof r.v==='object'&&gen===shrinkGen)applyServerProgress(u,r.v);else if(!r.err&&!r.v)syncWarn()}
    return} /* v31 SQL not run yet / offline: local + backup already written */
   let tok=localStorage.getItem('onyx_token');
   if(tok){let r=await rpc('onyx_save_progress',{p_name:u,p_token:tok,p_data:payload});
@@ -294,18 +294,30 @@ function sbSaveProgress(){if(!user)return;clearTimeout(sbSaveT);
    push from an empty phone could overwrite the server row before the v32
    SQL (server-side merge) is installed. */
 function progCounts(s){return Object.keys((s&&s.ans)||{}).length+Object.keys((s&&s.done)||{}).length+Object.keys((s&&s.pick)||{}).length}
-function afterPull(u,before){try{if(progCounts(readProg('onyx_'+u))>before&&user===u&&lastView&&lastView.view==='home')render()}catch(e){}}
+function afterPull(u,before){try{if(progCounts(readProg('onyx_'+u))<=before||user!==u||!lastView)return;
+ if(lastView.view==='home')render();
+ else if(lastView.view&&lastView.view.startsWith('big-')&&window.bigView)bigView(lastView.view.slice(4))}catch(e){}}
+/* Edit 36: an expired/invalid token used to fail silently forever -- the
+   server stayed empty, the other device stayed at 0, and nothing told the
+   user. Now say it once, with the one action that fixes it. */
+let syncWarned=false;
+function syncWarn(){if(syncWarned||document.getElementById('syncWarn'))return;syncWarned=true;
+ let d=document.createElement('div');d.id='syncWarn';d.setAttribute('role','alert');
+ d.style.cssText='position:fixed;inset-inline:12px;bottom:12px;z-index:9999;background:#7c2d12;color:#fff;padding:14px 16px;border-radius:16px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.4);display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+ d.innerHTML='<span>⚠️ المزامنة واقفة: جلستك على الجهاز ده منتهية، فتقدمك مش بيترفع ولا بيتنزل. سجّل خروج ودخول مرة واحدة على الجهاز اللي عليه تقدمك، وبعدها على الجهاز التاني.</span><button type="button" style="background:#fff;color:#7c2d12;border:0;border-radius:10px;padding:8px 14px;font-weight:900;cursor:pointer">تسجيل خروج ودخول</button>';
+ d.querySelector('button').onclick=()=>{d.remove();logout()};
+ document.body.appendChild(d)}
 async function pullAdminProgress(){if(!user||!isAdmin)return;
  let u=user,aid=adminId(u),tok=localStorage.getItem('onyx_admin_token');if(!aid||!tok)return;
  let before=progCounts(readProg('onyx_'+u));
  let r=await rpc('onyx_admin_progress',{p_aid:aid,p_token:tok});
- if(r.err||!r.v||typeof r.v!=='object')return; /* no blind push */
+ if(r.err)return; if(!r.v||typeof r.v!=='object'){syncWarn();return} /* invalid token: say so, no blind push */
  applyServerProgress(u,r.v);afterPull(u,before);sbSaveProgress()}
 async function pullStudentProgress(){if(!user||isAdmin)return;
  let u=user,tok=localStorage.getItem('onyx_token');if(!tok)return;
  let before=progCounts(readProg('onyx_'+u));
  let r=await rpc('onyx_get_progress',{p_name:u,p_token:tok});
- if(r.err||!r.v||typeof r.v!=='object')return; /* v32 SQL not run yet: keep local, no blind push */
+ if(r.err)return; if(!r.v||typeof r.v!=='object'){syncWarn();return} /* invalid token / SQL missing: say so */
  applyServerProgress(u,r.v);afterPull(u,before);sbSaveProgress()}
 let lastSync=0;
 async function syncProgress(force){if(!user)return;let now=Date.now();
@@ -323,13 +335,19 @@ async function syncRooms(){if(!user)return;
   let res=await rpc('onyx_room_join',{p_name:user,p_aid:isAdmin?adminId(user):null,p_token:tok,p_room_name:r.name||r.code,p_code:r.code});
   if(!res.err&&res.v)syncedRooms.add(user+'|'+r.code)}}
 setInterval(()=>{if(!document.hidden)syncProgress()},60000);
+addEventListener('pagehide',()=>{try{if(user)sbSaveProgress()}catch(e){}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncProgress()});
 window.addEventListener('focus',()=>syncProgress());
 const ADMINS={'yassmen':'31e1eec536024bce2862c23aca6f13df83a23dec9f238a61bc5a38fe8aa772ae','elsamahy':'257d5f9345b0556949dae1d4f2e152f9388833162b88f44e0cabbada88b3d049','elhalawany':'4b8ccf33788612c6b6455c22e2be994e615dae5c39c4d1c826d931da5738d917'};
 const AN={yassmen:['yassmen','yassmen atiya','yasmen','ياسمين','ياسمين عطية','eng yassmen atiya'],elsamahy:['elsamahy','el-samahy','el samahy','السماحي','eng el-samahy'],elhalawany:['elhalawany','el-halawany','el halawany','الحلواني','eng el-halawany']};
 function adminId(n){n=String(n||'').trim().toLowerCase().replace(/\./g,'').replace(/\s+/g,' ');for(let k in AN)if(AN[k].includes(n))return k;return null}
 function adminBadge(n){let id=adminId(n);if(!id)return'';let pr=id==='elsamahy';return ` <span class="adminbadge${pr?' primary':''}" dir="ltr">${pr?'PRIMARY ADMIN':'ADMIN'}</span>`}
-isAdmin=!!(user&&adminId(user)&&adminId(user)===sessionStorage.getItem('onyx_admin'));if(!isAdmin)sessionStorage.removeItem('onyx_admin');
+/* Edit 36: admin session must survive browser restart like the user does.
+   sessionStorage dies when the phone browser closes, so the phone treated
+   the admin as a student with no student token and never pulled progress
+   (0 points) while the laptop looked fine. Persist the admin id beside
+   the token in localStorage; logout clears both. */
+isAdmin=!!(user&&adminId(user)&&localStorage.getItem('onyx_admin_token')&&(adminId(user)===sessionStorage.getItem('onyx_admin')||adminId(user)===localStorage.getItem('onyx_admin_id')));if(isAdmin){sessionStorage.setItem('onyx_admin',adminId(user));localStorage.setItem('onyx_admin_id',adminId(user))}else{sessionStorage.removeItem('onyx_admin');localStorage.removeItem('onyx_admin_id')}
 /* Edit 31/32: on load, restore-merge current+backup for EVERYONE (admin
    too), back it up immediately, then pull-merge-push central progress so
    an intact device seeds the server and an empty device pulls it. */
@@ -388,7 +406,7 @@ if(ownerReset&&!aid)return alert('الاختيار ده للأدمن بس');
 if(aid){let rr=await rpc('onyx_admin_login',{p_aid:aid,p_password:p});
 if(!rr.err){if(!rr.v||rr.v.status!=='ok')return alert('كلمة سر الأدمن غلط');localStorage.setItem('onyx_admin_token',rr.v.token)}
 else if(await hash('onyx-admin:'+aid+':'+p)!==ADMINS[aid])return alert('كلمة سر الأدمن غلط');
-user=n;isAdmin=true;sessionStorage.setItem('onyx_admin',aid);
+user=n;isAdmin=true;sessionStorage.setItem('onyx_admin',aid);localStorage.setItem('onyx_admin_id',aid);
 if(ownerReset){writeProgress(n,{done:{},ans:{},pick:{},pos:{}},{allowShrink:true});allowShrinkSave=true;shrinkGen++;sbSaveProgress()}
 else{applyServerProgress(n,null);await pullAdminProgress();lastSync=Date.now()}}
 else{isAdmin=false;sessionStorage.removeItem('onyx_admin');let h=await hash(p);
@@ -408,7 +426,7 @@ if(!(n in users)){let d=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}'
 users[n]=h;localStorage.setItem('onyx_users',JSON.stringify(users))}
 user=n}
 localStorage.setItem('onyx_user',user);sbSaveProgress();render()}
-function logout(){navStack=[];lastView=null;localStorage.removeItem('onyx_user');localStorage.removeItem('onyx_token');localStorage.removeItem('onyx_admin_token');sessionStorage.removeItem('onyx_admin');user=null;isAdmin=false;render()}
+function logout(){navStack=[];lastView=null;localStorage.removeItem('onyx_user');localStorage.removeItem('onyx_token');localStorage.removeItem('onyx_admin_token');localStorage.removeItem('onyx_admin_id');sessionStorage.removeItem('onyx_admin');user=null;isAdmin=false;render()}
 function render(){adminOpen=false;navEnter('home');paintChrome();scrollTo(0,0);
 if(!user){app.innerHTML=`<section class="login anim-rise"><div class="anim-floaty" style="font-size:60px">🎓</div><h1 class="grad">أهلًا بيك 👋</h1>
 <p class="dim rel" style="margin-top:8px">كل مواد الكلية في مكان واحد: 73 محاضرة ووحدة بتلخيصاتها، 1101 سؤال بنك + 611 سؤال تدريب مختلف، 162 سؤال كود 💻، و461 صف «لو شفت افتكر».</p>
@@ -454,7 +472,7 @@ DATA.forEach(x=>x.units.forEach((u,i)=>{if(JSON.stringify(u).toLowerCase().inclu
 CODEQ.forEach((c,i)=>{if(JSON.stringify(c).toLowerCase().includes(q)){let x=DATA.find(v=>v.id===c.subject);r.push({x,label:c.q,detail:'💻 '+c.unit,fn:`curTab='code';subject('${c.subject}')`})}});
 sr.innerHTML=r.slice(0,30).map((o,i)=>`<button class="card pressable anim-rise" style="display:flex;gap:12px;text-align:start;animation-delay:${Math.min(i,10)*.03}s" onclick="${o.fn}">
 <span class="icontile" style="height:44px;width:44px;font-size:20px;background:${o.x.soft}">${o.x.icon}</span><span><b>${qRich(o.label)}</b><br><span style="font-size:14px;font-weight:700;color:${o.x.hue}">${esc(o.detail)}</span></span></button>`).join('')||'<p class="dim">مفيش نتيجة</p>'}
-function adminGuard(){return !!(isAdmin&&user&&adminId(user)===sessionStorage.getItem('onyx_admin'))}
+function adminGuard(){return !!(isAdmin&&user&&(adminId(user)===sessionStorage.getItem('onyx_admin')||adminId(user)===localStorage.getItem('onyx_admin_id')))}
 async function recover(){let n=(prompt('اسم الحساب بالظبط:')||'').trim();if(!n)return;let c=(prompt('كود الاسترجاع اللي الفريق بعتهولك:')||'').trim();if(!c)return;
 let np=prompt('كلمة السر الجديدة (6 حروف أو أرقام على الأقل):')||'';if(np.length<6)return alert('كلمة السر قصيرة');
 let rr=await rpc('onyx_recover',{p_name:n,p_code:c,p_new_password:np});
@@ -1428,7 +1446,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=35;
+ const ONYX_BUILD=36;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -1458,4 +1476,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=35"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=35"></script></body></html>
+</script><script src="big-update.js?v=36"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=36"></script></body></html>
