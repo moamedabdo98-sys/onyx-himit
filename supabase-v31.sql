@@ -1,0 +1,333 @@
+-- ONYX v31 (run ONCE: Supabase -> SQL Editor -> New query -> paste all -> Run)
+-- Edit 31: progress can never be wiped by a stale/empty save again.
+--   * Server-side MERGE in onyx_save_progress (union ans/done/pick/pos,
+--     exams + big preserved) and it now RETURNS the merged progress.
+--   * Admin progress is central too: admin_progress table +
+--     onyx_admin_save_progress / onyx_admin_progress (aid + admin token),
+--     merged the same way. Before this runs, admin progress stays on the
+--     device + its onyx_backup_<name> copy (site v31 handles that).
+--   * onyx_admin_progress_counts: PRIMARY ADMIN only, answer/done/pick/exam
+--     counts for every admin and the top students, to verify restores.
+--   * INCLUDES all of supabase-v29.sql (presence, device_accounts,
+--     points_ledger, leaderboard...) because v29 was never run: this one
+--     file fixes everything. Do NOT run v29 separately afterwards.
+-- Prerequisite: supabase-hardening.sql already ran (2026-12-24) -- it
+-- created onyx_student_ok / onyx_admin_ok used below. Existing
+-- students/messages/progress rows are not deleted or reset.
+-- Intentional resets: the client sends __allowShrink=true only from an
+-- explicit reset button; only then does a save replace instead of merge.
+
+-- ===================== v29 contents (verbatim) =====================
+create table if not exists public.presence (
+  name text primary key,
+  device text,
+  last_seen timestamptz not null default now()
+);
+alter table public.presence enable row level security;
+
+create table if not exists public.device_accounts (
+  device text not null,
+  name text not null,
+  created_at timestamptz not null default now(),
+  primary key (device, name)
+);
+alter table public.device_accounts enable row level security;
+
+create table if not exists public.points_ledger (
+  id text primary key,
+  name text not null,
+  subject text not null,
+  pts int not null,
+  at timestamptz not null
+);
+alter table public.points_ledger enable row level security;
+create index if not exists points_ledger_at_idx on public.points_ledger (at);
+create index if not exists points_ledger_name_idx on public.points_ledger (name);
+
+-- claim this account on this device; refuse a 3rd distinct account
+create or replace function public.onyx_device_claim(p_name text, p_token text, p_device text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare n int;
+begin
+  if not public.onyx_student_ok(p_name, p_token) then
+    return jsonb_build_object('status','auth');
+  end if;
+  if exists (select 1 from public.device_accounts where device = p_device and name = p_name) then
+    return jsonb_build_object('status','ok');
+  end if;
+  select count(*) into n from public.device_accounts where device = p_device;
+  if n >= 2 then return jsonb_build_object('status','limit'); end if;
+  insert into public.device_accounts (device, name) values (p_device, p_name)
+  on conflict do nothing;
+  return jsonb_build_object('status','ok');
+end $$;
+
+create or replace function public.onyx_heartbeat(p_name text, p_aid text, p_token text, p_device text)
+returns boolean language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not (public.onyx_student_ok(p_name, p_token) or public.onyx_admin_ok(p_aid, p_token)) then
+    return false;
+  end if;
+  insert into public.presence (name, device, last_seen)
+  values (coalesce(nullif(trim(p_name),''), p_aid), p_device, now())
+  on conflict (name) do update set device = excluded.device, last_seen = now();
+  return true;
+end $$;
+
+-- online list: PRIMARY ADMIN (elsamahy) only
+create or replace function public.onyx_presence_list(p_aid text, p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  if p_aid <> 'elsamahy' or not public.onyx_admin_ok(p_aid, p_token) then return null; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('name', name, 'last_seen', last_seen))
+                   from public.presence), '[]'::jsonb);
+end $$;
+
+create or replace function public.onyx_points_sync(p_name text, p_token text, p_events jsonb)
+returns boolean language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not public.onyx_student_ok(p_name, p_token) then return false; end if;
+  if p_events is null or jsonb_typeof(p_events) <> 'array' then return false; end if;
+  insert into public.points_ledger (id, name, subject, pts, at)
+  select e->>'id', p_name, e->>'subject',
+         least(greatest((e->>'pts')::int, 0), 100000),
+         to_timestamp(((e->>'t')::bigint) / 1000.0)
+  from jsonb_array_elements(p_events) e
+  where e->>'id' is not null and e->>'subject' is not null
+  on conflict (id) do nothing;
+  return true;
+end $$;
+
+create or replace function public.onyx_leaderboard(p_subject text, p_from timestamptz)
+returns jsonb language sql stable security definer set search_path = public, extensions as $$
+  select coalesce(jsonb_agg(row_to_json(t)::jsonb order by t.pts desc), '[]'::jsonb)
+  from (
+    select l.name as name, sum(l.pts)::int as pts,
+           (select p.data->'big'->>'avatar' from public.progress p where p.name = l.name) as avatar
+    from public.points_ledger l
+    where l.at >= p_from and (p_subject = 'all' or l.subject = p_subject)
+    group by l.name
+    order by pts desc
+    limit 50
+  ) t
+$$;
+
+revoke execute on function public.onyx_device_claim(text,text,text) from public;
+revoke execute on function public.onyx_heartbeat(text,text,text,text) from public;
+revoke execute on function public.onyx_presence_list(text,text) from public;
+revoke execute on function public.onyx_points_sync(text,text,jsonb) from public;
+revoke execute on function public.onyx_leaderboard(text,timestamptz) from public;
+grant execute on function public.onyx_device_claim(text,text,text) to anon, authenticated;
+grant execute on function public.onyx_heartbeat(text,text,text,text) to anon, authenticated;
+grant execute on function public.onyx_presence_list(text,text) to anon, authenticated;
+grant execute on function public.onyx_points_sync(text,text,jsonb) to anon, authenticated;
+grant execute on function public.onyx_leaderboard(text,timestamptz) to anon, authenticated;
+
+revoke all on public.presence, public.device_accounts, public.points_ledger
+  from anon, authenticated;
+
+
+-- ===================== v31: merged progress =====================
+
+create table if not exists public.progress (
+  name text primary key,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.progress enable row level security;
+
+create table if not exists public.admin_progress (
+  aid text primary key,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.admin_progress enable row level security;
+
+-- Union-merge two progress blobs. New wins per key; nothing is dropped
+-- unless the client explicitly asked to shrink (reset button).
+create or replace function public.onyx_merge_progress(p_old jsonb, p_new jsonb)
+returns jsonb language plpgsql immutable set search_path = public, extensions as $$
+declare
+  o jsonb := case when jsonb_typeof(p_old) = 'object' then p_old else '{}'::jsonb end;
+  n jsonb := case when jsonb_typeof(p_new) = 'object' then p_new else '{}'::jsonb end;
+  r jsonb; k text; v jsonb; ob jsonb; nb jsonb; big jsonb;
+begin
+  if n->'__allowShrink' = 'true'::jsonb then
+    return n - '__allowShrink';
+  end if;
+  n := n - '__allowShrink';
+  r := o || n;
+  foreach k in array array['ans','done','pick'] loop
+    r := jsonb_set(r, array[k],
+      coalesce(case when jsonb_typeof(o->k) = 'object' then o->k end, '{}'::jsonb)
+      || coalesce(case when jsonb_typeof(n->k) = 'object' then n->k end, '{}'::jsonb));
+  end loop;
+  -- pos: union, newer "at" wins per key
+  v := coalesce(case when jsonb_typeof(o->'pos') = 'object' then o->'pos' end, '{}'::jsonb);
+  for k, big in select key, value from jsonb_each(
+      coalesce(case when jsonb_typeof(n->'pos') = 'object' then n->'pos' end, '{}'::jsonb)) loop
+    if not (v ? k)
+       or coalesce(case when big->>'at' ~ '^[0-9]+$' then (big->>'at')::bigint end, 0)
+          >= coalesce(case when (v->k)->>'at' ~ '^[0-9]+$'
+                            then ((v->k)->>'at')::bigint end, 0) then
+      v := jsonb_set(v, array[k], big);
+    end if;
+  end loop;
+  r := jsonb_set(r, array['pos'], v);
+  -- exams: union by subject|at|score|total, new copy wins
+  select coalesce(jsonb_agg(e order by e->>'subject', e->>'at'), '[]'::jsonb) into v
+  from (select distinct on (key) e from (
+          select 1 as src, e,
+                 coalesce(e->>'subject','') || '|' || coalesce(e->>'at', e->>'date','')
+                 || '|' || coalesce(e->>'score','') || '|' || coalesce(e->>'total','') as key
+          from jsonb_array_elements(
+            case when jsonb_typeof(o->'exams') = 'array' then o->'exams' else '[]'::jsonb end) e
+          union all
+          select 2, e,
+                 coalesce(e->>'subject','') || '|' || coalesce(e->>'at', e->>'date','')
+                 || '|' || coalesce(e->>'score','') || '|' || coalesce(e->>'total','')
+          from jsonb_array_elements(
+            case when jsonb_typeof(n->'exams') = 'array' then n->'exams' else '[]'::jsonb end) e
+        ) s order by key, src desc) t;
+  r := jsonb_set(r, array['exams'], v);
+  -- examWrong: union per subject; lastExamQ: shallow union
+  v := '{}'::jsonb;
+  for k in select distinct key from (
+      select key from jsonb_each(coalesce(case when jsonb_typeof(o->'examWrong') = 'object'
+        then o->'examWrong' end, '{}'::jsonb))
+      union
+      select key from jsonb_each(coalesce(case when jsonb_typeof(n->'examWrong') = 'object'
+        then n->'examWrong' end, '{}'::jsonb))) s loop
+    v := jsonb_set(v, array[k], coalesce((
+      select jsonb_agg(distinct x) from (
+        select x from jsonb_array_elements(
+          case when jsonb_typeof((o->'examWrong')->k) = 'array'
+               then (o->'examWrong')->k else '[]'::jsonb end) x
+        union
+        select x from jsonb_array_elements(
+          case when jsonb_typeof((n->'examWrong')->k) = 'array'
+               then (n->'examWrong')->k else '[]'::jsonb end) x) u), '[]'::jsonb));
+  end loop;
+  if v <> '{}'::jsonb then r := jsonb_set(r, array['examWrong'], v); end if;
+  if o ? 'lastExamQ' or n ? 'lastExamQ' then
+    r := jsonb_set(r, array['lastExamQ'],
+      coalesce(case when jsonb_typeof(o->'lastExamQ') = 'object' then o->'lastExamQ' end, '{}'::jsonb)
+      || coalesce(case when jsonb_typeof(n->'lastExamQ') = 'object' then n->'lastExamQ' end, '{}'::jsonb));
+  end if;
+  -- big: shallow union + sub-unions, bonus keeps the max
+  ob := coalesce(case when jsonb_typeof(o->'big') = 'object' then o->'big' end, '{}'::jsonb);
+  nb := coalesce(case when jsonb_typeof(n->'big') = 'object' then n->'big' end, '{}'::jsonb);
+  big := ob || nb;
+  foreach k in array array['notes','flashKnown'] loop
+    big := jsonb_set(big, array[k],
+      coalesce(case when jsonb_typeof(ob->k) = 'object' then ob->k end, '{}'::jsonb)
+      || coalesce(case when jsonb_typeof(nb->k) = 'object' then nb->k end, '{}'::jsonb));
+  end loop;
+  select coalesce(jsonb_agg(distinct x), '[]'::jsonb) into v from (
+    select x from jsonb_array_elements(
+      case when jsonb_typeof(ob->'days') = 'array' then ob->'days' else '[]'::jsonb end) x
+    union
+    select x from jsonb_array_elements(
+      case when jsonb_typeof(nb->'days') = 'array' then nb->'days' else '[]'::jsonb end) x) u;
+  big := jsonb_set(big, array['days'], v);
+  foreach k in array array['ledger','rooms','challenges'] loop
+    select coalesce(jsonb_agg(e), '[]'::jsonb) into v
+    from (select distinct on (key) e from (
+            select 1 as src, e, coalesce(e->>'id', e::text) as key
+            from jsonb_array_elements(
+              case when jsonb_typeof(ob->k) = 'array' then ob->k else '[]'::jsonb end) e
+            union all
+            select 2, e, coalesce(e->>'id', e::text)
+            from jsonb_array_elements(
+              case when jsonb_typeof(nb->k) = 'array' then nb->k else '[]'::jsonb end) e
+          ) s order by key, src desc) t;
+    big := jsonb_set(big, array[k], v);
+  end loop;
+  big := jsonb_set(big, array['bonus'], to_jsonb(greatest(
+    coalesce(case when ob->>'bonus' ~ '^-?[0-9]+(\.[0-9]+)?$'
+                  then (ob->>'bonus')::numeric end, 0),
+    coalesce(case when nb->>'bonus' ~ '^-?[0-9]+(\.[0-9]+)?$'
+                  then (nb->>'bonus')::numeric end, 0))));
+  r := jsonb_set(r, array['big'], big);
+  return r;
+end $$;
+
+-- Student save: merge with the stored row, return the merged progress.
+-- (Return type changes boolean -> jsonb, so drop the old function first.)
+drop function if exists public.onyx_save_progress(text, text, jsonb);
+create function public.onyx_save_progress(p_name text, p_token text, p_data jsonb)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare merged jsonb;
+begin
+  if not public.onyx_student_ok(p_name, p_token) then return null; end if;
+  if p_data is null or jsonb_typeof(p_data) <> 'object'
+     or pg_column_size(p_data) > 500000 then return null; end if;
+  insert into public.progress (name, data, updated_at)
+  values (p_name, p_data - '__allowShrink', now())
+  on conflict (name) do update
+    set data = public.onyx_merge_progress(public.progress.data, p_data),
+        updated_at = now()
+  returning data into merged;
+  return merged;
+end $$;
+
+-- Admin progress: same merge, keyed by admin id, admin token required.
+create or replace function public.onyx_admin_save_progress(p_aid text, p_token text, p_data jsonb)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare merged jsonb;
+begin
+  if not public.onyx_admin_ok(p_aid, p_token) then return null; end if;
+  if p_data is null or jsonb_typeof(p_data) <> 'object'
+     or pg_column_size(p_data) > 500000 then return null; end if;
+  insert into public.admin_progress (aid, data, updated_at)
+  values (p_aid, p_data - '__allowShrink', now())
+  on conflict (aid) do update
+    set data = public.onyx_merge_progress(public.admin_progress.data, p_data),
+        updated_at = now()
+  returning data into merged;
+  return merged;
+end $$;
+
+create or replace function public.onyx_admin_progress(p_aid text, p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  if not public.onyx_admin_ok(p_aid, p_token) then return null; end if;
+  return coalesce((select data from public.admin_progress where aid = p_aid), '{}'::jsonb);
+end $$;
+
+-- Counts for the PRIMARY ADMIN only: verify admin + student restores.
+create or replace function public.onyx_admin_progress_counts(p_aid text, p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  if p_aid <> 'elsamahy' or not public.onyx_admin_ok(p_aid, p_token) then return null; end if;
+  return jsonb_build_object(
+    'admins', coalesce((select jsonb_agg(jsonb_build_object(
+        'aid', aid,
+        'ans', (select count(*) from jsonb_object_keys(case when jsonb_typeof(data->'ans') = 'object' then data->'ans' else '{}'::jsonb end)),
+        'done', (select count(*) from jsonb_object_keys(case when jsonb_typeof(data->'done') = 'object' then data->'done' else '{}'::jsonb end)),
+        'pick', (select count(*) from jsonb_object_keys(case when jsonb_typeof(data->'pick') = 'object' then data->'pick' else '{}'::jsonb end)),
+        'exams', case when jsonb_typeof(data->'exams') = 'array'
+                      then jsonb_array_length(data->'exams') else 0 end,
+        'updated_at', updated_at) order by aid)
+      from public.admin_progress), '[]'::jsonb),
+    'students_top', coalesce((select jsonb_agg(row_to_json(t)::jsonb) from (
+        select name,
+          (select count(*) from jsonb_object_keys(case when jsonb_typeof(data->'ans') = 'object' then data->'ans' else '{}'::jsonb end)) as ans,
+          (select count(*) from jsonb_object_keys(case when jsonb_typeof(data->'done') = 'object' then data->'done' else '{}'::jsonb end)) as done,
+          (select count(*) from jsonb_object_keys(case when jsonb_typeof(data->'pick') = 'object' then data->'pick' else '{}'::jsonb end)) as pick,
+          updated_at
+        from public.progress
+        order by ans desc limit 50) t), '[]'::jsonb));
+end $$;
+
+revoke execute on function public.onyx_merge_progress(jsonb, jsonb) from public, anon, authenticated;
+revoke execute on function public.onyx_save_progress(text, text, jsonb) from public;
+revoke execute on function public.onyx_admin_save_progress(text, text, jsonb) from public;
+revoke execute on function public.onyx_admin_progress(text, text) from public;
+revoke execute on function public.onyx_admin_progress_counts(text, text) from public;
+grant execute on function public.onyx_save_progress(text, text, jsonb) to anon, authenticated;
+grant execute on function public.onyx_admin_save_progress(text, text, jsonb) to anon, authenticated;
+grant execute on function public.onyx_admin_progress(text, text) to anon, authenticated;
+grant execute on function public.onyx_admin_progress_counts(text, text) to anon, authenticated;
+
+revoke all on public.progress, public.admin_progress from anon, authenticated;

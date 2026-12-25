@@ -218,7 +218,7 @@ window.pickAvatar=function(input){let f=input.files&&input.files[0];if(!f)return
   let[s,b]=B();b.avatar=c.toDataURL('image/jpeg',.82);save(s);URL.revokeObjectURL(url);
   paintChrome();bigView('account');alert('اتحطت صورتك الشخصية ✅')};
  img.src=url};
-window.removeAvatar=function(){let[s,b]=B();delete b.avatar;save(s);paintChrome();bigView('account')};
+window.removeAvatar=function(){let[s,b]=B();b.avatar=null;save(s);paintChrome();bigView('account')};
 
 /* ---------- bigView overrides ---------- */
 const origBigView=window.bigView;
@@ -235,7 +235,7 @@ async function leaderboardRows(){
   if(!r.err&&Array.isArray(r.v)&&r.v.length)return r.v.map(o=>({name:o.name,pts:o.pts,avatar:o.avatar}))}catch(e){}
  /* local device accounts fallback */
  let names=new Set([user,...deviceAccounts()]);
- Object.keys(localStorage).forEach(k=>{if(k.startsWith('onyx_')&&!['onyx_user','onyx_users','onyx_token','onyx_admin_token','onyx_feedback','onyx_reset_codes','onyx_user_dates','onyx_pinned_msgs','onyx_dismissed_build','onyx_device_accounts','onyx_presence'].includes(k))names.add(k.slice(5))});
+ Object.keys(localStorage).forEach(k=>{if(k.startsWith('onyx_')&&!k.startsWith('onyx_backup_')&&!['onyx_user','onyx_users','onyx_token','onyx_admin_token','onyx_feedback','onyx_reset_codes','onyx_user_dates','onyx_pinned_msgs','onyx_dismissed_build','onyx_device_accounts','onyx_presence'].includes(k))names.add(k.slice(5))});
  names.forEach(name=>{if(!name)return;let d={};try{d=JSON.parse(localStorage.getItem('onyx_'+name)||'{}')}catch(e){}
   let led=(d.big&&d.big.ledger)||[];
   let pts=led.filter(e=>e.t>=from&&(lbSubject==='all'||e.subject===lbSubject)).reduce((a,e)=>a+e.pts,0);

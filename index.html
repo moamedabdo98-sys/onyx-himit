@@ -219,29 +219,42 @@ is:{ar:'مقدمة نظم معلومات',en:'Introduction to Information System
 const ORDER=['cs','programming','physics','calculus','english','math','is'];
 DATA.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));DATA.forEach(x=>Object.assign(x,META[x.id]));
 let user=localStorage.getItem('onyx_user'),isAdmin=false,adminUsers=[],adminCode='',adminCodeName='',adminOpen=false,confirmReset=-1,confirmDelMsg=-1,adminMsgs=[],pinnedCol=true,curTab='lectures',sumMode='start',trainMode='all',trainPage=0,bankFilter='all',bankPage=0,codePage=0,codeSheet=false,restoredPos={},trigFilter='all',hideTrig=false,openUnit=0;
-const store=()=>{let s;try{s=JSON.parse(localStorage.getItem('onyx_'+user)||'{}')}catch(e){s={}}s.done=s.done||{};s.ans=s.ans||{};s.pick=s.pick||{};s.pos=s.pos||{};return s},save=s=>{localStorage.setItem('onyx_'+user,JSON.stringify(s));sbSaveProgress()};
-/* Edit 30: progress is MERGED, never overwritten. Login used to replace the
-   device copy with the server copy, so a stale/empty server row wiped local
-   progress. Union every section; keep a backup before any write. */
+const readProg=k=>{try{let v=JSON.parse(localStorage.getItem(k)||'{}');return v&&typeof v==='object'?v:{}}catch(e){return{}}};
+/* Edit 31: progress NEVER shrinks by accident. Every save first merges the
+   incoming copy with onyx_backup_<user> and the current device copy (union of
+   ans/done/pick/pos/exams/big), then writes BOTH copies, so a wiped/empty
+   save cannot overwrite 100+ answers locally or on the server. The only way
+   to shrink is an explicit user reset (allowShrink), which prunes the backup
+   too and tells the server via __allowShrink. Admin progress is saved
+   centrally too (onyx_admin_save_progress); before supabase-v31.sql runs it
+   gracefully stays local + backup. */
 function mergeProgress(local,remote){let a=(local&&typeof local==='object')?local:{},b=(remote&&typeof remote==='object')?remote:{};
- let out={...b,...a};
- for(let k of ['done','ans','pick','pos'])out[k]={...(b[k]||{}),...(a[k]||{})};
- let ex=new Map();[...(b.exams||[]),...(a.exams||[])].forEach(e=>{if(e)ex.set([e.subject,e.at||e.date||'',e.score,e.total].join('|'),e)});out.exams=[...ex.values()];
- let ba=a.big||{},bb=b.big||{},big={...bb,...ba};
+ let out={...b,...a};delete out.__allowShrink;
+ for(let k of ['done','ans','pick'])out[k]={...(b[k]||{}),...(a[k]||{})};
+ out.pos={...(b.pos||{})};for(let k in (a.pos||{})){let cur=out.pos[k];if(!cur||((a.pos[k]&&a.pos[k].at)||0)>=((cur&&cur.at)||0))out.pos[k]=a.pos[k]}
+ let ex=new Map();[...(Array.isArray(b.exams)?b.exams:[]),...(Array.isArray(a.exams)?a.exams:[])].forEach(e=>{if(e)ex.set([e.subject,e.at||e.date||'',e.score,e.total].join('|'),e)});out.exams=[...ex.values()];
+ let ew={};[...Object.keys(b.examWrong||{}),...Object.keys(a.examWrong||{})].forEach(k=>{ew[k]=[...new Set([...((b.examWrong||{})[k]||[]),...((a.examWrong||{})[k]||[])])]});
+ if(Object.keys(ew).length)out.examWrong=ew;
+ if(b.lastExamQ||a.lastExamQ)out.lastExamQ={...(b.lastExamQ||{}),...(a.lastExamQ||{})};
+ let ba=(a.big&&typeof a.big==='object')?a.big:{},bb=(b.big&&typeof b.big==='object')?b.big:{},big={...bb,...ba};
  big.notes={...(bb.notes||{}),...(ba.notes||{})};big.flashKnown={...(bb.flashKnown||{}),...(ba.flashKnown||{})};
  big.days=[...new Set([...(bb.days||[]),...(ba.days||[])])];
- let led=new Map();[...(bb.ledger||[]),...(ba.ledger||[])].forEach(e=>{if(e)led.set(e.id||JSON.stringify(e),e)});big.ledger=[...led.values()];
+ for(let k of ['ledger','rooms','challenges']){let m=new Map();[...(bb[k]||[]),...(ba[k]||[])].forEach(e=>{if(e)m.set(e.id||JSON.stringify(e),e)});big[k]=[...m.values()]}
  big.bonus=Math.max(bb.bonus||0,ba.bonus||0);out.big=big;return out}
-function applyServerProgress(n,remote){if(!remote||typeof remote!=='object')return;
- let local={};try{local=JSON.parse(localStorage.getItem('onyx_'+n)||'{}')}catch(e){}
- let bak={};try{bak=JSON.parse(localStorage.getItem('onyx_backup_'+n)||'{}')}catch(e){}
- let merged=mergeProgress(mergeProgress(local,bak),remote);
+function applyServerProgress(n,remote){
+ let merged=mergeProgress(mergeProgress(readProg('onyx_'+n),readProg('onyx_backup_'+n)),remote||{});
  try{localStorage.setItem('onyx_backup_'+n,JSON.stringify(merged))}catch(e){}
- localStorage.setItem('onyx_'+n,JSON.stringify(merged))}
-/* restore from backup if current copy looks wiped */
-try{if(user){let cur=JSON.parse(localStorage.getItem('onyx_'+user)||'{}'),bak=JSON.parse(localStorage.getItem('onyx_backup_'+user)||'{}');
- let nAns=o=>Object.keys((o&&o.ans)||{}).length+Object.keys((o&&o.done)||{}).length;
- if(nAns(bak)>nAns(cur))localStorage.setItem('onyx_'+user,JSON.stringify(mergeProgress(cur,bak)))}}catch(e){}
+ localStorage.setItem('onyx_'+n,JSON.stringify(merged));return merged}
+let allowShrinkSave=false,shrinkGen=0;
+function writeProgress(n,s,opts){let out;
+ if(opts&&opts.allowShrink)out={...s};
+ else out=mergeProgress(mergeProgress(s,readProg('onyx_backup_'+n)),readProg('onyx_'+n));
+ delete out.__allowShrink;
+ localStorage.setItem('onyx_'+n,JSON.stringify(out));
+ try{localStorage.setItem('onyx_backup_'+n,JSON.stringify(out))}catch(e){}
+ return out}
+const store=()=>{let s=readProg('onyx_'+user);s.done=s.done||{};s.ans=s.ans||{};s.pick=s.pick||{};s.pos=s.pos||{};delete s.__allowShrink;return s},
+save=(s,opts)=>{if(!user)return;if(opts&&opts.allowShrink){allowShrinkSave=true;shrinkGen++}writeProgress(user,s,opts);sbSaveProgress()};
 async function hash(t){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
 const SB_URL='https://wdsycgbabnnksdcifqwb.supabase.co',SB_KEY='sb_publishable_3pigDHtxGKHcKHXmIKt4lQ_G6RzgSy-';
 let sbOk=null;
@@ -253,14 +266,38 @@ async function rpc(fn,args){try{let c=new AbortController(),t=setTimeout(()=>c.a
 let r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',signal:c.signal,headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
 clearTimeout(t);if(!r.ok)return{err:true};let txt=await r.text();return{v:txt?JSON.parse(txt):null}}catch(e){return{err:true}}}
 let sbSaveT=null;
-function sbSaveProgress(){if(!user||isAdmin)return;clearTimeout(sbSaveT);sbSaveT=setTimeout(async()=>{let tok=localStorage.getItem('onyx_token');
-if(tok){let r=await rpc('onyx_save_progress',{p_name:user,p_token:tok,p_data:store()});if(!r.err&&r.v)return}
-sb('progress',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify({name:user,data:store(),updated_at:new Date().toISOString()})})},1500)}
+function sbSaveProgress(){if(!user)return;clearTimeout(sbSaveT);
+ let u=user,admin=isAdmin,data=store(),gen=shrinkGen;
+ sbSaveT=setTimeout(async()=>{
+  let shrink=allowShrinkSave;allowShrinkSave=false;
+  let payload=shrink?{...data,__allowShrink:true}:data;
+  if(admin){let aid=adminId(u),tok=localStorage.getItem('onyx_admin_token');
+   if(aid&&tok){let r=await rpc('onyx_admin_save_progress',{p_aid:aid,p_token:tok,p_data:payload});
+    if(!r.err&&r.v&&typeof r.v==='object'&&gen===shrinkGen)applyServerProgress(u,r.v)}
+   return} /* v31 SQL not run yet / offline: local + backup already written */
+  let tok=localStorage.getItem('onyx_token');
+  if(tok){let r=await rpc('onyx_save_progress',{p_name:u,p_token:tok,p_data:payload});
+   if(!r.err&&r.v){if(typeof r.v==='object'&&gen===shrinkGen)applyServerProgress(u,r.v);return}}
+  /* legacy direct-table fallback: read + merge first, never blind-overwrite */
+  let rows=await sb('progress?name=eq.'+sbEnc(u)+'&select=data');
+  if(rows!==null){let merged=shrink?data:mergeProgress(data,rows.length?rows[0].data:{});delete merged.__allowShrink;
+   if(gen===shrinkGen)applyServerProgress(u,merged);
+   sb('progress',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify({name:u,data:merged,updated_at:new Date().toISOString()})})}
+ },1500)}
+async function pullAdminProgress(){if(!user||!isAdmin)return;
+ let aid=adminId(user),tok=localStorage.getItem('onyx_admin_token');
+ if(aid&&tok){let r=await rpc('onyx_admin_progress',{p_aid:aid,p_token:tok});
+  if(!r.err&&r.v&&typeof r.v==='object')applyServerProgress(user,r.v)}
+ sbSaveProgress()} /* push merged local+backup up: uploads/heals admin progress */
 const ADMINS={'yassmen':'31e1eec536024bce2862c23aca6f13df83a23dec9f238a61bc5a38fe8aa772ae','elsamahy':'257d5f9345b0556949dae1d4f2e152f9388833162b88f44e0cabbada88b3d049','elhalawany':'4b8ccf33788612c6b6455c22e2be994e615dae5c39c4d1c826d931da5738d917'};
 const AN={yassmen:['yassmen','yassmen atiya','yasmen','ياسمين','ياسمين عطية','eng yassmen atiya'],elsamahy:['elsamahy','el-samahy','el samahy','السماحي','eng el-samahy'],elhalawany:['elhalawany','el-halawany','el halawany','الحلواني','eng el-halawany']};
 function adminId(n){n=String(n||'').trim().toLowerCase().replace(/\./g,'').replace(/\s+/g,' ');for(let k in AN)if(AN[k].includes(n))return k;return null}
 function adminBadge(n){let id=adminId(n);if(!id)return'';let pr=id==='elsamahy';return ` <span class="adminbadge${pr?' primary':''}" dir="ltr">${pr?'PRIMARY ADMIN':'ADMIN'}</span>`}
 isAdmin=!!(user&&adminId(user)&&adminId(user)===sessionStorage.getItem('onyx_admin'));if(!isAdmin)sessionStorage.removeItem('onyx_admin');
+/* Edit 31: on load, restore-merge current+backup for EVERYONE (admin too)
+   and back it up immediately; admin also pulls/pushes central progress. */
+try{if(user)applyServerProgress(user,null)}catch(e){}
+if(isAdmin)pullAdminProgress();
 function wa(n){open('https://wa.me/'+atob(n)+'?text='+encodeURIComponent('أهلًا، عندي استفسار عن موقع ONYX'))}
 const title=u=>u.title_ar||u.title||u.title_en||'محاضرة',summary=u=>u.summary_ar||u.summary||'',keypts=u=>u.key_points||u.key_ideas||[];
 const TYPE_AR={'scenario':'🎬 سيناريو','application':'🛠️ تطبيق','numeric-application':'🧮 تطبيق عددي','application-calc':'🧮 تطبيق حسابي','odd-one-out':'🚫 الغريب','fill-blank':'✏️ أكمل','true-false':'✅ صح ولا غلط','spot-error':'🕵️ اكتشف الخطأ','reverse':'🔄 سؤال عكسي','compare':'⚖️ قارن','exam-mcq':'🎓 اختيار امتحان','definition':'📖 تعريف','why':'🤔 ليه؟','difference':'🔀 الفرق','give-example':'💡 مثال','short-answer':'✍️ إجابة قصيرة','numeric':'🔢 عددي','compute':'🧮 احسب','flowchart':'🔀 فلوتشارت','flowchart-complete':'🔀 أكمل الفلوتشارت'};
@@ -314,15 +351,16 @@ if(ownerReset&&!aid)return alert('الاختيار ده للأدمن بس');
 if(aid){let rr=await rpc('onyx_admin_login',{p_aid:aid,p_password:p});
 if(!rr.err){if(!rr.v||rr.v.status!=='ok')return alert('كلمة سر الأدمن غلط');localStorage.setItem('onyx_admin_token',rr.v.token)}
 else if(await hash('onyx-admin:'+aid+':'+p)!==ADMINS[aid])return alert('كلمة سر الأدمن غلط');
-if(ownerReset)localStorage.removeItem('onyx_'+n);
-user=n;isAdmin=true;sessionStorage.setItem('onyx_admin',aid)}
+user=n;isAdmin=true;sessionStorage.setItem('onyx_admin',aid);
+if(ownerReset){writeProgress(n,{done:{},ans:{},pick:{},pos:{}},{allowShrink:true});allowShrinkSave=true;shrinkGen++;sbSaveProgress()}
+else{applyServerProgress(n,null);await pullAdminProgress()}}
 else{isAdmin=false;sessionStorage.removeItem('onyx_admin');let h=await hash(p);
 let rr=await rpc('onyx_login',{p_name:n,p_password:p});
 if(!rr.err&&rr.v){if(rr.v.status==='cancelled')return alert('كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق');
 if(rr.v.status!=='ok')return alert('كلمة السر غلط');
 localStorage.setItem('onyx_token',rr.v.token);
 applyServerProgress(n,rr.v.progress);
-user=n;localStorage.setItem('onyx_user',user);return render()}
+user=n;localStorage.setItem('onyx_user',user);sbSaveProgress();return render()}
 let rows=await sb('students?name=eq.'+sbEnc(n)+'&select=name,pass_hash');
 if(rows!==null){if(rows.length){if(rows[0].pass_hash!==h)return alert(rows[0].pass_hash===null?'كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق':'كلمة السر غلط')}
 else await sb('students',{method:'POST',body:JSON.stringify({name:n,pass_hash:h})});
@@ -332,7 +370,7 @@ if(n in users&&users[n]!==h)return alert(users[n]===null?'كلمة سرك اتل
 if(!(n in users)){let d=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');d[n]=Date.now();localStorage.setItem('onyx_user_dates',JSON.stringify(d))}
 users[n]=h;localStorage.setItem('onyx_users',JSON.stringify(users))}
 user=n}
-localStorage.setItem('onyx_user',user);render()}
+localStorage.setItem('onyx_user',user);sbSaveProgress();render()}
 function logout(){navStack=[];lastView=null;localStorage.removeItem('onyx_user');localStorage.removeItem('onyx_token');localStorage.removeItem('onyx_admin_token');sessionStorage.removeItem('onyx_admin');user=null;isAdmin=false;render()}
 function render(){adminOpen=false;navEnter('home');paintChrome();scrollTo(0,0);
 if(!user){app.innerHTML=`<section class="login anim-rise"><div class="anim-floaty" style="font-size:60px">🎓</div><h1 class="grad">أهلًا بيك 👋</h1>
@@ -498,7 +536,7 @@ if(atok){let rr=await rpc('onyx_admin_reset_user',{p_aid:adminId(user),p_token:a
 if(!done){await sb('students?name=eq.'+sbEnc(u),{method:'DELETE'});await sb('progress?name=eq.'+sbEnc(u),{method:'DELETE'})}
 let users=JSON.parse(localStorage.getItem('onyx_users')||'{}');delete users[u];localStorage.setItem('onyx_users',JSON.stringify(users));
 let dates=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');delete dates[u];localStorage.setItem('onyx_user_dates',JSON.stringify(dates));
-localStorage.removeItem('onyx_'+u);
+localStorage.removeItem('onyx_'+u);localStorage.removeItem('onyx_backup_'+u);
 let codes=JSON.parse(localStorage.getItem('onyx_reset_codes')||'{}');delete codes[u];localStorage.setItem('onyx_reset_codes',JSON.stringify(codes));
 confirmReset=-1;adminCode='';adminPanel()}
 const TABS=[['lectures','🎙️ المحاضرات'],['summaries','📝 تلخيصات'],['map','🗺️ خريطة ومسار'],['tables','🖼️ جداول واسكيمات'],['training','🏋️ تدريبات'],['bank','🏦 بنك الأسئلة'],['exams','📝 امتحانات'],['code','💻 أسئلة أكواد'],['triggers','👀 لو شفت افتكر'],['book','📖 الكتاب مبسط']];
@@ -678,7 +716,7 @@ if(ok&&!card.querySelector('.confetti'))card.insertAdjacentHTML('afterbegin',`<d
 if(key){let s=store();s.ans[key]=ok;s.pick[key]=b.textContent.trim();
 if(sid!==undefined)s.pos[sid+':'+curTab+':'+(curTab==='bank'?bankFilter:trainMode)]={j,page:curTab==='bank'?bankPage:trainPage,at:Date.now()};
 save(s)}}
-function toggleDone(id,i,back){let s=store();s.done[id+i]=!s.done[id+i];if(!s.done[id+i])delete s.done[id+i];save(s);subject(id)}
+function toggleDone(id,i,back){let s=store();s.done[id+i]=!s.done[id+i];if(!s.done[id+i])delete s.done[id+i];save(s,{allowShrink:!s.done[id+i]});subject(id)}
 const PAGE=20;
 const pageCount=n=>Math.max(1,Math.ceil(n/PAGE));
 const clampPage=(pg,n)=>Math.min(Math.max(0,pg|0),pageCount(n)-1);
@@ -1078,7 +1116,7 @@ function examTab(x){
   <div class="list">${hist.slice(0,10).map(e=>`<div class="tile" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between"><span><b>${esc(e.label)}</b><br><span class="dim" style="font-size:13px">${new Date(e.at).toLocaleString('ar-EG')}</span></span>
   <b style="color:${e.pct>=85?'var(--good)':e.pct>=50?'var(--golddeep)':'var(--bad)'}">${e.score}/${e.total} (${e.pct}%)</b></div>`).join('')}</div></div>`:''}`}
 function exSetPreset(k,id){exCfg.preset=k;if(k==='quick')exCfg.count=10;if(k==='marathon')exCfg.count=50;if(k==='lastyear'){exCfg.count=47;exCfg.timed='120'}subject(id)}
-function exDiscardDraft(id){let s=store();delete s.examDraft;save(s);subject(id)}
+function exDiscardDraft(id){let s=store();s.examDraft=null;save(s);subject(id)}
 function exSaveDraft(){if(!EX)return;let s=store();s.examDraft={...EX};save(s)}
 function exStart(id){let x=DATA.find(v=>v.id===id),cfg={...exCfg};
  let u=document.getElementById('exUnit');if(u)cfg.unit=u.value;
@@ -1167,7 +1205,7 @@ function exSubmit(auto){if(!EX)return;exCaptureOpen();
  s.lastExamQ[EX.subject]=EX.qs.map(q=>q.q);
  let wrongQs=EX.qs.filter((q,i)=>!exCorrect(q,EX.answers[i])).map(q=>q.q);
  s.examWrong[EX.subject]=[...new Set([...(s.examWrong[EX.subject]||[]),...wrongQs])].slice(-200);
- delete s.examDraft;save(s);
+ s.examDraft=null;save(s);
  let done=EX;EX=null;exResult(done,{score,total,pct,right,secs,byType})}
 function exResult(ex,r){let x=DATA.find(v=>v.id===ex.subject);
  let grade=r.pct>=90?'🏆 ممتاز! انت جاهز للامتحان':r.pct>=75?'🌟 جيد جدًا، كمّل كده':r.pct>=50?'💪 عدّيت، راجع الغلطات وهتطلع لفوق':'📚 لسه محتاج مراجعة — الغلطات تحت هي خريطتك';
@@ -1322,7 +1360,7 @@ function resetSection(id,section){let names={bank:'بنك الأسئلة',traini
  else if(section==='exams'){s.exams=(s.exams||[]).filter(e=>e.subject!==id);
   if(s.examWrong)delete s.examWrong[id];if(s.lastExamQ)delete s.lastExamQ[id];
   if(s.examDraft&&s.examDraft.subject===id)delete s.examDraft}
- save(s);restoredPos={};subject(id);alert('اتصفّر تقدم '+names[section]+' ✅')}
+ save(s,{allowShrink:true});restoredPos={};subject(id);alert('اتصفّر تقدم '+names[section]+' ✅')}
 
 
 /* 📊 table cells: direction/alignment by each cell's own language */
@@ -1353,7 +1391,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=30;
+ const ONYX_BUILD=31;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -1383,4 +1421,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=29"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=29"></script></body></html>
+</script><script src="big-update.js?v=31"></script><script src="gen-questions.js?v=29"></script><script src="edits-29.js?v=31"></script></body></html>
