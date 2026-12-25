@@ -252,6 +252,15 @@ function mergeProgress(local,remote){let a=(local&&typeof local==='object')?loca
   cur.blockedAt=Math.max(cur.blockedAt||0,r.blockedAt||0);
   cur.joinedAt=Math.max(cur.joinedAt||0,r.joinedAt||0);
   if(r.creator&&!cur.creator)cur.creator=r.creator;
+  /* Edit 76: room settings were undone by this merge -- the avatar
+     change never copied over (old copy won) and the member union
+     resurrected removed members. Avatar: newest avatarAt wins
+     (incl. removal = null); removed-member tombstones union and
+     filter the member list, so removal sticks through every save. */
+  if((r.avatarAt||0)>=(cur.avatarAt||0)&&'avatar' in r){cur.avatar=r.avatar||null;cur.avatarAt=r.avatarAt||0;cur.avatarPending=!!r.avatarPending}
+  else if(r.avatarPending&&!cur.avatarPending&&r.avatar===cur.avatar)cur.avatarPending=true;
+  let rem={...(cur.removed||{})};for(let m in (r.removed||{}))rem[m]=Math.max(rem[m]||0,r.removed[m]||0);
+  if(Object.keys(rem).length){cur.removed=rem;cur.members=cur.members.filter(m=>!rem[m])}
   /* Edit 45: a real room name always beats a code-name in merge */
   if(r.name&&r.name!==r.code)cur.name=r.name;else cur.name=cur.name||r.name});
  /* Edit 55: deleted-room tombstones merge too, so a deleted room never
@@ -1883,7 +1892,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=75;
+ const ONYX_BUILD=76;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){

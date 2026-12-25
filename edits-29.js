@@ -1222,13 +1222,15 @@ window.roomSettings=function(code){let r=findRoomAny(code);if(!r)return;
 function closeRoomSettingsSilent(){let w=$q('#roomSettings');if(w)w.remove()}
 async function applyRoomAvatar(code,avatar){
  let[s,b]=B(),local=(b.rooms||[]).find(x=>x.code===code);
- if(local){local.avatar=avatar;save(s)}
+ if(local){local.avatar=avatar;local.avatarAt=Date.now();local.avatarPending=true;save(s)}
  [primaryRoomsCache.find(x=>x.code===code),
   primaryViewRoom&&primaryViewRoom.code===code?primaryViewRoom:null]
   .forEach(r=>{if(r)r.avatar=avatar});
  let res=await rpc('onyx_room_set_avatar',{...roomAuth(code),p_avatar:avatar},10000);
  let status=res.v&&typeof res.v==='object'?res.v.status:res.v;
  if(!res.err&&status==='forbidden'){alert('إعدادات الغرفة للي عملها أو البرايمري أدمن بس 🔒');return}
+ if(!res.err&&status==='ok'){let[s2,b2]=B(),l2=(b2.rooms||[]).find(x=>x.code===code);
+  if(l2&&l2.avatarPending){l2.avatarPending=false;save(s2)}}
  roomSettings(code);
  let note=$q('#roomSettingsNote');
  if(note)note.textContent=(!res.err&&status==='ok')
@@ -1256,7 +1258,8 @@ window.removeRoomMember=async function(code,name){let r=findRoomAny(code);if(!r)
  if(!res.err&&status==='creator')
   return alert('مش هتقدر تشيل اللي عمل الغرفة 👑');
  let[s,b]=B(),local=(b.rooms||[]).find(x=>x.code===code);
- if(local){local.members=(local.members||[]).filter(m=>m!==name);save(s)}
+ if(local){local.members=(local.members||[]).filter(m=>m!==name);
+  local.removed=local.removed||{};local.removed[name]=Date.now();save(s)}
  [primaryRoomsCache.find(x=>x.code===code),
   primaryViewRoom&&primaryViewRoom.code===code?primaryViewRoom:null]
   .forEach(x=>{if(x){x.members=(x.members||[]).filter(m=>m!==name);
@@ -1282,9 +1285,9 @@ function applyRoomRpc(code,v){
  let[s,b]=B(),r=(b.rooms||[]).find(x=>x.code===code);if(!r)return;let ch=false;
  if(v.name&&r.name===code&&v.name!==code){r.name=v.name;ch=true}
  if(v.creator&&r.creator!==v.creator){r.creator=v.creator;ch=true}
- if('avatar' in v&&r.avatar!==(v.avatar||null)){r.avatar=v.avatar||null;ch=true}
+ if('avatar' in v&&!r.avatarPending&&r.avatar!==(v.avatar||null)){r.avatar=v.avatar||null;r.avatarAt=Date.now();ch=true}
  if(Array.isArray(v.members)&&v.members.length){
-  let m=[...new Set([...(r.members||[]),...v.members])];
+  let m=[...new Set([...(r.members||[]),...v.members])].filter(x=>!(r.removed||{})[x]);
   if(m.length!==(r.members||[]).length){r.members=m;ch=true}}
  if(ch)save(s)}
 /* Edit 74: room names are unique (normalised like usernames: case,
@@ -1450,12 +1453,12 @@ async function syncRoomMembers(force){
    if(!room)return;
    /* Edit 75: central member list is authoritative, so a removed
       member disappears here too (union would resurrect them). */
-   let merged=[...new Set((o.members||[]).filter(m=>m&&!isTestName(m)))];
+   let merged=[...new Set((o.members||[]).filter(m=>m&&!isTestName(m)&&!(room.removed||{})[m]))];
    if(merged.length&&(merged.length!==(room.members||[]).length
      ||merged.some(m=>!(room.members||[]).includes(m)))){
      room.members=merged;changed=true}
    if(o.creator&&room.creator!==o.creator){room.creator=o.creator;changed=true}
-   if('avatar' in o&&room.avatar!==(o.avatar||null)){room.avatar=o.avatar||null;changed=true}
+   if('avatar' in o&&!room.avatarPending&&room.avatar!==(o.avatar||null)){room.avatar=o.avatar||null;room.avatarAt=Date.now();changed=true}
    if(room.name===room.code&&o.name&&o.name!==o.code){room.name=o.name;changed=true}});
   if(changed)save(s2);
   return changed}catch(e){return false}}
