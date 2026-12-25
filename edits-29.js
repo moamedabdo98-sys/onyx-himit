@@ -354,7 +354,7 @@ function drawerHtml(){
   ${item('👤','ملفي وإنجازاتي','bigView(\'profile\')')}
   ${item('🖼️','الصورة الشخصية وإعدادات الحساب','bigView(\'account\')')}
   ${item('📝','ملاحظاتي','bigView(\'notes\')')}
-  ${item('🎓','شهادة إنجاز','bigView(\'cert\')')}
+  ${typeof isPrimary==='function'&&isPrimary()?item('🎓','شهادة إنجاز','bigView(\'cert\')'):''}
   <div class="dhead">⚙️ الإعدادات</div>
   ${item('⚙️','الإعدادات','bigView(\'settings\')')}
   ${item('🌙','الوضع الليلي / النهاري','toggleTheme()')}
@@ -707,6 +707,8 @@ function paintRoomLbRows(){let el=$q('#roomLbRows');if(!el)return;let rows=roomL
    name, stars) -- nothing above, nothing below, no rooms. No +/friend
    buttons, no admin badges, no gold "me" box on the owner's row. */
 window.printLeaderboardPage=function(){
+ /* Edit 79: leaderboard export is PRIMARY ADMIN only. */
+ if(!(typeof isPrimary==='function'&&isPrimary()))return alert('تصدير الصدارة للبرايمري أدمن بس 🔒');
  let old=document.getElementById('lbPrintArea');if(old)old.remove();
  let rows=lbCache.slice(0,10).map((r,i)=>`<div class="lbPrintRow">
    <b class="lbPrintRank">${['🥇','🥈','🥉'][i]||(i+1)}</b>
@@ -726,7 +728,7 @@ function renderLeaderboard(){
  navEnter('big-leaderboard');paintChrome();
  app.innerHTML=head('🏆 لوحة الصدارة')+
  `<div style="display:flex;justify-content:flex-end;margin-bottom:12px">
-   <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);font-weight:900;padding:10px 22px;margin-inline-end:8px" onclick="printLeaderboardPage()">📄 صدّر الصدارة PDF</button>
+   ${typeof isPrimary==='function'&&isPrimary()?`<button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);font-weight:900;padding:10px 22px;margin-inline-end:8px" onclick="printLeaderboardPage()">📄 صدّر الصدارة PDF</button>`:''}
    <button id="lbRefresh" class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900;padding:10px 22px" onclick="refreshLeaderboard()">🔄 حدّث الصدارة</button></div>`+
  card('🏆 صدارة '+(lbSubject==='all'?'كل المواد':DATA.find(x=>x.id===lbSubject).ar),
  `<div class="seg">${[['all','🌟 الكل'],...DATA.map(x=>[x.id,x.icon+' '+x.ar])].map(([id,l])=>`<button class="${lbSubject===id?'on':''}" onclick="lbSet('s','${id}')">${l}</button>`).join('')}</div>
