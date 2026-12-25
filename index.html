@@ -313,15 +313,46 @@ async function pullAdminProgress(){if(!user||!isAdmin)return;
  let r=await rpc('onyx_admin_progress',{p_aid:aid,p_token:tok});
  if(r.err)return; if(!r.v||typeof r.v!=='object'){syncWarn();return} /* invalid token: say so, no blind push */
  applyServerProgress(u,r.v);afterPull(u,before);sbSaveProgress()}
+/* Edit 41: a local-only account (created while the server did not answer,
+   e.g. كيرلس هاني) stayed invisible forever: on open the student is already
+   logged in locally, has no central token, and pullStudentProgress just
+   returned -- registration only happened on a fresh manual login, which
+   never comes. Now opening the site auto-registers every local account on
+   the device centrally via onyx_register_local (the stored SHA-256 hash is
+   the same credential the server stores; no plaintext password needed),
+   issues a token for the current user, then pull-merge-push proceeds.
+   Before supabase-v41.sql runs the RPC errors and this retries on later
+   syncs (5 min apart), so nothing breaks. */
+let centralTried={},centralDone=new Set();
+async function ensureCentral(){
+ let users={};try{users=JSON.parse(localStorage.getItem('onyx_users')||'{}')}catch(e){}
+ let names=Object.keys(users).filter(n=>/^[0-9a-f]{64}$/.test(users[n]||'')&&!adminId(n));
+ let curOk=!!(user&&!isAdmin&&localStorage.getItem('onyx_token'));
+ for(let name of names){
+  if(centralDone.has(name))continue;
+  if(name===user&&curOk){centralDone.add(name);continue}
+  if(centralTried[name]&&Date.now()-centralTried[name]<300000)continue;
+  centralTried[name]=Date.now();
+  let rr=await rpc('onyx_register_local',{p_name:name,p_pass_hash:users[name]},15000);
+  if(rr.err||!rr.v)continue; /* offline / v41 SQL not run yet: retry later */
+  if(rr.v.status==='ok'){centralDone.add(name);
+   if(name===user&&!isAdmin){localStorage.setItem('onyx_token',rr.v.token);
+    applyServerProgress(user,rr.v.progress);curOk=true}}
+  else if(name===user&&!isAdmin)syncWarn() /* exists/duplicate/cancelled: re-login fixes */
+ }
+ return curOk}
 async function pullStudentProgress(){if(!user||isAdmin)return;
- let u=user,tok=localStorage.getItem('onyx_token');if(!tok)return;
+ let u=user,tok=localStorage.getItem('onyx_token');
+ if(!tok){if(!await ensureCentral())return;tok=localStorage.getItem('onyx_token');if(!tok)return}
  let before=progCounts(readProg('onyx_'+u));
  let r=await rpc('onyx_get_progress',{p_name:u,p_token:tok});
  if(r.err)return; if(!r.v||typeof r.v!=='object'){syncWarn();return} /* invalid token / SQL missing: say so */
  applyServerProgress(u,r.v);afterPull(u,before);sbSaveProgress()}
 let lastSync=0;
-async function syncProgress(force){if(!user)return;let now=Date.now();
+async function syncProgress(force){let now=Date.now();
  if(!force&&now-lastSync<20000)return;lastSync=now;
+ await ensureCentral(); /* edit 41: register local accounts on open, even logged out/admin */
+ if(!user)return;
  if(isAdmin)await pullAdminProgress();else await pullStudentProgress();
  syncRooms()}
 /* Edit 33: rooms were local-only. Register this account's rooms centrally
@@ -425,7 +456,7 @@ let pr=await sb('progress?name=eq.'+sbEnc(n)+'&select=data');if(pr&&pr.length)ap
 else{let users=JSON.parse(localStorage.getItem('onyx_users')||'{}');
 /* Edit 40: never silently create a local-only account -- it never reaches
    the admin panel or other devices. Existing local accounts may still log
-   in (next online login registers them centrally via onyx_login). */
+   in (edit 41: opening the site auto-registers them centrally). */
 if(!(n in users))return alert('السيرفر مش بيرد دلوقتي، فالتسجيل ما كملش 📡 اتأكد من النت وحاول تاني، علشان حسابك يتسجل مركزيًا ويظهر تقدمك على أي جهاز.');
 if(n in users&&users[n]!==h)return alert(users[n]===null?'كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق':'كلمة السر غلط');
 if(!(n in users)){let d=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');d[n]=Date.now();localStorage.setItem('onyx_user_dates',JSON.stringify(d))}
@@ -1533,7 +1564,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=40;
+ const ONYX_BUILD=41;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
