@@ -221,7 +221,7 @@ window.login=async function(){
   /* central enforcement when the v29 SQL is installed; harmless before that */
   try{let tok=localStorage.getItem('onyx_token');
    if(tok){let r=await rpc('onyx_device_claim',{p_name:user,p_token:tok,p_device:DEV_FP});
-    if(!r.err&&r.v&&r.v.status==='limit'){alert('الجهاز ده عليه حسابين بالفعل، ومش هينفع حساب تالت 🔐');logout();return}}}catch(e){}
+    if(!r.err&&r.v&&r.v.status==='limit'){alert('الجهاز ده عليه حسابين بالفعل، ومش هينفع حساب تالت 🔐');logout(true);return}}}catch(e){}
   heartbeat();syncLedger();
  }
 };
@@ -466,7 +466,7 @@ function drawerHtml(){
   ${item('🌙','الوضع الليلي / النهاري','toggleTheme()')}
   ${item('🔍','بحث في المنهج','showSearch()')}
   ${isAdmin?item('🛠️','لوحة الإدارة','adminPanel()'):''}
-  ${user?item('🚪','تسجيل الخروج','if(confirm(\'تسجل خروج؟\'))logout()'):''}
+  ${user?item('🚪','تسجيل الخروج','askLogout()'):''}
  </aside>`;
 }
 window.openDrawer=function(){let w=$q('#onyxDrawerWrap');
@@ -998,7 +998,7 @@ function renderAccount(){
    <p>📱 حسابات الجهاز ده: <b>${accs.length} من 2</b>${accs.length?' — '+accs.map(escH).join('، '):''}</p>
    <p class="dim">كل جهاز يقدر يعمل حسابين بس، عشان محدش يعمل حسابات وهمية بمجرد لينك الموقع.</p>
    <button class="pill pressable" onclick="bigView('settings')">⚙️ باقي الإعدادات</button>
-   <button class="pill pressable" style="background:#e11d48;color:#fff;font-weight:900" onclick="if(confirm('تسجل خروج؟'))logout()">🚪 تسجيل الخروج</button>`)+'</section>';scrollTo(0,0);
+   <button class="pill pressable" style="background:#e11d48;color:#fff;font-weight:900" onclick="askLogout()">🚪 تسجيل الخروج</button>`)+'</section>';scrollTo(0,0);
 }
 function renderSettings(){
  navEnter('big-settings');paintChrome();let[,b]=B();
@@ -1012,7 +1012,7 @@ function renderSettings(){
    <button class="ditem pressable" onclick="bigNotify()"><span class="di">🔔</span>تفعيل الإشعارات</button>
    <button class="ditem pressable" onclick="bigView('offline')"><span class="di">📴</span>وضع الأوفلاين</button>
    <button class="ditem pressable" onclick="bigView('notes')"><span class="di">📝</span>ملاحظاتي</button>
-   <button class="ditem pressable" style="background:#e11d48;color:#fff" onclick="if(confirm('تسجل خروج؟'))logout()"><span class="di">🚪</span>تسجيل الخروج</button>
+   <button class="ditem pressable" style="background:#e11d48;color:#fff" onclick="askLogout()"><span class="di">🚪</span>تسجيل الخروج</button>
   </div>`)+card('⭐ جدول قيم النجوم',starTableHtml()+`<div style="margin-top:12px">${exportPdfBtn('جدول قيم النجوم - ONYX','صدّر جدول النجوم PDF','card')}</div>`)+'</section>';scrollTo(0,0);
 }
 /* ---------- friend requests: send / accept / reject (edit 49) ----------

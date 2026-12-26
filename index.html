@@ -621,7 +621,57 @@ if(!(n in users)){let d=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}'
 users[n]=h;localStorage.setItem('onyx_users',JSON.stringify(users))}
 await ensureAccountType(n,newAcct);user=n}
 localStorage.setItem('onyx_user',user);sbSaveProgress();render();if(typeof isNew!=='undefined'&&isNew&&window.avatarStep)avatarStep()}
-function logout(){navStack=[];lastView=null;localStorage.removeItem('onyx_user');localStorage.removeItem('onyx_token');localStorage.removeItem('onyx_admin_token');localStorage.removeItem('onyx_admin_id');sessionStorage.removeItem('onyx_admin');user=null;isAdmin=false;render()}
+/* Edit 107: a visitor pressing logout is asked to rate the site first --
+   five stars, opinion optional. The rating goes to the admins through the
+   same «قول رأيك» message channel, so no new SQL. Skipping logs out with
+   no rating; cancelling stays logged in. Students/admins log out as
+   before. logout(true) forces it (device-limit kick). */
+let visitorRatingOpen=false;
+function doLogout(){navStack=[];lastView=null;localStorage.removeItem('onyx_user');localStorage.removeItem('onyx_token');localStorage.removeItem('onyx_admin_token');localStorage.removeItem('onyx_admin_id');sessionStorage.removeItem('onyx_admin');user=null;isAdmin=false;render()}
+function logout(force){if(!force&&user&&!isAdmin&&accountTypeOf(user)==='visitor'){showVisitorRating();return}doLogout()}
+function askLogout(){if(user&&!isAdmin&&accountTypeOf(user)==='visitor')logout();else if(confirm('تسجل خروج؟'))logout()}
+async function sendVisitorRating(name,tok,stars,opinion){
+ let m='⭐ تقييم زائر عند تسجيل الخروج: '+stars+'/5 نجوم'+(opinion?'\nرأيه: '+opinion:'');
+ try{if(tok){let rr=await rpc('onyx_send_message',{p_name:name,p_aid:null,p_token:tok,p_msg:m});
+  if(!rr.err&&rr.v)return true}}catch(e){}
+ try{let r=await sb('messages',{method:'POST',body:JSON.stringify({user_name:name,msg:m})});
+  if(r!==null)return true}catch(e){}
+ try{let f=JSON.parse(localStorage.getItem('onyx_feedback')||'[]');f.push({user:name,msg:m,at:Date.now()});localStorage.setItem('onyx_feedback',JSON.stringify(f))}catch(e){}
+ return false}
+function showVisitorRating(){if(visitorRatingOpen||document.getElementById('visitorRating'))return;visitorRatingOpen=true;
+ let name=user,tok=localStorage.getItem('onyx_token'),stars=0;
+ let w=document.createElement('div');w.id='visitorRating';w.setAttribute('role','dialog');
+ w.setAttribute('aria-label','قيّم الموقع قبل ما تمشي');
+ w.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(5,10,25,.72);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto';
+ w.innerHTML=`<div class="glass anim-pop" style="max-width:440px;width:100%;text-align:center;padding:28px 22px;border-radius:24px;margin:auto">
+ <div style="font-size:44px">⭐</div><h2 style="margin:8px 0;font-size:24px;font-weight:900">قبل ما تمشي، قيّم الموقع</h2>
+ <p class="dim" style="margin:0 0 6px">تدينا كام نجمة؟</p>
+ <div data-v="stars" dir="ltr" style="display:flex;justify-content:center;gap:4px;margin:8px 0 4px">${[1,2,3,4,5].map(i=>`<button type="button" data-star="${i}" aria-label="${i} نجوم" class="pressable" style="background:none;border:0;font-size:42px;line-height:1;cursor:pointer;color:#64748b;padding:2px">☆</button>`).join('')}</div>
+ <p data-v="hint" class="dim" style="margin:0 0 14px;font-weight:800">علّم على عدد النجوم ⭐</p>
+ <textarea data-v="opinion" rows="3" maxlength="500" placeholder="قول رأيك في الموقع… (اختياري)" style="width:100%;padding:12px 14px;border-radius:14px;border:2px solid var(--border,#8884);background:transparent;color:inherit;font-weight:700;font-size:16px;box-sizing:border-box;resize:vertical"></textarea>
+ <div class="row" style="gap:10px;margin-top:18px">
+ <button type="button" data-v="send" class="pressable" style="flex:1;padding:15px 10px;border-radius:16px;border:2px solid var(--gold);background:rgba(201,162,39,.12);font-weight:900;font-size:17px;cursor:pointer">ابعت التقييم واخرج ⭐</button>
+ <button type="button" data-v="skip" class="pressable" style="flex:1;padding:15px 10px;border-radius:16px;border:2px solid var(--border,#8884);font-weight:900;font-size:17px;cursor:pointer">تخطي واخرج 🚪</button>
+ </div>
+ <button type="button" data-v="cancel" style="margin-top:14px;background:none;border:0;text-decoration:underline;color:var(--dim);font-weight:800;cursor:pointer">إلغاء، هكمل في الموقع</button>
+ </div>`;
+ const labels=['','نجمة واحدة 😞','نجمتين 😐','3 نجوم 🙂','4 نجوم 😄','5 نجوم 🤩'];
+ function paint(){w.querySelectorAll('[data-star]').forEach(b=>{let i=+b.dataset.star;
+  b.textContent=i<=stars?'★':'☆';b.style.color=i<=stars?'#f5c542':'#64748b'});
+  w.querySelector('[data-v=hint]').textContent=stars?labels[stars]:'علّم على عدد النجوم ⭐'}
+ w.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{stars=+b.dataset.star;paint()});
+ function close(){visitorRatingOpen=false;w.remove()}
+ w.querySelector('[data-v=cancel]').onclick=close;
+ w.querySelector('[data-v=skip]').onclick=()=>{close();doLogout()};
+ w.querySelector('[data-v=send]').onclick=async e=>{
+  if(!stars){w.querySelector('[data-v=hint]').textContent='اختار عدد النجوم الأول ⭐ أو دوس تخطي';return}
+  let btn=e.currentTarget;btn.disabled=true;btn.textContent='بيتبعت… ⏳';
+  let opinion=w.querySelector('[data-v=opinion]').value.trim();
+  try{let st=readProg('onyx_'+name);st.big=st.big||{};st.big.visitorRating={stars,opinion,at:Date.now()};writeProgress(name,st)}catch(err){}
+  await sendVisitorRating(name,tok,stars,opinion);
+  close();doLogout()};
+ document.body.appendChild(w);paint()}
+
 function render(){adminOpen=false;navEnter('home');paintChrome();scrollTo(0,0);
 if(!user){app.innerHTML=`<section class="login anim-rise"><div class="anim-floaty" style="font-size:60px">🎓</div><h1 class="grad">أهلًا بيك 👋</h1>
 <p class="dim rel" style="margin-top:8px">كل مواد الكلية في مكان واحد: 73 محاضرة ووحدة بتلخيصاتها، 1101 سؤال بنك + 611 سؤال تدريب مختلف، 162 سؤال كود 💻، و461 صف «لو شفت افتكر».</p>
@@ -2165,7 +2215,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=106;
+ const ONYX_BUILD=107;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
