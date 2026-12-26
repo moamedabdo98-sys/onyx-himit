@@ -43,76 +43,65 @@ else if(v==='access'){h=card('🔠 خط واختصارات',`<p>حجم الخط:
 else if(v==='settings'){h=card('⚙️ الإعدادات',`<p>👤 الحساب: <b>${esc(user)}</b></p><div style="display:grid;gap:10px"><button class="pill pressable" onclick="toggleTheme()">🌙/☀️ تبديل المظهر</button><button class="pill pressable" onclick="bigView('access')">🔠 حجم الخط والاختصارات</button><button class="pill pressable" onclick="bigNotify()">🔔 تفعيل الإشعارات</button><button class="pill pressable" onclick="bigView('offline')">📴 وضع الأوفلاين</button><button class="pill pressable" onclick="bigView('notes')">📝 ملاحظاتي</button><button class="pill pressable" style="background:#e11d48;color:#fff;font-weight:900" onclick="if(confirm('تسجل خروج؟'))logout()">🚪 تسجيل الخروج</button></div><p class="dim" id="notifyOut">${'Notification' in window?'حالة الإشعارات: '+Notification.permission:'الإشعارات مش مدعومة في المتصفح ده'}</p>`)}
 else if(v==='points'){h=card('🔥 نقاط وسلسلة أيام',`<p style="font-size:24px">⭐ ${points(s)} نقطة</p><p style="font-size:20px">🔥 سلسلة ${streak(b)} يوم — أيام مذاكرتك: ${b.days.length}</p><p class="dim">كل إجابة صح 10 نقاط، محاضرة تخلصها 20، وفي الامتحان كل إجابة صح على حسب صعوبتها: سهل 5، متوسط 10، صعب 20 — وتحدي اليوم بونص.</p>`)}
 app.innerHTML=head(feats.find(f=>f[0]===v)[1]+' '+feats.find(f=>f[0]===v)[2])+h+'</section>';};
-/* Edit 43: one certificate renderer for own cert + primary-admin student
-   cert (admin panel). Print button only for the PRIMARY ADMIN. */
-window.certHtml=function(name,st){let pts=st.pts||0,lvl=pts>=1000?'🏆 أسطورة ONYX':pts>=500?'🥇 نجم الدفعة':pts>=200?'🥈 ماشي صح يا بطل':'🌱 بداية قوية';
+/* Edit 133: many certificate types, NAME ONLY -- no points/streak/
+   answers/lectures/exams/photo/date on the certificate. Wording and
+   colours/shape change with the type Abouda picks in the cert maker. */
+window.CERT_TYPES={
+ daily:{icon:'🌅',label:'الصدارة اليومية',title:'شهادة الصدارة اليومية',accent:'#d97706',accent2:'#f59e0b',bg:'#fffbeb',word:'قد حقق الصدارة في اللوحة اليومية على موقع ONYX، تقديرًا لاجتهاده وتميّزه اليوم 🌅'},
+ weekly:{icon:'📅',label:'الصدارة الأسبوعية',title:'شهادة الصدارة الأسبوعية',accent:'#2563eb',accent2:'#7c3aed',bg:'#eff6ff',word:'قد حقق الصدارة في اللوحة الأسبوعية على موقع ONYX، تقديرًا لاستمراره واجتهاده طوال الأسبوع 📅'},
+ monthly:{icon:'👑',label:'الصدارة الشهرية',title:'شهادة الصدارة الشهرية',accent:'#047857',accent2:'#0d9488',bg:'#ecfdf5',word:'قد حقق الصدارة في اللوحة الشهرية على موقع ONYX، تقديرًا لتميّزه واستمراره طوال الشهر 👑'},
+ subject:{icon:'📚',label:'صدارة مادة',title:'شهادة صدارة مادة',accent:'#be185d',accent2:'#db2777',bg:'#fdf2f8',word:null},
+ overall:{icon:'🏆',label:'الصدارة العامة',title:'شهادة الصدارة العامة',accent:'#92400e',accent2:'#c9a227',bg:'#fffdf4',word:'قد حقق الصدارة العامة على موقع ONYX، تقديرًا لاجتهاده وتميّزه بين زملائه 🏆'},
+ general:{icon:'🎓',label:'شهادة إنجاز',title:'شهادة إنجاز',accent:'#4c1d95',accent2:'#7c3aed',bg:'#f5f3ff',word:'تقديرًا لاجتهاده وتميّزه في مذاكرة مواد الدفعة على موقع ONYX 🎓'}};
+window.certHtml=function(name,opt){opt=opt||{};let t=CERT_TYPES[opt.type]||CERT_TYPES.general;
+ let subj=opt.type==='subject'?((DATA.find(x=>x.id===opt.subject)||{}).ar||opt.subject||'المادة'):'';
+ let title=opt.type==='subject'?('شهادة صدارة مادة '+subj):t.title;
+ let word=opt.type==='subject'?('قد حقق الصدارة في مادة «'+subj+'» على موقع ONYX، تقديرًا لاجتهاده وتميّزه فيها 📚'):t.word;
 return `<style>
 #certBox{position:relative;overflow:hidden;box-sizing:border-box;aspect-ratio:297/210;max-width:980px;margin:auto;border-radius:18px;text-align:center;color:#1e1b4b;
- background:radial-gradient(ellipse at 15% 0%,rgba(124,58,237,.20),transparent 55%),radial-gradient(ellipse at 85% 100%,rgba(201,162,39,.28),transparent 55%),linear-gradient(135deg,#fffdf4,#fdf6e0 45%,#f5eeda);
- border:3px solid #c9a227;box-shadow:0 24px 60px rgba(30,27,75,.35),inset 0 0 0 6px #fffdf4,inset 0 0 0 8px rgba(201,162,39,.65);
- padding:clamp(18px,4.5%,44px) clamp(16px,5%,56px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.2%,12px);
+ background:radial-gradient(ellipse at 15% 0%,${t.accent2}33,transparent 55%),radial-gradient(ellipse at 85% 100%,${t.accent}40,transparent 55%),linear-gradient(135deg,#fff,${t.bg} 55%,#fff);
+ border:3px solid ${t.accent};box-shadow:0 24px 60px rgba(30,27,75,.35),inset 0 0 0 6px #fff,inset 0 0 0 8px ${t.accent}99;
+ padding:clamp(18px,4.5%,44px) clamp(16px,5%,56px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.6%,16px);
  -webkit-print-color-adjust:exact;print-color-adjust:exact}
 #certBox *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-/* Edit 47: cap was a giant centred ::before overlay sitting on the text.
-   Now it is a small cap in normal flow above the title, and all cert
-   content stacks above the decorative corners. */
 #certBox>*{position:relative;z-index:1}
-#certBox .cert-cap{font-size:clamp(34px,5vw,52px);line-height:1;margin:0}
-#certBox .cert-name-row{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
-#certBox .cert-photo{width:clamp(52px,7vw,72px);height:clamp(52px,7vw,72px);border-radius:50%;object-fit:cover;border:3px solid #c9a227;box-shadow:0 6px 18px rgba(146,64,14,.35);flex:none}
-#certBox .corner{position:absolute;width:64px;height:64px;border:4px solid #7c3aed;opacity:.85;pointer-events:none}
+#certBox .cert-cap{font-size:clamp(40px,6vw,64px);line-height:1;margin:0}
+#certBox .corner{position:absolute;width:64px;height:64px;border:4px solid ${t.accent2};opacity:.85;pointer-events:none}
 #certBox .c1{top:12px;inset-inline-start:12px;border-inline-end:0;border-bottom:0;border-start-start-radius:14px}
 #certBox .c2{top:12px;inset-inline-end:12px;border-inline-start:0;border-bottom:0;border-start-end-radius:14px}
 #certBox .c3{bottom:12px;inset-inline-start:12px;border-inline-end:0;border-top:0;border-end-start-radius:14px}
 #certBox .c4{bottom:12px;inset-inline-end:12px;border-inline-start:0;border-top:0;border-end-end-radius:14px}
-#certBox .cert-brand{font-weight:900;letter-spacing:.35em;color:#7c3aed;font-size:clamp(12px,2vw,17px)}
-#certBox .cert-title{margin:0;font-size:clamp(30px,6vw,58px);font-weight:900;line-height:1.15;
- background:linear-gradient(90deg,#4c1d95,#7c3aed 40%,#c9a227 75%,#92400e);-webkit-background-clip:text;background-clip:text;color:transparent}
-#certBox .cert-sub{margin:0;color:#57534e;font-weight:700;font-size:clamp(13px,2.2vw,19px)}
-#certBox .cert-name{margin:0;font-size:clamp(26px,5.2vw,50px);font-weight:900;color:#1e1b4b;
- border-bottom:3px solid;border-image:linear-gradient(90deg,transparent,#c9a227,transparent) 1;padding:0 clamp(18px,6%,64px) 6px}
-#certBox .cert-stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px}
-#certBox .cert-stat{background:rgba(255,255,255,.75);border:2px solid rgba(201,162,39,.7);border-radius:16px;padding:8px 16px;min-width:104px}
-#certBox .cert-stat b{display:block;font-size:clamp(18px,3vw,27px);color:#4c1d95}
-#certBox .cert-stat span{font-size:12.5px;font-weight:800;color:#78716c}
+#certBox .cert-brand{font-weight:900;letter-spacing:.35em;color:${t.accent2};font-size:clamp(12px,2vw,17px)}
+#certBox .cert-title{margin:0;font-size:clamp(30px,6vw,58px);font-weight:900;line-height:1.2;color:${t.accent}}
+#certBox .cert-sub{margin:0;color:#44403c;font-weight:700;font-size:clamp(14px,2.4vw,21px);line-height:1.7;max-width:820px}
+#certBox .cert-name{margin:0;font-size:clamp(30px,5.6vw,56px);font-weight:900;color:#1e1b4b;
+ border-bottom:3px solid;border-image:linear-gradient(90deg,transparent,${t.accent},transparent) 1;padding:0 clamp(18px,6%,64px) 8px}
 #certBox .cert-foot{width:100%;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:2px;color:#57534e;font-weight:700;font-size:clamp(11px,1.8vw,15px)}
 #certBox .seal{position:relative;width:clamp(72px,11vw,104px);height:clamp(72px,11vw,104px);flex:none;border-radius:50%;
- background:radial-gradient(circle at 35% 30%,#fde68a,#c9a227 55%,#92400e);border:3px dashed rgba(255,253,244,.9);
+ background:radial-gradient(circle at 35% 30%,#fde68a,${t.accent} 55%,#78350f);border:3px dashed rgba(255,253,244,.9);
  box-shadow:0 10px 24px rgba(146,64,14,.45),inset 0 0 0 5px rgba(146,64,14,.35);
  display:grid;place-items:center;color:#fffdf4;font-weight:900;text-align:center;line-height:1.1}
 #certBox .seal small{display:block;font-size:9px;letter-spacing:.25em}
 #certBox .seal::before,#certBox .seal::after{content:'';position:absolute;bottom:-26px;width:22px;height:38px;z-index:-1;
- background:linear-gradient(#7c3aed,#4c1d95);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+ background:linear-gradient(${t.accent2},${t.accent});clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
 #certBox .seal::before{inset-inline-start:12px;transform:rotate(14deg)}
 #certBox .seal::after{inset-inline-end:12px;transform:rotate(-14deg)}
 @media print{
  @page{size:A4 landscape;margin:0}
- /* Edit 43: certificate printing is PRIMARY ADMIN only -- a plain Ctrl+P
-    (no .print-cert class, which only printCert adds after its guard)
-    never includes the certificate. */
  body:not(.print-cert) #certBox{display:none!important}
  body.print-cert{margin:0;background:#fff}
  body.print-cert>*:not(#certBox){display:none!important}
- body.print-cert #certBox .cert-title{background:none;color:#4c1d95}
  body.print-cert #certBox{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:0;box-shadow:none;margin:0}
 }
 </style><div id="certBox">
 <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
 <div class="cert-brand" dir="ltr">ONYX • HIMIT</div>
-<div class="cert-cap" aria-hidden="true">🎓</div>
-<h2 class="cert-title">شهادة إنجاز 🏆</h2>
-<p class="cert-sub">تشهد <b>ONYX HIMIT</b> بأن الطالب/ة</p>
-<div class="cert-name-row">${st.avatar&&/^data:image\//.test(st.avatar)?`<img class="cert-photo" src="${esc(st.avatar)}" alt="">`:''}<h2 class="cert-name">${esc(name)}${adminBadge(name)}</h2></div>
-<p class="cert-sub">قد حقق مستوى <b>${lvl}</b> في مذاكرة مواد الدفعة، تقديرًا لاجتهاده واستمراره 🎓</p>
-<div class="cert-stats">
-<div class="cert-stat"><b>⭐ ${pts}</b><span>نقطة</span></div>
-<div class="cert-stat"><b>🔥 ${st.streak||0}</b><span>يوم سلسلة مذاكرة</span></div>
-<div class="cert-stat"><b>✅ ${st.right==null?'—':st.right+'/'+(st.ansN||0)}</b><span>إجابة صح</span></div>
-<div class="cert-stat"><b>🎓 ${st.doneN==null?'—':st.doneN}</b><span>محاضرة خلصها</span></div>
-<div class="cert-stat"><b>📝 ${st.exams==null?'—':st.exams}</b><span>امتحان</span></div>
-</div>
-${st.right!=null?`<p class="cert-sub" style="font-size:clamp(11px,1.7vw,14px)">⭐ ${pts} = ✅ ${st.right||0}×10 + 🎓 ${st.doneN||0}×20 + 📝 ${st.exams||0} امتحان (${st.examPts!=null?st.examPts:Math.max(0,pts-(st.right||0)*10-(st.doneN||0)*20-(st.bonus||0))} نقطة) + 🎁 ${st.bonus||0}</p>`:''}
-<div class="cert-foot"><span>📅 ${new Date().toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric'})}</span>
+<div class="cert-cap" aria-hidden="true">${t.icon}</div>
+<h2 class="cert-title">${esc(title)}</h2>
+<p class="cert-sub">تشهد <b>ONYX</b> بأن الطالب/ة</p>
+<h2 class="cert-name">${esc(name)}</h2>
+<p class="cert-sub">${esc(word)}</p>
+<div class="cert-foot"><span></span>
 <span class="seal"><span>ONYX<small>★ HIMIT ★</small></span></span>
 <span dir="ltr">Prepared by<br><b>Team: ONYX</b></span></div>
 </div>${isAdmin&&adminId(user)==='elsamahy'
