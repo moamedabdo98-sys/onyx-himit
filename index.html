@@ -330,7 +330,7 @@ function normAr(t){return String(t||'').toLowerCase()
  .replace(/[^a-z0-9\u0600-\u06FF]+/g,' ').trim()}
 function studentVerifyOne(kind,a){
  if(kind==='inst'){let inst=normAr(a.inst);
-  return inst.includes('معهد الشريف')||(inst.includes('المعهد العالي')&&inst.includes('اداره')&&inst.includes('تكنولوجيا'))}
+  return /(^|\s)الشريف(\s|$)/.test(inst)||(inst.includes('المعهد العالي')&&inst.includes('اداره')&&inst.includes('تكنولوجيا'))}
  if(kind==='cnt')return /(^|\s)(5|6|خمسه|سته|خمس|ست)(\s|$)/.test(normAr(a.cnt));
  if(kind==='dean')return /(^|\s)(احمد|رضوان)(\s|$)/.test(normAr(a.dean));
  let subj=normAr(a.subj),doc=normAr(a.doc);
@@ -2222,7 +2222,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=108;
+ const ONYX_BUILD=109;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
