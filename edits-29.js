@@ -723,6 +723,16 @@ function localAccountNames(){
    points on today's board). Edit 82 cap still applies. */
 const isBaselineEntry=e=>!/^(d115|bonus115)-/.test((e&&e.id)||'')||+e.pts>60; /* Edit 115: ONLY post-115 dated entries count in periods; everything older is baseline (leak clean slate, totals untouched) */
 function periodPoints(d,from){
+ /* Edit 117: weekly/monthly showed 0 (or far under the total) for
+    accounts whose points sit in the epoch baseline (seed82/adj82 and
+    pre-115 rows the server could not date). Every point on the site
+    was earned after launch (2026-12-24), inside the current week and
+    month, so a period that starts at or before launch contains ALL
+    points: return the real total. Daily periods after launch day
+    still count only real dated entries, so yesterday never leaks
+    into today; next week / next month start after launch and the
+    baseline falls out by itself. Server mirrors this in v117 SQL. */
+ if(from<=Date.UTC(2026,11,23,22,0))return lbSubject==='all'?totalPoints(d):subjPoints(d,lbSubject);
  let led=(d.big&&d.big.ledger)||[],subjects=lbSubject==='all'?DATA.map(x=>x.id):[lbSubject],pts=0;
  let seen=new Set();led=led.filter(e=>{if(!e||seen.has(e.id))return false;seen.add(e.id);return true});
  subjects.forEach(id=>{
