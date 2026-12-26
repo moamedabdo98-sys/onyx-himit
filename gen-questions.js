@@ -23,7 +23,13 @@
   function rng(seed) { var a = hash(seed); return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function shuf(arr, seed) { var a = arr.slice(), r = rng(seed); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function norm(s) { return String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, ' '); }
-  function cap(s, n) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); n = n || 120; if (s.length <= n) return s; var cut = s.slice(0, n); var sp = cut.lastIndexOf(' '); return (sp > n * 0.6 ? cut.slice(0, sp) : cut) + '…'; }
+  /* Edit 131: never truncate question/choice/answer/explanation text.
+     cap() used to cut long options at 120 chars and end them with '…',
+     so a student solving a long question could not read its completion.
+     It now only normalises whitespace and returns the FULL text.
+     Verified: generated count/order per subject are unchanged, so saved
+     progress indices do not shift. */
+  function cap(s, n) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
   function title(u) { return (u && (u.title_ar || u.title || u.title_en)) || 'محاضرة'; }
   /* Edit 125: generated questions never reveal their source — strip
      lecture/chapter/week/page/sheet references from question, choices,
