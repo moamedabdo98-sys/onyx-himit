@@ -6,7 +6,7 @@ function saveB(s){save(s)}
 function today(){return new Date().toISOString().slice(0,10)}
 function checkin(){let[s,b]=B();if(!b.days.includes(today())){b.days.push(today());saveB(s)}}
 function streak(b){let set=new Set(b.days),n=0,d=new Date();if(!set.has(today()))d.setDate(d.getDate()-1);while(set.has(d.toISOString().slice(0,10))){n++;d.setDate(d.getDate()-1)}return n}
-function points(s){let right=Object.values(s.ans||{}).filter(Boolean).length,done=Object.values(s.done||{}).filter(Boolean).length,exams=(s.exams||[]).length;return right*10+done*20+exams*50+((s.big&&s.big.bonus)||0)}
+function points(s){let right=Object.values(s.ans||{}).filter(Boolean).length,done=Object.values(s.done||{}).filter(Boolean).length,exams=(s.exams||[]).length;return right*10+done*20+exams*250+((s.big&&s.big.bonus)||0)}
 function seeded(seed){let h=2166136261;for(let c of String(seed)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h=Math.imul(h^h>>>15,2246822507);h^=h>>>13;return(h>>>0)/4294967296}}
 function pool(){let out=[];DATA.forEach(x=>allQ(x).forEach((o,i)=>{let q=o.q;let opts=q.choices||q.options;if(q&&opts&&opts.length&&typeof q.answer==='string'&&opts.includes(q.answer))out.push({subject:x.ar,q:q.question||q.q,options:opts,answer:q.answer,explain:q.explain_ar||q.explain||''})}));return out}
 function sample(seed,n){let r=seeded(seed),a=pool().slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)}
@@ -41,7 +41,7 @@ else if(v==='notes'){h=card('📝 ملاحظاتي',DATA.map(x=>`<label>${x.icon
 else if(v==='offline'){h=card('📴 وضع أوفلاين',`<p>${navigator.onLine?'🟢 انت أونلاين دلوقتي':'🔴 انت أوفلاين — الموقع شغال من النسخة المحفوظة'}</p><p class="dim">بعد أول فتح، المحاضرات والأسئلة بتتحفظ على جهازك وتشتغل من غير نت، والتقدم يتزامن لما النت يرجع. تقدر كمان تضيف الموقع لشاشتك الرئيسية من متصفحك.</p><button class="pill pressable" onclick="bigView('offline')">حدّث الحالة</button>`)}
 else if(v==='access'){h=card('🔠 خط واختصارات',`<p>حجم الخط: <b>${b.font}%</b></p><div style="display:flex;gap:8px"><button class="pill pressable" onclick="bigFont(-10)">A−</button><button class="pill pressable" onclick="bigFont(10)">A+</button><button class="pill pressable" onclick="bigFont(0)">رجوع للأصلي</button></div><p class="dim">اختصارات: <code>/</code> بحث فوري • <code>Esc</code> رجوع • <code>+</code>/<code>-</code> حجم الخط • <code>h</code> الرئيسية</p>`)}
 else if(v==='settings'){h=card('⚙️ الإعدادات',`<p>👤 الحساب: <b>${esc(user)}</b></p><div style="display:grid;gap:10px"><button class="pill pressable" onclick="toggleTheme()">🌙/☀️ تبديل المظهر</button><button class="pill pressable" onclick="bigView('access')">🔠 حجم الخط والاختصارات</button><button class="pill pressable" onclick="bigNotify()">🔔 تفعيل الإشعارات</button><button class="pill pressable" onclick="bigView('offline')">📴 وضع الأوفلاين</button><button class="pill pressable" onclick="bigView('notes')">📝 ملاحظاتي</button><button class="pill pressable" style="background:#e11d48;color:#fff;font-weight:900" onclick="if(confirm('تسجل خروج؟'))logout()">🚪 تسجيل الخروج</button></div><p class="dim" id="notifyOut">${'Notification' in window?'حالة الإشعارات: '+Notification.permission:'الإشعارات مش مدعومة في المتصفح ده'}</p>`)}
-else if(v==='points'){h=card('🔥 نقاط وسلسلة أيام',`<p style="font-size:24px">⭐ ${points(s)} نقطة</p><p style="font-size:20px">🔥 سلسلة ${streak(b)} يوم — أيام مذاكرتك: ${b.days.length}</p><p class="dim">كل إجابة صح 10 نقاط، محاضرة تخلصها 20، امتحان 50، وتحدي اليوم بونص.</p>`)}
+else if(v==='points'){h=card('🔥 نقاط وسلسلة أيام',`<p style="font-size:24px">⭐ ${points(s)} نقطة</p><p style="font-size:20px">🔥 سلسلة ${streak(b)} يوم — أيام مذاكرتك: ${b.days.length}</p><p class="dim">كل إجابة صح 10 نقاط، محاضرة تخلصها 20، امتحان 250، وتحدي اليوم بونص.</p>`)}
 app.innerHTML=head(feats.find(f=>f[0]===v)[1]+' '+feats.find(f=>f[0]===v)[2])+h+'</section>';};
 /* Edit 43: one certificate renderer for own cert + primary-admin student
    cert (admin panel). Print button only for the PRIMARY ADMIN. */
@@ -111,7 +111,7 @@ return `<style>
 <div class="cert-stat"><b>🎓 ${st.doneN==null?'—':st.doneN}</b><span>محاضرة خلصها</span></div>
 <div class="cert-stat"><b>📝 ${st.exams==null?'—':st.exams}</b><span>امتحان</span></div>
 </div>
-${st.right!=null?`<p class="cert-sub" style="font-size:clamp(11px,1.7vw,14px)">⭐ ${pts} = ✅ ${st.right||0}×10 + 🎓 ${st.doneN||0}×20 + 📝 ${st.exams||0}×50 + 🎁 ${st.bonus||0}</p>`:''}
+${st.right!=null?`<p class="cert-sub" style="font-size:clamp(11px,1.7vw,14px)">⭐ ${pts} = ✅ ${st.right||0}×10 + 🎓 ${st.doneN||0}×20 + 📝 ${st.exams||0}×250 + 🎁 ${st.bonus||0}</p>`:''}
 <div class="cert-foot"><span>📅 ${new Date().toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric'})}</span>
 <span class="seal"><span>ONYX<small>★ HIMIT ★</small></span></span>
 <span dir="ltr">Prepared by<br><b>Team: ONYX</b></span></div>

@@ -122,9 +122,9 @@ body.print-lb *,body.print-cert *{animation:none!important;transition:none!impor
 function B(){let s=store();s.big=s.big||{};let b=s.big;b.notes=b.notes||{};b.days=b.days||[];b.rooms=b.rooms||[];b.challenges=b.challenges||[];b.ledger=b.ledger||[];b.flashKnown=b.flashKnown||{};b.deletedRooms=b.deletedRooms||{};return[s,b]}
 function subjPoints(s,id){let right=Object.keys(s.ans||{}).filter(k=>k.startsWith(id+'q')&&s.ans[k]).length;
  let done=Object.keys(s.done||{}).filter(k=>k.startsWith(id)&&s.done[k]&&/^\d+$/.test(k.slice(id.length))).length;
- let exams=(s.exams||[]).filter(e=>e.subject===id).length;return right*10+done*20+exams*50}
+ let exams=(s.exams||[]).filter(e=>e.subject===id).length;return right*10+done*20+exams*250}
 /* Edit 46: ONE points formula everywhere (same as big-update points()
-   and server onyx_progress_points): right*10 + done*20 + exams*50 + bonus.
+   and server onyx_progress_points): right*10 + done*20 + exams*250 + bonus (edit 132: exam 50 -> 250).
    totalPoints used to sum per-subject points, silently dropping exams/
    answers whose subject key matched no DATA subject, so profile,
    leaderboard and certificate could show different totals. */
@@ -132,7 +132,7 @@ function statsBreakdown(s){let right=Object.values(s.ans||{}).filter(Boolean).le
  done=Object.values(s.done||{}).filter(Boolean).length,exams=(s.exams||[]).length,
  bonus=(s.big&&s.big.bonus)||0;
  return{right,ansN:Object.keys(s.ans||{}).length,doneN:done,exams,bonus,
-  total:right*10+done*20+exams*50+bonus}}
+  total:right*10+done*20+exams*250+bonus}}
 function totalPoints(s){return statsBreakdown(s).total}
 /* Edit 70, retuned in edit 71: star tiers beside the name. Every 200
    points = a star in a new colour; 2000 = shiny gold. Above 2000 it
@@ -217,8 +217,8 @@ window.exportPdfBtn=function(title,label,scope){
  return `<button class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900" onclick="exportSectionPdf('${title}',this,'${scope||''}')">📄 ${label||'صدّر القسم ده PDF'}</button>`};
 window.onyxStats=statsBreakdown;
 window.onyxBreakdownHtml=function(st){if(!st||st.right==null)return'';
- let t=st.right*10+(st.doneN||0)*20+(st.exams||0)*50+(st.bonus||0);
- return `<p class="dim" style="font-weight:800">⭐ النقاط = ✅ ${st.right} صح ×10 + 🎓 ${st.doneN||0} محاضرة ×20 + 📝 ${st.exams||0} امتحان ×50 + 🎁 بونص ${st.bonus||0} = <b>${t}</b></p>`};
+ let t=st.right*10+(st.doneN||0)*20+(st.exams||0)*250+(st.bonus||0);
+ return `<p class="dim" style="font-weight:800">⭐ النقاط = ✅ ${st.right} صح ×10 + 🎓 ${st.doneN||0} محاضرة ×20 + 📝 ${st.exams||0} امتحان ×250 + 🎁 بونص ${st.bonus||0} = <b>${t}</b></p>`};
 function avatarHtml(cls){try{let[,b]=B();if(b.avatar)return `<img class="${cls||'avatarImg'}" src="${b.avatar}" alt="">`}catch(e){}
  return `<span style="font-size:${cls==='avatarBig'?'84px':'30px'}">👤</span>`}
 function head(t){return `<section style="padding-top:20px"><button class="pressable" style="font-weight:800;color:var(--accent)" onclick="goBack()">→ رجوع</button><h1 style="font-size:30px;font-weight:900;margin:10px 0">${t}</h1>`}
@@ -416,17 +416,17 @@ function ledgerTick(){if(!user)return;let[s,b]=B(),cur=snapshot(s);
  let jump=window.__onyxMergeJump||{};window.__onyxMergeJump={};
  DATA.forEach(x=>{let d=cur[x.id]-(snap[x.id]||0)-(jump[x.id]||0);
   if(jump[x.id]){let recorded=b.ledger.filter(e=>e.subject===x.id).reduce((a,e)=>a+(+e.pts||0),0);
-   let missing=cur[x.id]-recorded-Math.max(0,Math.min(d,60));
+   let missing=cur[x.id]-recorded-Math.max(0,Math.min(d,250));
    if(missing>0){let id='adj82-'+x.id+'-'+cur[x.id];
     if(!b.ledger.some(e=>e.id===id)){b.ledger.push({id,t:0,subject:x.id,pts:missing});changed=true}}}
-  if(d>60){/* Edit 114/115: a jump this big in one 4s tick is not earning
-     (answer 10, lecture 20, exam 50 -- 60 is the most one action can
-     add); it is merged progress. Epoch baseline, never today. Edit 114
-     used 120 and the leak came through in <=120 chunks (Taher showed
-     1860 daily), hence 60 plus the merge marker above. */
+  if(d>250){/* Edit 114/115, cap raised in edit 132: a jump this big in
+     one 4s tick is not earning (answer 10, lecture 20, exam 250 since
+     edit 132 -- 250 is the most one action can add); it is merged
+     progress. Epoch baseline, never today. The merge marker above
+     still subtracts measured merge jumps before this cap applies. */
    let id='adj82-'+x.id+'-'+cur[x.id];
    if(!b.ledger.some(e=>e.id===id)){b.ledger.push({id,t:0,subject:x.id,pts:d});changed=true}}
-  else if(d!==0){let id='d115-'+x.id+'-'+(cur[x.id]-d)+'-'+cur[x.id]+'-'+day; /* Edit 115: new trusted format; pre-115 d- entries never count in periods */
+  else if(d!==0){let id='d132-'+x.id+'-'+(cur[x.id]-d)+'-'+cur[x.id]+'-'+day; /* Edit 132: dated deltas up to 250 (one exam); d115 entries (<=60) still trusted, pre-115 d- never count */
    if(!b.ledger.some(e=>e.id===id)){b.ledger.push({id,t:Date.now(),subject:x.id,pts:d});changed=true}}});
  if(jump.bonus){let recorded=b.ledger.filter(e=>e.subject==='bonus').reduce((a,e)=>a+(+e.pts||0),0);
   let missing=((s.big&&s.big.bonus)||0)-recorded;
@@ -778,7 +778,7 @@ function localAccountNames(){
    they belong to the all-time total, never to today/this week/this
    month (before this, opening the site after midnight put yesterday's
    points on today's board). Edit 82 cap still applies. */
-const isBaselineEntry=e=>!/^(d115|bonus115)-/.test((e&&e.id)||'')||+e.pts>60; /* Edit 115: ONLY post-115 dated entries count in periods; everything older is baseline (leak clean slate, totals untouched) */
+const isBaselineEntry=e=>{let id=(e&&e.id)||'';return !(/^(d115|bonus115)-/.test(id)&&+e.pts<=60)&&!(/^d132-/.test(id)&&+e.pts<=250)}; /* Edit 115/132: only trusted dated entries count in periods (d115 <=60, d132 <=250 = one exam); everything older/bigger is baseline */
 function periodPoints(d,from){
  /* Edit 117: weekly/monthly showed 0 (or far under the total) for
     accounts whose points sit in the epoch baseline (seed82/adj82 and
