@@ -25,6 +25,97 @@
   function norm(s) { return String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, ' '); }
   function cap(s, n) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); n = n || 120; if (s.length <= n) return s; var cut = s.slice(0, n); var sp = cut.lastIndexOf(' '); return (sp > n * 0.6 ? cut.slice(0, sp) : cut) + '…'; }
   function title(u) { return (u && (u.title_ar || u.title || u.title_en)) || 'محاضرة'; }
+  /* Edit 125: generated questions never reveal their source — strip
+     lecture/chapter/week/page/sheet references from question, choices,
+     answer and explanation alike (same transform, so answer still
+     matches its choice). */
+  function cleanSource(s) {
+    return String(s == null ? '' : s)
+      .replace(/Unit Two في الكتاب/g, 'الثقافة السيبرانية')
+      .replace(/Exercises Unit One \+ Two/g, 'Exercises')
+      .replace(/أي تدريبات على وحدتي الذكاء الاصطناعي والثقافة السيبرانية من الكتاب؛ نص التدريبات نفسه غير موجود في المادة، فالأسئلة من محتوى الوحدتين في الكتاب\/المصدر/g, 'تدريبات على الذكاء الاصطناعي والثقافة السيبرانية')
+      .replace(/Cyberculture p\.9/g, 'Cyberculture')
+      .replace(/^Unit Two$/g, 'Cyberculture')
+      .replace(/^Unit One$/g, 'Artificial Intelligence')
+      .replace(/^Unit Three$/g, 'ChatGPT')
+      .replace(/Exercises \+ Two/g, 'Exercises')
+      .replace(/تدريبات الوحدتين الأولى والثانية/g, 'تدريبات')
+      .replace(/وحدات 1–3 ص2–24 \+ جرامر \+ كتابة/g, 'موضوعات + جرامر + كتابة')
+      .replace(/Mid Term 20 marks/g, 'Mid Term')
+      .replace(/مهمة المحاضرة الختامية/g, 'مهمة ختامية')
+      .replace(/مهمة المحاضرة/g, 'مهمة')
+      .replace(/سؤالا المحاضرة الختاميان/g, 'سؤالان ختاميان')
+      .replace(/سؤال المحاضرة/g, 'سؤال')
+      .replace(/أمثلة المحاضرة/g, 'أمثلة')
+      .replace(/مثال المحاضرة/g, 'مثال')
+      .replace(/أجندة المحاضرة/g, 'الأجندة')
+      .replace(/جدول الملخص في آخر المحاضرة/g, 'جدول الملخص')
+      .replace(/حسب جدول المحاضرة/g, '')
+      .replace(/في آخر المحاضرة/g, '')
+      .replace(/في المحاضرة/g, '')
+      .replace(/المحاضرة وقفت/g, 'الشرح وقف')
+      .replace(/المحاضرة/g, 'الشرح')
+      .replace(/الشرائح/g, 'الشرح')
+      .replace(/ملف WEEK\d+ \(نفس الفصل\)/g, 'جزء تاني')
+      .replace(/\bWEEK\d+\b/g, '')
+      .replace(/سؤال الشيت/g, 'سؤال')
+      .replace(/من الشيت/g, '')
+      .replace(/\bChapter\s*\d+\b/gi, '')
+      .replace(/\bWeek\s*\d+\b/gi, '')
+      .replace(/\bUnit\s*(One|Two|Three|Four|Five|Six|\d+)\b/gi, '')
+      .replace(/\blecture\b/gi, '')
+      .replace(/\(p\.\s*\d+\)/gi, '')
+      .replace(/\bpage\s*\d+\b/gi, '')
+      .replace(/صفحة\s*\d+/g, '')
+      .replace(/⚠️ الفصل ده موجود في الكتاب بس، مفيش شرح مسلّمة له، ومظهرش في امتحاني 2023\/2024 — فأولويته أقل لكنه داخل الكتاب رسميًا/g, '⚠️ الموضوع ده أولويته أقل لكنه داخل المنهج رسميًا')
+      .replace(/⚠️ الفصل ده موجود في الكتاب بس، مفيش محاضرة مسلّمة له، ومظهرش في امتحاني 2023\/2024 — فأولويته أقل لكنه داخل الكتاب رسميًا/g, '⚠️ الموضوع ده أولويته أقل لكنه داخل المنهج رسميًا')
+      .replace(/شرائح/g, 'الشرح')
+      .replace(/السلايد/g, 'الجزء')
+      .replace(/سلايد/g, 'جزء')
+      .replace(/الشيت بيغطيه/g, 'التدريب بيغطيه')
+      .replace(/الشيت/g, 'التدريب')
+      .replace(/أخطاء مطبعية في الكتاب/g, 'أخطاء مطبعية')
+      .replace(/أخطاء الكتاب/g, 'أخطاء مطبعية')
+      .replace(/الكتاب بيشرحه/g, 'الشرح بيشرحه')
+      .replace(/في الكتاب/g, '')
+      .replace(/داخل الكتاب/g, 'داخل المنهج')
+      .replace(/ص\d+/g, '')
+      .replace(/\(جدول العلاقة 0-F\s*\)/g, '(جدول العلاقة 0-F)')
+      .replace(/Final\s*20\d\d(?:\s*Q[\d\-a-z]+)?/gi, '')
+      .replace(/\(صح\/غلط 2024\)/g, '(صح/غلط)')
+      .replace(/سؤال 2024:/g, 'سؤال:')
+      .replace(/في امتحان 2023/g, 'في الامتحان')
+      .replace(/امتحاني 2023\/2024/g, 'الامتحانات السابقة')
+      .replace(/\(عبارة بنك الأسئلة والامتحان بالنص\)/g, '')
+      .replace(/بنود أجندة \d+ و\d+/g, 'بنود الأجندة')
+      .replace(/\bPart\s*\d+\b/g, '')
+      .replace(/في فصل \d+/g, '')
+      .replace(/فصل \d+/g, '')
+      .replace(/صورة سبورة واحدة: /g, '')
+      .replace(/صورة سبورة: /g, '')
+      .replace(/سبورة: /g, '')
+      .replace(/بند الأجندة رقم 10 \(Using Multiple Case Labels\) ما ظهرش في الشرح — الشرح وقف قبلها/g, 'موضوع Using Multiple Case Labels ما اتشرحش')
+      .replace(/بنود الأجندة/g, 'الموضوعات')
+      .replace(/الأجندة وعدت/g, 'الخطة شملت')
+      .replace(/الأجندة ذكرت/g, 'الخطة شملت')
+      .replace(/الأجندة/g, 'الخطة')
+      .replace(/أجندة/g, 'خطة')
+      .replace(/مش موجود في الشرح ولا/g, 'مش موجود نظريًا')
+      .replace(/الشرح وقفت/g, 'الشرح وقف')
+      .replace(/الأسئلة أدناه/g, 'الأسئلة')
+      .replace(/غير موجود في المادة/g, 'غير موجود')
+      .replace(/لا توجد تفاصيل مكتوبة أخرى في المادة/g, 'لا توجد تفاصيل مكتوبة أخرى')
+      .replace(/أرقام مسائل مذكورة على السبورة/g, 'أرقام مسائل مهمة')
+      .replace(/ \(من الكتاب غالبًا\)/g, '')
+      .replace(/ \(السبورة كتبت صورة قريبة منها\)/g, '')
+      .replace(/يظهر على السبورة/g, 'مكتوب')
+      .replace(/عنوان السبورة فقط وليست نقلًا عن شرح/g, 'الموضوع نفسه')
+      .replace(/على السبورة/g, '')
+      .replace(/السبورة/g, 'الشرح')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/\s+([:：؟?.,،؛])/g, '$1')
+      .trim();
+  }
   function fmt(n) { if (typeof n !== 'number') return String(n); var r = Math.round(n * 100) / 100; return String(r); }
 
   var stats = { generated: 0, bank: 0, training: 0, code: 0, flowSvg: 0, bySubject: {}, byType: {} };
@@ -32,6 +123,7 @@
   DATA.forEach(function (x) { x.units.forEach(function (u) { (u.core_questions || []).forEach(function (q) { seenQ.add(norm(q.q || q.question)); }); }); });
   Object.keys(EXTRA).forEach(function (id) { ['bank', 'training'].forEach(function (k) { (EXTRA[id][k] || []).forEach(function (e) { seenQ.add(norm(e.q)); }); }); });
   CODEQ.forEach(function (c) { seenQ.add(norm(c.q + '|' + (c.code || ''))); });
+  var seenStaticQ = new Set(seenQ), seenGenKey = new Set();
 
   function validChoices(choices, answer) {
     if (!Array.isArray(choices) || choices.length !== 4) return false;
@@ -44,23 +136,32 @@
     stats.generated++; stats[kind]++; stats.bySubject[subj] = (stats.bySubject[subj] || 0) + 1;
     stats.byType[type] = (stats.byType[type] || 0) + 1;
   }
-  function addExtra(subj, kind, unit, type, q, choices, answer, explain) {
+  function addExtra(subj, kind, unit, type, q, choices, answer, explain, dedupeKey) {
     var x = DATA.find(function (v) { return v.id === subj; });
     if (!x || !(unit >= 0 && unit < x.units.length)) return false;
     if (!Array.isArray(choices)) return false;
-    q = String(q).replace(/\s+/g, ' ').trim(); answer = String(answer);
-    choices = choices.map(function (c) { return String(c); });
-    if (!q || seenQ.has(norm(q)) || !validChoices(choices, answer)) return false;
-    seenQ.add(norm(q));
+    q = cleanSource(String(q).replace(/\s+/g, ' ')); answer = cleanSource(answer);
+    choices = choices.map(function (c) { return cleanSource(c); });
+    /* Edit 125: source-free prompts can collide as text while remaining
+       distinct questions (pairing per unit; cleaned spot-error/exam-mcq
+       with different answers). Dedupe on an internal key so count and
+       order — hence saved-progress indices — stay exactly as before,
+       without showing the source to the student. */
+    var key = dedupeKey ? norm(dedupeKey) : norm(q);
+    var altKey = norm(q) + '|' + norm(answer) + '|' + choices.map(norm).sort().join('|');
+    var dup = dedupeKey ? seenGenKey.has(key)
+      : seenQ.has(norm(q)) && !((type === 'spot-error' || type === 'exam-mcq') && !seenStaticQ.has(norm(q)) && !seenGenKey.has(altKey));
+    if (!q || dup || !validChoices(choices, answer)) return false;
+    seenQ.add(norm(q)); seenGenKey.add(key); seenGenKey.add(altKey);
     EXTRA[subj] = EXTRA[subj] || {}; EXTRA[subj][kind] = EXTRA[subj][kind] || [];
-    EXTRA[subj][kind].push({ unit: unit, type: type, q: q, choices: choices, answer: answer, explain: String(explain || '') });
+    EXTRA[subj][kind].push({ unit: unit, type: type, q: q, choices: choices, answer: answer, explain: cleanSource(explain || '') });
     bump(subj, kind, type); return true;
   }
   function addCode(subj, unitLabel, q, code, choices, answer, explain) {
-    q = String(q).trim(); answer = String(answer); choices = choices.map(String);
+    q = cleanSource(q); answer = cleanSource(answer); choices = choices.map(cleanSource);
     if (seenQ.has(norm(q + '|' + code)) || !validChoices(choices, answer)) return false;
     seenQ.add(norm(q + '|' + code));
-    CODEQ.push({ subject: subj, unit: unitLabel, type: 'output', q: q, code: code, answer: answer, explain: String(explain || ''), choices: choices, sheet: false });
+    CODEQ.push({ subject: subj, unit: unitLabel, type: 'output', q: q, code: code, answer: answer, explain: cleanSource(explain || ''), choices: choices, sheet: false });
     bump(subj, 'code', 'code-output'); return true;
   }
   /* 3 distractors from tiered pools (same unit first), then shuffled 4 choices */
@@ -94,7 +195,7 @@
   }
 
   /* ---------- 1) triggers: forward / reverse / pairing / spot-error ---------- */
-  var FWD = ['لو شفت «%s» في «%u»، تفتكر إيه؟', 'علامة «%s» في «%u» توصّلك لإيه؟', 'في «%u»: «%s» معناها تفتكر إيه؟'];
+  var FWD = ['لو شفت «%s»، تفتكر إيه؟', 'علامة «%s» توصّلك لإيه؟', '«%s» معناها تفتكر إيه؟'];
   var REV = ['أنهي علامة توصّلك لـ«%s»؟', 'عشان تفتكر «%s»، تدوّر على أنهي مفتاح؟', '«%s» دي إجابة أنهي علامة؟'];
   DATA.forEach(function (x) {
     var all = [];
@@ -110,11 +211,11 @@
       var same = all.filter(function (o) { return o.ui === t.ui && o !== t; });
       var other = all.filter(function (o) { return o.ui !== t.ui; });
       var seed = x.id + ':trig:' + i, ut = cap(title(x.units[t.ui]), 60);
-      var ex = 'من «' + ut + '»: «' + t.see + '» ← ' + t.rem;
+      var ex = '«' + t.see + '» ← ' + t.rem;
       var c;
       if (seeCount[norm(t.see)] === 1) { /* forward -> bank */
         c = makeChoices(t.rem, [same.map(function (o) { return o.rem; }), other.map(function (o) { return o.rem; })], seed + 'f');
-        if (c) addExtra(x.id, 'bank', t.ui, 'exam-mcq', FWD[i % 3].replace('%s', t.see).replace('%u', ut), c.choices, c.answer, ex);
+        if (c) addExtra(x.id, 'bank', t.ui, 'exam-mcq', FWD[i % 3].replace('%s', t.see), c.choices, c.answer, ex);
       }
       if (remCount[norm(t.rem)] === 1) { /* reverse -> training */
         c = makeChoices(t.see, [same.map(function (o) { return o.see; }), other.map(function (o) { return o.see; })], seed + 'r');
@@ -125,7 +226,7 @@
         if (wrong.length >= 2) {
           c = strChoices(cap(t.see, 55) + ' ← ' + cap(t.rem, 60),
             [cap(t.see, 55) + ' ← ' + cap(wrong[0].rem, 60), cap(t.see, 55) + ' ← ' + cap(wrong[1].rem, 60), cap(wrong[0].see, 55) + ' ← ' + cap(t.rem, 60)], seed + 'po');
-          if (c) addExtra(x.id, 'bank', t.ui, 'compare', 'أنهي ربط صح من «' + ut + '»؟', c.choices, c.answer, ex);
+          if (c) addExtra(x.id, 'bank', t.ui, 'compare', 'أنهي ربط صح؟', c.choices, c.answer, ex, 'pair-bank|' + x.id + '|' + t.ui);
         }
       } else { /* spot-error -> training */
         var w = shuf(other.concat(same), seed + 's').find(function (o) { return norm(o.rem) !== norm(t.rem); });
@@ -156,14 +257,15 @@
     kps.forEach(function (o, i) {
       var seed = x.id + ':kp:' + i, ut = cap(title(x.units[o.ui]), 60), c;
       c = makeChoices(o.k, [kps.filter(function (p) { return p.ui !== o.ui; }).map(function (p) { return p.k; })], seed + 'm');
-      if (c) addExtra(x.id, 'bank', o.ui, 'exam-mcq', 'أنهي فكرة من أفكار «' + ut + '»؟', c.choices, c.answer, 'دي من «' + ut + '»: ' + cap(o.k, 160));
+      var cueWords = o.k.split(/\s+/), cue = cueWords.slice(0, Math.max(2, Math.min(6, Math.floor(cueWords.length / 3)))).join(' ');
+      if (c) addExtra(x.id, 'bank', o.ui, 'exam-mcq', 'أنهي فكرة بتكمل: «' + cap(cue, 70) + '…»؟', c.choices, c.answer, cap(o.k, 160));
       if (o.term) {
         c = makeChoices(o.term, [terms], seed + 't');
         if (!c) return;
         if (i % 2 === 0) addExtra(x.id, 'training', o.ui, 'fill-blank',
-          'أكمل من «' + ut + '»: ___ : ' + cap(o.def, 110), c.choices, c.answer, o.term + ' : ' + cap(o.def, 160));
+          'أكمل: ___ : ' + cap(o.def, 110), c.choices, c.answer, o.term + ' : ' + cap(o.def, 160));
         else addExtra(x.id, 'bank', o.ui, 'definition',
-          '«' + cap(o.def, 110) + '» — ده وصف إيه في «' + ut + '»؟', c.choices, c.answer, o.term + ' : ' + cap(o.def, 160));
+          '«' + cap(o.def, 110) + '» — ده وصف إيه؟', c.choices, c.answer, o.term + ' : ' + cap(o.def, 160));
       }
     });
   });
@@ -733,18 +835,18 @@
       var same = all.filter(function (o) { return o.ui === t.ui && o !== t; });
       var other = all.filter(function (o) { return o.ui !== t.ui; });
       var seed = x.id + ':trig2:' + i, ut = cap(title(x.units[t.ui]), 60);
-      var ex = 'من «' + ut + '»: «' + t.see + '» ← ' + t.rem, c;
+      var ex = '«' + t.see + '» ← ' + t.rem, c;
       var wrong = shuf(other.concat(same), seed + 'p').filter(function (o) { return norm(o.rem) !== norm(t.rem) && norm(o.see) !== norm(t.see); });
       if (wrong.length >= 2) {
         c = strChoices(cap(t.see, 55) + ' ← ' + cap(t.rem, 60),
           [cap(t.see, 55) + ' ← ' + cap(wrong[0].rem, 60), cap(t.see, 55) + ' ← ' + cap(wrong[1].rem, 60), cap(wrong[0].see, 55) + ' ← ' + cap(t.rem, 60)], seed + 'po');
-        addExtra(x.id, 'training', t.ui, 'compare', 'أنهي ربط صح من «' + ut + '»؟ (تدريب)', c.choices, c.answer, ex);
+        addExtra(x.id, 'training', t.ui, 'compare', 'أنهي ربط صح؟ (تدريب)', c.choices, c.answer, ex, 'pair-training|' + x.id + '|' + t.ui);
       }
       var w = shuf(other.concat(same), seed + 's').find(function (o) { return norm(o.rem) !== norm(t.rem); });
       if (w) {
         c = makeChoices(t.rem, [[w.rem], same.map(function (o) { return o.rem; }), other.map(function (o) { return o.rem; })], seed + 'so');
         addExtra(x.id, 'bank', t.ui, 'spot-error',
-          'طالب ربط «' + t.see + '» بـ«' + cap(w.rem, 70) + '» في «' + ut + '». التصحيح الصح إيه؟', c.choices, c.answer, ex);
+          'طالب ربط «' + t.see + '» بـ«' + cap(w.rem, 70) + '». التصحيح الصح إيه؟', c.choices, c.answer, ex);
       }
     });
   });
@@ -760,8 +862,8 @@
       if (!o.term) return;
       var ut = cap(title(x.units[o.ui]), 60);
       var c = makeChoices(o.term, [terms], x.id + ':kp2:' + i);
-      addExtra(x.id, 'bank', o.ui, 'fill-blank', 'أكمل من «' + ut + '»: ___ : ' + cap(o.def, 110), c.choices, c.answer, o.term + ' : ' + cap(o.def, 160));
-      addExtra(x.id, 'training', o.ui, 'definition', '«' + cap(o.def, 110) + '» — ده وصف إيه في «' + ut + '»؟ (تدريب)', c.choices, c.answer, o.term + ' : ' + cap(o.def, 160));
+      addExtra(x.id, 'bank', o.ui, 'fill-blank', 'أكمل: ___ : ' + cap(o.def, 110), c.choices, c.answer, o.term + ' : ' + cap(o.def, 160));
+      addExtra(x.id, 'training', o.ui, 'definition', '«' + cap(o.def, 110) + '» — ده وصف إيه؟ (تدريب)', c.choices, c.answer, o.term + ' : ' + cap(o.def, 160));
     });
   });
   (function () { /* calculus rules: both directions */
@@ -804,7 +906,8 @@
       if (sentCount[norm(o.s)] > 1) return;
       var ut = cap(title(x.units[o.ui]), 60);
       var c = makeChoices(o.s, [sents.filter(function (p) { return p.ui !== o.ui; }).map(function (p) { return p.s; })], x.id + ':sum:' + i);
-      addExtra(x.id, i % 2 ? 'training' : 'bank', o.ui, 'exam-mcq', 'أنهي جملة من ملخص «' + ut + '»؟', c.choices, c.answer, 'دي من ملخص «' + ut + '».');
+      var sWords = o.s.split(/\s+/), sCue = sWords.slice(0, Math.max(3, Math.min(7, Math.floor(sWords.length / 3)))).join(' ');
+      addExtra(x.id, i % 2 ? 'training' : 'bank', o.ui, 'exam-mcq', 'أنهي جملة بتكمل: «' + cap(sCue, 80) + '…»؟', c.choices, c.answer, cap(o.s, 170));
     });
   });
   DATA.forEach(function (x) { /* worked examples + code examples membership */
@@ -818,8 +921,8 @@
     worked.forEach(function (o, i) {
       var ut = cap(title(x.units[o.ui]), 60);
       var c = makeChoices(o.label, [worked.filter(function (p) { return p.ui !== o.ui; }).map(function (p) { return p.label; })], x.id + ':worked:' + i);
-      addExtra(x.id, 'training', o.ui, 'application', 'أنهي مثال محلول من «' + ut + '»؟', c.choices, c.answer,
-        'المثال ده من «' + ut + '»' + (o.sol ? ' وحله: ' + cap(o.sol, 140) : '.'));
+      addExtra(x.id, 'training', o.ui, 'application', o.sol ? 'أنهي مثال محلول حله: «' + cap(o.sol, 110) + '»؟' : 'أنهي مثال بيكمل: «' + cap(o.label.split(/\s+/).slice(0, 5).join(' '), 70) + '…»؟', c.choices, c.answer,
+        o.sol ? 'الحل: ' + cap(o.sol, 140) : cap(o.label, 140));
     });
     var codes = [], codeCount = {};
     x.units.forEach(function (u, ui) {
@@ -828,12 +931,19 @@
         codeCount[norm(s)] = (codeCount[norm(s)] || 0) + 1; codes.push({ s: s, ui: ui });
       });
     });
-    var unitTitles = x.units.map(function (u) { return cap(title(u), 60); });
+    var constructs = ['حلقة تكرار (Loop)', 'شرط واختيار (if / switch)', 'دالة (Method)', 'نصوص (Strings)', 'مصفوفة (Array)', 'إدخال وإخراج (Input / Output)', 'متغيرات وإسناد (Variables)'];
     codes.forEach(function (o, i) {
       if (codeCount[norm(o.s)] > 1) return;
-      var c = makeChoices(unitTitles[o.ui], [unitTitles.filter(function (_, k) { return k !== o.ui; })], x.id + ':codeex:' + i);
-      addExtra(x.id, 'training', o.ui, 'application', 'الكود ده مثال من أنهي محاضرة؟ ' + cap(o.s.replace(/\\/g, ' '), 110), c.choices, c.answer,
-        'الكود ده من أمثلة «' + unitTitles[o.ui] + '».');
+      var code = o.s, ans = /\b(for|while|foreach|do)\b/.test(code) ? constructs[0]
+        : /\b(if|else|switch|case)\b/.test(code) ? constructs[1]
+        : /\b(string|Substring|ToUpper|ToLower|Trim|Length|IndexOf|Replace|Split)\b/.test(code) ? constructs[3]
+        : /\[\s*\]|\[\d+\]|new\s+\w+\s*\[/.test(code) ? constructs[4]
+        : /\b(Console\.(Write|Read)|cout|cin)\b/.test(code) ? constructs[5]
+        : /\b(void|int|double|string|bool)\s+\w+\s*\([^)]*\)\s*\{/.test(code) ? constructs[2]
+        : constructs[6];
+      var c = makeChoices(ans, [constructs.filter(function (v) { return v !== ans; })], x.id + ':codeex:' + i);
+      addExtra(x.id, 'training', o.ui, 'application', 'الكود ده بيستخدم أنهي تركيب أساسًا؟ ' + cap(o.s.replace(/\\/g, ' '), 110), c.choices, c.answer,
+        'التركيب الأساسي هنا: ' + ans + '.');
     });
   });
   (function () { /* more programming families */

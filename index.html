@@ -132,7 +132,7 @@ td bdi{unicode-bidi:isolate;font-weight:800}
    structure, lettered options with a visible picked state. */
 .examwrap{max-width:920px;margin-inline:auto;padding-top:10px}.examtitle{font-size:clamp(20px,3vw,26px);font-weight:900;line-height:1.5;margin:14px 0 8px}.exammeta{display:flex;flex-wrap:wrap;gap:8px;font-weight:800;color:var(--dim)}.exammeta span{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:4px 12px}
 .examnav{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 10px;margin-top:8px;scrollbar-width:thin}.examnav button{flex:0 0 auto;min-width:38px;height:38px;padding:0 9px}
-.examcard{padding:clamp(16px,3vw,24px);margin-top:10px}.exambadges{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900}.exambadges .unit{max-width:min(100%,560px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:left}
+.examcard{padding:clamp(16px,3vw,24px);margin-top:10px}.exambadges{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900}
 .examq{margin-top:16px;font-size:clamp(18px,2.4vw,21px);font-weight:800;line-height:1.95}.examq .trw{background:transparent;border-color:transparent;padding:0;margin:0}.examq .trw:hover{background:rgba(201,162,39,.14);border-color:rgba(201,162,39,.4);padding:0 .18em}
 .examcue,.examclaim{margin-top:12px;padding:12px 16px;border-radius:14px;line-height:1.85}.examcue{background:var(--surface2);border-inline-start:5px solid var(--gold)}.examclaim{background:color-mix(in srgb,var(--gold) 10%,var(--surface));border:1px dashed color-mix(in srgb,var(--gold) 55%,transparent)}.examcue b,.examclaim b{color:var(--golddeep)}
 .examopts{display:grid;gap:10px;margin-top:18px}.examopts.tf{grid-template-columns:repeat(2,minmax(0,1fr))}.examopts .opt{display:flex;align-items:center;gap:12px;margin:0;min-height:58px;padding:13px 16px;border:2px solid transparent;line-height:1.75}.examopts .opt.picked{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,var(--surface2));box-shadow:0 6px 18px rgba(201,162,39,.18)}.examopts .opt:disabled{opacity:1;cursor:default}.optmark{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--surface);border:1.5px solid var(--border);font-weight:900;font-size:14px}.examopts .opt.picked .optmark{background:var(--gold);border-color:var(--gold);color:#fff}.examopts .opt.right .optmark{background:var(--good);border-color:var(--good);color:#fff}.examopts .opt.wrong .optmark{background:var(--bad);border-color:var(--bad);color:#fff}.examopts .optbody{flex:1;min-width:0}
@@ -207,7 +207,7 @@ window.addEventListener('error',function(){setTimeout(function(){var a=document.
 setTimeout(function(){var a=document.getElementById('app');if(a&&!a.dataset.rendered){try{if(typeof render==='function'){render();a.dataset.rendered='1';return}}catch(e){}fallback()}},4000);
 window.__onyxMarkRendered=function(){var a=document.getElementById('app');if(a)a.dataset.rendered='1'}})();
 </script>
-<script src="data.js?v=1798155720"></script><script src="code-data.js?v=1798155720"></script><script src="extra-data.js?v=58"></script>
+<script src="data.js?v=125"></script><script src="code-data.js?v=125"></script><script src="extra-data.js?v=125"></script>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 seal.innerHTML=`<svg class="seal anim-seal" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="35%" cy="30%"><stop offset="0" stop-color="#f2dc8a"/><stop offset=".55" stop-color="#c9a227"/><stop offset="1" stop-color="#8a6d14"/></radialGradient><path id="tp" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs><circle cx="50" cy="50" r="48" fill="url(#g)" stroke="#fff8e1" stroke-width="2"/><circle cx="50" cy="50" r="44.5" fill="none" stroke="rgba(90,68,8,.65)" stroke-dasharray="2.5"/><circle cx="50" cy="50" r="29" fill="rgba(138,109,20,.35)" stroke="rgba(255,248,225,.85)" stroke-width="1.4"/><text font-family="Georgia" font-size="10.5" font-weight="800" letter-spacing="2.2" fill="#4a3806"><textPath href="#tp">ABDELRAHMAN ELSAMAHY ★ AE ★</textPath></text><text x="50" y="60" text-anchor="middle" font-family="Georgia" font-size="27" font-weight="900" fill="#fff8e1">AE</text></svg>`;
@@ -751,7 +751,7 @@ function showSearch(){adminOpen=false;navEnter('search');paintChrome();app.inner
 <div class="chips" style="justify-content:flex-start">${['مقاومة','AI','تباديل','TPS','مشتقة','RAM','ChatGPT','توازي','while','دايود'].map(w=>`<button class="pill pressable" onclick="sq.value='${w}';doSearch('${w}')">${w}</button>`).join('')}</div></section>`;if(navRestoring&&window.__sq){sq.value=window.__sq;doSearch(window.__sq)}}
 function doSearch(q){if(lastView&&lastView.view==='search')lastView.searchQ=q;q=q.trim().toLowerCase();if(q.length<2)return sr.innerHTML='';let r=[];
 DATA.forEach(x=>x.units.forEach((u,i)=>{if(JSON.stringify(u).toLowerCase().includes(q))r.push({x,label:title(u),detail:x.ar,fn:`curTab='lectures';openUnit=${i};subject('${x.id}')`})}));
-CODEQ.forEach((c,i)=>{if(JSON.stringify(c).toLowerCase().includes(q)){let x=DATA.find(v=>v.id===c.subject);r.push({x,label:c.q,detail:'💻 '+c.unit,fn:`curTab='code';subject('${c.subject}')`})}});
+CODEQ.forEach((c,i)=>{if(JSON.stringify(c).toLowerCase().includes(q)){let x=DATA.find(v=>v.id===c.subject);r.push({x,label:c.q,detail:'💻 سؤال كود',fn:`curTab='code';subject('${c.subject}')`})}});
 sr.innerHTML=r.slice(0,30).map((o,i)=>`<button class="card pressable anim-rise" style="display:flex;gap:12px;text-align:start;animation-delay:${Math.min(i,10)*.03}s" onclick="${o.fn}">
 <span class="icontile" style="height:44px;width:44px;font-size:20px;background:${o.x.soft}">${o.x.icon}</span><span><b>${qRich(o.label)}</b><br><span style="font-size:14px;font-weight:700;color:${o.x.hue}">${esc(o.detail)}</span></span></button>`).join('')||'<p class="dim">مفيش نتيجة</p>'}
 function adminGuard(){return !!(isAdmin&&user&&(adminId(user)===sessionStorage.getItem('onyx_admin')||adminId(user)===localStorage.getItem('onyx_admin_id')))}
@@ -1498,7 +1498,7 @@ let defQ=isDefQ(q,opts),defSeen=!!(st.defSeen&&st.defSeen[key]),defDraft='';try{
 let defText=defDraft||(typeof picked==='string'?picked:''),defG=(defQ&&defText&&saved!==undefined)?defGrade(q.q||q.question,ans,ex,defText):null;
 let defLocked=saved!==undefined,defLabel=q.type==='definition'?'✍️ اكتب التعريف بكلماتك':q.type==='difference'||q.type==='compare'?'✍️ اكتب الفرق بكلماتك':q.type==='why'?'✍️ اكتب السبب بكلماتك':q.type==='give-example'?'✍️ اكتب مثالك واشرحه':q.type==='compute'||q.type==='numeric'?'✍️ اكتب الناتج هنا':'✍️ اكتب إجابتك هنا';
 return `<article id="q-${key}" class="glass anim-rise" style="padding:20px;position:relative" ${defQ?`data-question="${esc(q.q||q.question)}" data-answer="${esc(ans)}" data-explain="${esc(ex)}"`:''}><div class="exambadges">
-<span class="badge" style="background:${x.soft};color:${x.hue}">${esc(o.unit)}</span><span class="badge" style="background:var(--surface2)">${TYPE_AR[q.type]||(opts.length?'🔘 اختيار من متعدد':'✍️ سؤال مفتوح')}</span></div>
+<span class="badge" style="background:var(--surface2)">${TYPE_AR[q.type]||(opts.length?'🔘 اختيار من متعدد':'✍️ سؤال مفتوح')}</span></div>
 <div style="margin-top:12px;font-size:18px;font-weight:800" class="rel">${qRender(q.q||q.question,disp!=null?disp:(j>=10000?j-9999:j+1))}</div>
  <button class="pill pressable" style="margin-top:10px" onclick="trToggleCard(this)">🌐 ترجمة</button><div class="trbox"></div>
 ${opts.length?opts.map(op=>{let done=saved!==undefined,isAns=op.trim()===ans.trim(),isPick=picked!==undefined&&op.trim()===String(picked).trim();return optBtn(op,`pick(this,'${esc(ans).replace(/'/g,"\\'")}','${key}','${x.id}',${j})`,done&&isAns?' right':done&&isPick?' wrong':'',done?'disabled':'',done&&isPick?' <span dir="rtl">👈 إجابتك</span>':'')}).join('')
@@ -1818,9 +1818,9 @@ ${code?`<button class="pressable" style="width:100%;background:#0d1526;color:#ff
 <div class="list" style="margin-top:16px">`;
 if(trainMode==='match'){let t=allTrig(x).slice(0,8);body+=`<p class="dim" style="font-weight:800">🔗 مكان إجابتك: دوس على الكارت اللي على اليمين وبعدين وصّله باللي يقابله على الشمال — تدريب من غير نقط.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="list">${t.map((v,i)=>`<button class="card pressable matchL" data-i="${i}" onclick="matchPick(this)"><b>👀 ${esc(trigSee(v))}</b></button>`).join('')}</div>
 <div class="list">${[...t].reverse().map((v,i)=>`<button class="tile pressable matchR" data-i="${t.length-1-i}" onclick="matchPick(this)"><b>💡 ${esc(trigRem(v))}</b></button>`).join('')}</div></div><div id="matchmsg"></div>`}
-else if(trainMode==='recall'){body+=`<p class="dim" style="font-weight:800">🙈 فكّر في الإجابة في دماغك الأول وبعدين اكشفها — تدريب استرجاع من غير نقط.</p>`;let rec=x.units.flatMap(u=>keypts(u).slice(0,3).map(k=>({u,k})));trainPage=clampPage(trainPage,rec.length);body+=pager(id,'training',trainPage,rec.length,x.hue)+'<div id="qlist" class="list">'+rec.slice(trainPage*PAGE,(trainPage+1)*PAGE).map(o=>`<article class="glass" style="padding:20px"><b>استرجع: أهم فكرة في ${esc(title(o.u))}؟</b><br>
+else if(trainMode==='recall'){body+=`<p class="dim" style="font-weight:800">🙈 فكّر في الإجابة في دماغك الأول وبعدين اكشفها — تدريب استرجاع من غير نقط.</p>`;let rec=x.units.flatMap(u=>keypts(u).slice(0,3).map(k=>({u,k})));trainPage=clampPage(trainPage,rec.length);body+=pager(id,'training',trainPage,rec.length,x.hue)+'<div id="qlist" class="list">'+rec.slice(trainPage*PAGE,(trainPage+1)*PAGE).map(o=>{let cue=o.k.split(/[:：—–-]/)[0].trim();if(cue.length<8||cue.length>70)cue=o.k.split(/\s+/).slice(0,5).join(' ');return `<article class="glass" style="padding:20px"><b>استرجع: «${esc(cue)}» — كمّل الفكرة بنفسك؟</b><br>
 <button class="pill pressable" style="margin-top:8px" onclick="this.nextElementSibling.style.display='block'">اكشف 🙈</button>
-<p style="display:none;padding:12px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${esc(o.k)}</p></article>`).join('')+'</div>'+pager(id,'training',trainPage,rec.length,x.hue)}
+<p style="display:none;padding:12px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${esc(o.k)}</p></article>`}).join('')+'</div>'+pager(id,'training',trainPage,rec.length,x.hue)}
 else{let rp=restorePage(id,'training',trainMode,filtered,o=>10000+tq.indexOf(o));if(rp!=null)trainPage=rp;trainPage=clampPage(trainPage,filtered.length);
 body+=pager(id,'training',trainPage,filtered.length,x.hue)+'<div id="qlist" class="list">'+filtered.slice(trainPage*PAGE,(trainPage+1)*PAGE).map((o,k)=>questionCard(x,o,10000+tq.indexOf(o),trainPage*PAGE+k+1)).join('')+'</div>'+pager(id,'training',trainPage,filtered.length,x.hue)}
 body+='</div>'}
@@ -1839,7 +1839,7 @@ else if(curTab==='code'){let csAll=CODEQ.map((c,i)=>({...c,i})).filter(c=>c.subj
 let rp=restorePage(id,'code',codeSheet?'sheet':'all',cs,c=>c.i);if(rp!=null)codePage=rp;codePage=clampPage(codePage,cs.length);
 body=`<div style="border-radius:18px;padding:20px;text-align:center;background:#0d1526;color:#fff"><b style="font-size:26px;font-weight:900">💻 ${cs.length} سؤال كود</b><p style="color:#a7b4cc">Output وتعديل وكتابة وتصليح — اللي الدكتورة بتحبه 🎯</p>
 <div style="margin-top:8px">${resetBtn(id,'code','الأكواد')}</div>
-${id==='programming'?`<button class="pill pressable" style="${codeSheet?'background:#e3c04a;color:#2e2203;font-weight:900':''}" onclick="codeSheet=true;codePage=0;subject('${id}')">أسئلة الشيت بس (36)</button> <button class="pill pressable" style="${!codeSheet?'background:#e3c04a;color:#2e2203;font-weight:900':''}" onclick="codeSheet=false;codePage=0;subject('${id}')">الكل</button>`:''}</div>
+${id==='programming'?`<button class="pill pressable" style="${codeSheet?'background:#e3c04a;color:#2e2203;font-weight:900':''}" onclick="codeSheet=true;codePage=0;subject('${id}')">المجموعة المركزة (36)</button> <button class="pill pressable" style="${!codeSheet?'background:#e3c04a;color:#2e2203;font-weight:900':''}" onclick="codeSheet=false;codePage=0;subject('${id}')">الكل</button>`:''}</div>
 ${pager(id,'code',codePage,cs.length,x.hue)}
 <div id="qlist" class="list">${cs.slice(codePage*PAGE,(codePage+1)*PAGE).map((c,k)=>codeCard(x,c,codePage*PAGE+k+1)).join('')}</div>
 ${pager(id,'code',codePage,cs.length,x.hue)}`}
@@ -1850,7 +1850,7 @@ body=`<div class="row" style="flex-wrap:wrap"><p class="dim" style="font-weight:
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="pill pressable ${trigFilter==='all'?'on':''}" style="${trigFilter==='all'?'background:'+x.hue:''}" onclick="trigFilter='all';subject('${id}')">الكل</button>
 ${x.units.map(u=>`<button class="pill pressable ${trigFilter===title(u)?'on':''}" style="${trigFilter===title(u)?'background:'+x.hue:''}" onclick="trigFilter='${esc(title(u)).replace(/'/g,"\\'")}';subject('${id}')">${esc(title(u))}</button>`).join('')}</div>
 <article class="card" style="padding:0;overflow:hidden;margin-top:16px"><div class="tblwrap"><table><tr><th style="background:${x.soft};color:${x.hue}">لو شفت 👀</th><th style="background:var(--surface2)">افتكر 💡</th></tr>
-${filtered.map(v=>`<tr><td><b>${esc(trigSee(v))}</b>${v.unit?`<br><span style="font-size:12px;font-weight:900;color:${x.hue}">${esc(v.unit)}</span>`:''}</td>
+${filtered.map(v=>`<tr><td><b>${esc(trigSee(v))}</b></td>
 <td>${hideTrig?`<button class="tile pressable" style="width:100%" onclick="this.outerHTML='<span class=anim-rise>${esc(trigRem(v)).replace(/'/g,"\\'")}</span>'">دوس عشان تفتكر 🤔</button>`:esc(trigRem(v))}</td></tr>`).join('')}</table></div></article>`}
 else if(curTab==='book'){body=bookTab(x)}
 app.innerHTML=`<section class="anim-rise" style="padding-top:20px"><button class="pressable" style="font-weight:800;color:${x.hue}" onclick="goBack()">→ رجوع</button>
@@ -1885,8 +1885,7 @@ res.innerHTML=ok?'✅ صح! تعديلك مطابق للإجابة النموذ�
 if(model)model.style.display='block';res.scrollIntoView({behavior:'smooth',block:'nearest'})}
 function codeCard(x,c,disp){let types={output:'ما الناتج؟',modify:'عدّل الكود',write:'اكتب كود',fix:'صلّح الخطأ'};
 return `<article class="glass anim-rise" style="padding:20px;position:relative"><div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
-<span class="badge" style="background:${x.hue};color:#fff">${types[c.type]||c.type}</span><span class="badge" style="background:${x.soft};color:${x.hue}">${esc(c.unit)}</span>
-${c.sheet?'<span class="badge" style="background:#fef3c7;color:#92400e">⭐ من الشيت</span>':''}</div>
+<span class="badge" style="background:${x.hue};color:#fff">${types[c.type]||c.type}</span></div>
 <div style="font-size:18px;font-weight:800" class="rel">${qRender(c.q,disp)}</div>${c.code&&(c.type==='output'||c.type==='write')?codeBlock(c.code,c.subject==='cs'?'C++':'C#'):''}
 ${['modify','fix','write'].includes(c.type)?codeEditor(c):''}
 ${c.choices?shuf(c.choices,c.subject+c.unit+c.q+(c.code||'')).map(o=>optBtn(o,`pick(this,'${esc(c.answer).replace(/'/g,"\\'")}','')`)).join(''):''}
@@ -2000,7 +1999,7 @@ function exStart(id){let x=DATA.find(v=>v.id===id),cfg={...exCfg};
      deadline:cfg.timed==='none'?null:Date.now()+qs.length*(+cfg.timed)*1000,label:(EX_PRESETS.find(p=>p[0]===cfg.preset)||[])[1]||'امتحان'};
  exSaveDraft();exRender()}
 function exResume(){let s=store();if(!s.examDraft)return;EX=s.examDraft;exRender()}
-function exHint(q){let bits=[];if(q.unit)bits.push('من: '+q.unit);
+function exHint(q){let bits=[];
  if(q.ex)bits.push(q.ex.split(/[.!؟\n]/)[0].slice(0,90)+'…');
  return bits.join(' • ')||'ركّز في كلمات السؤال الأساسية'}
 function exQuestionHtml(q,num){let m=String(q.q||'').match(/^صح ولا غلط:\s*«([\s\S]*?)»\s*—\s*تفتكر:\s*([\s\S]*)$/);
@@ -2020,7 +2019,6 @@ function exRender(){if(!EX)return;let x=DATA.find(v=>v.id===EX.subject),q=EX.qs[
  <div class="examnav" aria-label="أرقام الأسئلة">${EX.qs.map((v,i)=>`<button class="pill pressable" style="${i===EX.idx?'background:'+x.hue+';color:#fff;font-weight:900':EX.answers[i]!==undefined?'background:var(--goodbg);color:var(--good)':''}" onclick="exGo(${i})">${EX.flags[i]?'🚩':''}${i+1}</button>`).join('')}</div>
  <article class="glass anim-rise examcard">
   <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
-   <span class="badge unit" title="${esc(q.unit||x.ar)}" style="background:${x.soft};color:${x.hue}">${esc(q.unit||x.ar)}</span>
    <span class="badge" style="background:var(--surface2)">${q.src==='code'?'💻 كود':exIsTF(q)?'✅ صح ولا غلط':q.opts.length?'🔘 اختيار من متعدد':'✍️ سؤال مفتوح'}</span>
    <span class="badge" style="background:var(--surface2)">${{easy:'🌱 سهل',medium:'💪 متوسط',hard:'🔥 صعب'}[exDiff(q)]}</span>
    <span class="badge" style="background:#fef3c7;color:#92400e">${q.marks||1} درجة</span></div>
@@ -2108,7 +2106,7 @@ function exResult(ex,r){let x=DATA.find(v=>v.id===ex.subject);
   <p style="margin:10px 0 4px;font-weight:800;color:${ok?'var(--good)':'var(--bad)'}">${ok?'✅ صح':'❌ غلط'} — إجابتك: ${a!==undefined?esc(String(a).slice(0,300)):'(من غير إجابة)'}</p>
   ${!ok?`<p style="margin:4px 0;font-weight:800;color:var(--good)">✔️ الصح: ${esc(q.ans)}</p>`:''}
   ${q.ex?`<p class="dim" style="margin:6px 0">💡 ${qRich(q.ex)}</p>`:''}
-  <span class="badge" style="background:${x.soft};color:${x.hue}">${esc(q.unit||'')}</span></article>`}).join('')}</div>
+  </article>`}).join('')}</div>
  </section>`;}
 function showExams(){adminOpen=false;navEnter('exams');paintChrome();let s=store(),hist=s.exams||[];
  app.innerHTML=`<section class="anim-rise" style="padding-top:20px">
@@ -2286,7 +2284,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=124;
+ const ONYX_BUILD=125;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -2325,4 +2323,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=124"></script><script src="gen-questions.js?v=124"></script><script src="edits-29.js?v=124"></script></body></html>
+</script><script src="big-update.js?v=125"></script><script src="gen-questions.js?v=125"></script><script src="edits-29.js?v=125"></script></body></html>
