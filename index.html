@@ -251,6 +251,11 @@ function mergeProgress(local,remote){let a=(local&&typeof local==='object')?loca
  if(Object.keys(ew).length)out.examWrong=ew;
  if(b.lastExamQ||a.lastExamQ)out.lastExamQ={...(b.lastExamQ||{}),...(a.lastExamQ||{})};
  let ba=(a.big&&typeof a.big==='object')?a.big:{},bb=(b.big&&typeof b.big==='object')?b.big:{},big={...bb,...ba};
+ /* Edit 104: a chosen student/visitor type beats a pending one from
+    another device; pending beats no type (old accounts stay students). */
+ if(['student','visitor'].includes(ba.accountType))big.accountType=ba.accountType;
+ else if(['student','visitor'].includes(bb.accountType))big.accountType=bb.accountType;
+ else if(ba.accountType==='pending'||bb.accountType==='pending')big.accountType='pending';
  big.notes={...(bb.notes||{}),...(ba.notes||{})};big.flashKnown={...(bb.flashKnown||{}),...(ba.flashKnown||{})};
  big.days=[...new Set([...(bb.days||[]),...(ba.days||[])])];
  big.bonusKeys=[...new Set([...(bb.bonusKeys||[]),...(ba.bonusKeys||[])])]; /* Edit 82: paid-bonus keys union, never re-pay */
@@ -300,14 +305,36 @@ function writeProgress(n,s,opts){let out;
  return out}
 const store=()=>{let s=readProg('onyx_'+user);s.done=s.done||{};s.ans=s.ans||{};s.pick=s.pick||{};s.pos=s.pos||{};s.defSeen=s.defSeen||{};delete s.__allowShrink;return s},
 save=(s,opts)=>{if(!user)return;if(opts&&opts.allowShrink){allowShrinkSave=true;shrinkGen++}writeProgress(user,s,opts);sbSaveProgress()};
-/* Edit 103: new registrants declare student vs visitor under the password.
-   Only students get the WhatsApp group popup + header button; visitors
-   never see either. Type lives in progress (big.accountType) so it syncs
-   across devices. Existing accounts (no type recorded) count as students,
-   and admins are always students. */
+/* Edit 104: name + password first. Existing accounts enter directly;
+   only a NEW account is asked student vs visitor, after the check and
+   before the site opens. Only students get the WhatsApp group popup +
+   header button; visitors never see either. Type lives in progress
+   (big.accountType) so it syncs across devices. A new account is marked
+   'pending' until answered, so closing the prompt can never leak the
+   group link: the next login asks again. Existing accounts with no type
+   recorded count as students, and admins are always students. */
 function accountTypeOf(n){if(!n)return 'visitor';if(adminId(n))return 'student';
- let b=readProg('onyx_'+n).big||{};return b.accountType==='visitor'?'visitor':'student'}
+ let b=readProg('onyx_'+n).big||{};return b.accountType==='student'||!b.accountType?'student':'visitor'}
 function setAccountType(n,t){let s=readProg('onyx_'+n);s.big=s.big||{};s.big.accountType=t;writeProgress(n,s)}
+function accountTypePrompt(){return new Promise(resolve=>{
+ let w=document.createElement('div');w.id='accountTypeStep';w.setAttribute('role','dialog');
+ w.setAttribute('aria-label','انت طالب ولا زائر؟');
+ w.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(5,10,25,.72);display:flex;align-items:center;justify-content:center;padding:18px';
+ w.innerHTML=`<div class="glass anim-pop" style="max-width:440px;width:100%;text-align:center;padding:28px 22px;border-radius:24px">
+ <div style="font-size:44px">🎓</div><h2 style="margin:8px 0;font-size:24px;font-weight:900">أهلًا بيك في ONYX 👋</h2>
+ <p class="dim" style="margin:0 0 18px">دي أول مرة تسجل عندنا. انت طالب ولا زائر؟</p>
+ <div class="row" style="gap:10px">
+ <button type="button" data-acct="student" class="pressable" style="flex:1;padding:16px 10px;border-radius:16px;border:2px solid var(--gold);background:rgba(201,162,39,.12);font-weight:900;font-size:17px;cursor:pointer">🎓 طالب</button>
+ <button type="button" data-acct="visitor" class="pressable" style="flex:1;padding:16px 10px;border-radius:16px;border:2px solid var(--border,#8884);font-weight:900;font-size:17px;cursor:pointer">👀 زائر</button>
+ </div></div>`;
+ w.querySelectorAll('[data-acct]').forEach(b=>b.onclick=()=>{w.remove();resolve(b.dataset.acct)});
+ document.body.appendChild(w);
+ let first=w.querySelector('[data-acct=student]');if(first)first.focus()})}
+async function ensureAccountType(n,isNew){
+ let t=(readProg('onyx_'+n).big||{}).accountType;
+ if(!isNew&&t!=='pending')return; /* existing account: straight in */
+ if(isNew)setAccountType(n,'pending');
+ setAccountType(n,await accountTypePrompt())}
 async function hash(t){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
 const SB_URL='https://wdsycgbabnnksdcifqwb.supabase.co',SB_KEY='sb_publishable_3pigDHtxGKHcKHXmIKt4lQ_G6RzgSy-';
 let sbOk=null;
@@ -509,7 +536,7 @@ if(st.view==='subject')subject(st.id);else if(st.view==='search'){window.__sq=st
 navRestoring=false;if(lastView)lastView.scroll=st.scroll||0;
 requestAnimationFrame(()=>scrollTo(0,st.scroll||0));setTimeout(()=>scrollTo(0,st.scroll||0),350)}
 function goHome(){if(!user)return;navStack=[];lastView=null;pendingQScroll=null;render()}
-async function login(){let n=$('#n').value.trim(),p=$('#p').value,acctType=(document.querySelector('input[name=acctType]:checked')||{}).value==='visitor'?'visitor':'student',newAcct=false;if(!n||p.length<6)return alert('اكتب الاسم وكلمة سر 6 حروف أو أرقام على الأقل');
+async function login(){let n=$('#n').value.trim(),p=$('#p').value,newAcct=false;if(!n||p.length<6)return alert('اكتب الاسم وكلمة سر 6 حروف أو أرقام على الأقل');
 let aid=adminId(n),ownerReset=document.querySelector('#ownerReset')?.checked;
 if(ownerReset&&!aid)return alert('الاختيار ده للأدمن بس');
 if(aid){let rr=await rpc('onyx_admin_login',{p_aid:aid,p_password:p});
@@ -531,7 +558,7 @@ n=rr.v.name||n;
    local account on this device + no server progress yet. Students with
    progress never see it, and the step is skippable / asked once. */
 isNew=rr.v.created===true||(rr.v.created===undefined&&!localStorage.getItem('onyx_'+n)&&progCounts(rr.v.progress||{})===0);
-applyServerProgress(n,rr.v.progress);if(isNew)setAccountType(n,acctType);
+applyServerProgress(n,rr.v.progress);await ensureAccountType(n,isNew);
 user=n;localStorage.setItem('onyx_user',user);lastSync=Date.now();sbSaveProgress();render();if(isNew&&window.avatarStep)avatarStep();return}
 let rows=await sb('students?name=eq.'+sbEnc(n)+'&select=name,pass_hash');
 if(rows!==null){if(rows.length){if(rows[0].pass_hash!==h)return alert(rows[0].pass_hash===null?'كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق':'كلمة السر غلط')}
@@ -545,7 +572,7 @@ if(!(n in users))return alert('السيرفر مش بيرد دلوقتي، فا�
 if(n in users&&users[n]!==h)return alert(users[n]===null?'كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق':'كلمة السر غلط');
 if(!(n in users)){let d=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}');d[n]=Date.now();localStorage.setItem('onyx_user_dates',JSON.stringify(d))}
 users[n]=h;localStorage.setItem('onyx_users',JSON.stringify(users))}
-user=n;if(newAcct)setAccountType(n,acctType)}
+await ensureAccountType(n,newAcct);user=n}
 localStorage.setItem('onyx_user',user);sbSaveProgress();render();if(typeof isNew!=='undefined'&&isNew&&window.avatarStep)avatarStep()}
 function logout(){navStack=[];lastView=null;localStorage.removeItem('onyx_user');localStorage.removeItem('onyx_token');localStorage.removeItem('onyx_admin_token');localStorage.removeItem('onyx_admin_id');sessionStorage.removeItem('onyx_admin');user=null;isAdmin=false;render()}
 function render(){adminOpen=false;navEnter('home');paintChrome();scrollTo(0,0);
@@ -556,11 +583,6 @@ if(!user){app.innerHTML=`<section class="login anim-rise"><div class="anim-float
 <input id="n" placeholder="اكتب اسمك هنا…" oninput="ownerBox.style.display=adminId(this.value)?'block':'none'"><label style="margin-top:16px">كلمة السر 🔐</label>
 <div style="position:relative"><input id="p" type="password" placeholder="6 حروف أو أرقام على الأقل…" style="padding-inline-start:48px">
 <button type="button" class="pressable" style="position:absolute;inset-inline-start:6px;top:50%;transform:translateY(-38%);height:40px;width:40px;border-radius:50%" onclick="p.type=p.type==='password'?'text':'password';this.textContent=p.type==='password'?'👁️':'🙈'">👁️</button></div>
-<div style="margin-top:16px;text-align:start"><label>أول مرة بتسجل؟ انت طالب ولا زائر؟</label>
-<div class="row" style="gap:10px;margin-top:8px">
-<label class="pressable" style="flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:14px;border:2px solid var(--gold);background:rgba(201,162,39,.1);cursor:pointer;font-weight:900"><input type="radio" name="acctType" value="student" checked style="width:auto">🎓 طالب</label>
-<label class="pressable" style="flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:14px;border:2px solid var(--border,#8884);cursor:pointer;font-weight:900"><input type="radio" name="acctType" value="visitor" style="width:auto">👀 زائر</label></div>
-<p class="dim" style="font-size:13px;margin:6px 0 0">الاختيار ده لأول تسجيل بس، وبيتثبت على حسابك.</p></div>
 <div id="ownerBox" style="display:none;margin-top:16px;border:2px dashed var(--gold);border-radius:16px;padding:14px;background:rgba(201,162,39,.1);text-align:start">
 <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="ownerReset" style="width:auto;margin-top:4px" onchange="submitBtn.textContent=this.checked?'صفّر وسجّل من جديد 🗑️🚀':'يلا نبدأ 🚀'"><span>🛠️ أنا صاحب الموقع — صفّر حسابي وسجّلني من أول وجديد</span></label>
 <p class="dim" style="font-size:14px;margin:8px 0 0">علّم هنا واكتب اسمك وكلمة سر جديدة ودوس «يلا نبدأ»: الحساب القديم بالاسم ده هيتمسح بتقدمه، وهيتعمل حساب جديد من الصفر في نفس الخطوة.</p></div>
@@ -2073,7 +2095,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=103;
+ const ONYX_BUILD=104;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
