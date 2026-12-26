@@ -340,7 +340,7 @@ function ledgerTick(){if(!user)return;let[s,b]=B(),cur=snapshot(s);
   let before=JSON.stringify(b.ledger);
   let seen=new Set();b.ledger=b.ledger.filter(e=>{if(!e||seen.has(e.id))return false;seen.add(e.id);return true});
   b.ledger=b.ledger.filter(e=>!/^seed/.test(e.id||'')||/^seed82-/.test(e.id||''));
-  b.ledger.forEach(e=>{if(/^(seed82|adj82|d|bonus)-/.test(e.id||''))e.t=0}); /* Edit 94/114/115: baseline + pre-115 dated entries (leak-contaminated, period boards restart clean at 115; totals untouched) */
+  b.ledger.forEach(e=>{if(/^(seed82|adj82)-/.test(e.id||''))e.t=0}); /* Edit 94/116: ONLY baseline seed/adj entries are epoch. Pre-115 d-/bonus- entries KEEP their original timestamps: edit 115 zeroed them and wiped genuine same-day earning (Mazen earned 1000+ after midnight) along with the leak. The server (v116 SQL) now tells them apart -- genuine earning is a continuous chain of small from->to steps spread over time, the leak is fast merge jumps -- and restores only the genuine rows. Never destroy the timestamps again. */
   let seed=(subject,total)=>{let recorded=b.ledger.filter(e=>e.subject===subject).reduce((a,e)=>a+(+e.pts||0),0);
    let missing=total-recorded;
    if(missing>0&&!b.ledger.some(e=>e.id==='seed82-'+subject))

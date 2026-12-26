@@ -264,7 +264,10 @@ function mergeProgress(local,remote){let a=(local&&typeof local==='object')?loca
  big.notes={...(bb.notes||{}),...(ba.notes||{})};big.flashKnown={...(bb.flashKnown||{}),...(ba.flashKnown||{})};
  big.days=[...new Set([...(bb.days||[]),...(ba.days||[])])];
  big.bonusKeys=[...new Set([...(bb.bonusKeys||[]),...(ba.bonusKeys||[])])]; /* Edit 82: paid-bonus keys union, never re-pay */
- for(let k of ['ledger','challenges']){let m=new Map();[...(bb[k]||[]),...(ba[k]||[])].forEach(e=>{if(e)m.set(e.id||JSON.stringify(e),e)});big[k]=[...m.values()]}
+ for(let k of ['ledger','challenges']){let m=new Map();[...(bb[k]||[]),...(ba[k]||[])].forEach(e=>{if(!e)return;let id=e.id||JSON.stringify(e),cur=m.get(id);
+   /* Edit 116: a ledger copy with its original timestamp beats a copy
+      whose t was zeroed by edit 115, whichever device it comes from. */
+   if(!cur||(k==='ledger'&&!(+cur.t>0)&&+e.t>0)||(k!=='ledger'))m.set(id,e)});big[k]=[...m.values()]}
  /* Edit 44: rooms merge by code with member/chat union; blockedAt (room was
     full) vs joinedAt decides visibility, so a full-room rejection sticks
     through the progress union instead of resurrecting. */
@@ -2249,7 +2252,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=115;
+ const ONYX_BUILD=116;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -2279,4 +2282,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=115"></script><script src="gen-questions.js?v=115"></script><script src="edits-29.js?v=115"></script></body></html>
+</script><script src="big-update.js?v=116"></script><script src="gen-questions.js?v=116"></script><script src="edits-29.js?v=116"></script></body></html>
