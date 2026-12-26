@@ -945,6 +945,7 @@ function renderLeaderboard(){
  `<div style="display:flex;justify-content:flex-end;margin-bottom:12px">
    ${typeof isPrimary==='function'&&isPrimary()?`<button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);font-weight:900;padding:10px 22px;margin-inline-end:8px" onclick="printLeaderboardPage()">📄 صدّر الصدارة PDF</button>`:''}
    <button id="lbRefresh" class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900;padding:10px 22px" onclick="refreshLeaderboard()">🔄 حدّث الصدارة</button></div>`+
+ (isAdmin?'<div id="adminDayBoard"></div>':'')+
  card('🏆 صدارة '+(lbSubject==='all'?'كل المواد':DATA.find(x=>x.id===lbSubject).ar),
  `<div class="seg">${[['all','🌟 الكل'],...DATA.map(x=>[x.id,x.icon+' '+x.ar])].map(([id,l])=>`<button class="${lbSubject===id?'on':''}" onclick="lbSet('s','${id}')">${l}</button>`).join('')}</div>
   <div class="seg">${[['daily','📅 يومية'],['weekly','🗓️ أسبوعية'],['monthly','🌙 شهرية']].map(([id,l])=>`<button class="${lbPeriod===id?'on':''}" onclick="lbSet('p','${id}')">${l}</button>`).join('')}</div>
@@ -953,6 +954,7 @@ function renderLeaderboard(){
  card('👥 صدارة الغرف — متوسط نقاط الأعضاء',
   `<div id="roomLbRows"><p class="dim">بنجيب ترتيب الغرف…</p></div>
    <p class="dim">نقاط الغرفة = مجموع نقاط كل أعضائها ÷ عددهم، عشان الغرفة الصغيرة الشاطرة تنافس الكبيرة بعدل ⚖️</p>`)+'</section>';scrollTo(0,0);
+ if(isAdmin&&window.paintAdminDayBoard)paintAdminDayBoard();
  roomLeaderboardRows().then(rows=>{roomLbCache=rows;
   roomLbPage=Math.max(0,Math.min(Math.max(0,Math.ceil(rows.length/LB_PAGE)-1),roomLbPage));paintRoomLbRows()});
  Promise.all([leaderboardRows(),friendData()]).then(([rows,fd])=>{
@@ -2129,22 +2131,26 @@ let groupAnnounceTimer=setInterval(()=>{
  if(groupAnnounceSeen()){markGroupAnnounceSeen();clearInterval(groupAnnounceTimer);return}
  clearInterval(groupAnnounceTimer);showGroupAnnounce()},500);
 
-/* Edit 120: admin daily-board by date. In the admin panel (admins only;
+/* Edit 120/121: admin daily-board by date. In the leaderboard section
+   (moved out of the admin panel in 121, behind an open/close toggle;
+   admins only;
    the RPC also checks the admin token server-side) pick a date -- e.g.
    2026-12-24 -- and see that day's daily leaderboard. From 2026-12-26
    the server freezes each day as baseline(next midnight) minus
    baseline(midnight) in daily_board, so a past day never changes;
    24/25 Dec are reconstructed once in v120 SQL from the progress
    ledgers, anchored so 24+25 equals the exact total through the 25th. */
-let dayBoardRows=[],dayBoardDay='';
+let dayBoardRows=[],dayBoardDay='',dayBoardOpen=false;
 function cairoDayOffset(n){let o=cairoParts(Date.now());
  let d=new Date(Date.UTC(o.year,o.month-1,o.day+n));
  return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}
 window.paintAdminDayBoard=function(){
  let el=$q('#adminDayBoard');if(!el||!isAdmin)return;
  let today=cairoDayKey(),yest=cairoDayOffset(-1);
- el.innerHTML=`<div class="glass anim-pop" style="padding:18px;margin-top:20px;border:2px solid var(--gold)">
-  <h2 style="margin:0;font-size:20px;font-weight:900">📅 لوحة صدارة يوم معيّن</h2>
+ el.innerHTML=`<div class="glass anim-pop" style="padding:14px 18px;margin-bottom:16px;border:2px solid var(--gold)">
+  <button type="button" class="pressable" aria-expanded="${dayBoardOpen}" onclick="toggleDayBoard()" style="display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:inherit;cursor:pointer;padding:4px 0;font-size:19px;font-weight:900">
+   <span>📅 لوحة صدارة يوم معيّن</span><span>${dayBoardOpen?'▲ اقفل':'▼ افتح'}</span></button>
+  <div id="dayBoardBody" style="display:${dayBoardOpen?'block':'none'}">
   <p class="dim" style="margin:8px 0 0;font-weight:700;line-height:1.8">اختار اليوم وهجيبلك لوحة الصدارة اليومية بتاعته زي ما كانت — من 12 بالليل لـ12 بالليل بتوقيت مصر. للأدمن بس 🔐</p>
   <form style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center" onsubmit="event.preventDefault();loadAdminDayBoard()">
    <input type="date" id="dayBoardDate" min="2026-12-24" max="${today}" value="${dayBoardDay||yest}" required
@@ -2155,7 +2161,14 @@ window.paintAdminDayBoard=function(){
    <button class="pressable" style="background:var(--gold);color:#2e2203;border-radius:12px;padding:10px 22px;font-weight:900">🏆 هات الصدارة</button>
   </form>
   <div id="dayBoardOut" style="margin-top:12px"></div>
+  </div>
  </div>`};
+window.toggleDayBoard=function(){dayBoardOpen=!dayBoardOpen;
+ /* toggle in place so a loaded board/date survives close+open */
+ let b=$q('#dayBoardBody'),btn=$q('#adminDayBoard button[aria-expanded]');
+ if(b)b.style.display=dayBoardOpen?'block':'none';
+ if(btn){btn.setAttribute('aria-expanded',dayBoardOpen);
+  let sp=btn.querySelectorAll('span');if(sp[1])sp[1].textContent=dayBoardOpen?'▲ اقفل':'▼ افتح'}};
 window.loadAdminDayBoard=async function(){
  let out=$q('#dayBoardOut'),dateEl=$q('#dayBoardDate'),subEl=$q('#dayBoardSubject');
  if(!out||!dateEl||!isAdmin)return;
