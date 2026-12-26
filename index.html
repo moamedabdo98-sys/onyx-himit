@@ -299,6 +299,12 @@ function mergeProgress(local,remote){let a=(local&&typeof local==='object')?loca
  big.deletedRooms=del;
  big.rooms=[...rm.values()].filter(r=>!(del[r.code]&&del[r.code]>=(r.joinedAt||0)));
  big.bonus=Math.max(bb.bonus||0,ba.bonus||0);out.big=big;return out}
+/* Edit 132: exam points are per correct question by difficulty --
+   easy 5, medium 10, hard 20 -- stored on the exam record as pts.
+   Exams taken before edit 132 have no pts and keep their old flat 50,
+   so nobody loses or gains retroactively. */
+function examRecordPts(e){let v=e&&e.pts;return (typeof v==='number'&&isFinite(v))?Math.max(0,Math.min(1200,Math.round(v))):50}
+function examPtsOf(d,id){return (d.exams||[]).filter(e=>!id||e.subject===id).reduce((a,e)=>a+examRecordPts(e),0)}
 function applyServerProgress(n,remote){
  let beforeMerge=mergeProgress(readProg('onyx_'+n),readProg('onyx_backup_'+n));
  let merged=mergeProgress(beforeMerge,remote||{});
@@ -310,7 +316,7 @@ function applyServerProgress(n,remote){
  if(remote&&typeof remote==='object'&&Object.keys(remote).length&&window.DATA){
   let pts=(d,id)=>Object.keys(d.ans||{}).filter(k=>k.startsWith(id+'q')&&d.ans[k]).length*10
    +Object.keys(d.done||{}).filter(k=>k.startsWith(id)&&d.done[k]&&/^\d+$/.test(k.slice(id.length))).length*20
-   +(d.exams||[]).filter(e=>e.subject===id).length*250;
+   +examPtsOf(d,id);
   window.__onyxMergeJump=window.__onyxMergeJump||{};
   DATA.forEach(x=>{let j=pts(merged,x.id)-pts(beforeMerge,x.id);
    if(j>0)window.__onyxMergeJump[x.id]=(window.__onyxMergeJump[x.id]||0)+j});
@@ -1004,7 +1010,7 @@ async function adminStudentName(u,from){
      student is central but breakdown is unknown, show — not local 0. */
   let local=readProg('onyx_'+u),lRight=Object.values(local.ans||{}).filter(Boolean).length,
       lDone=Object.values(local.done||{}).filter(Boolean).length,lExams=(local.exams||[]).length,
-      lBonus=((local.big||{}).bonus)||0,hasLocal=Object.keys(local.ans||{}).length||lDone||lExams;
+      lBonus=((local.big||{}).bonus)||0,lExamPts=examPtsOf(local),hasLocal=Object.keys(local.ans||{}).length||lDone||lExams;
   if(row&&row.right!=null){ /* consistent central breakdown */
    st={name:u,pts:row.computed!=null?row.computed:row.pts,solved:row.solved,
        avatar:row.avatar||((local.big||{}).avatar)||null,
@@ -1013,7 +1019,7 @@ async function adminStudentName(u,from){
   else if(row&&!hasLocal){ /* central student, breakdown not available yet */
    st={name:u,pts:row.pts,solved:row.solved,avatar:row.avatar||null,
        right:null,ansN:row.solved,doneN:null,exams:null,bonus:null,days:[]}}
-  else{st={name:u,pts:lRight*10+lDone*20+lExams*250+lBonus,
+  else{st={name:u,pts:lRight*10+lDone*20+lExamPts+lBonus,examPts:lExamPts,
       solved:Object.keys(local.ans||{}).length,
       avatar:(row&&row.avatar)||((local.big||{}).avatar)||null,
       right:lRight,ansN:Object.keys(local.ans||{}).length,doneN:lDone,exams:lExams,
@@ -1035,7 +1041,7 @@ async function adminStudentName(u,from){
  </div>
  ${window.onyxBreakdownHtml?onyxBreakdownHtml(st):''}
  ${st.right==null?'<p class="dim" style="font-weight:800">تفاصيل النقاط هتظهر بعد تشغيل ملف SQL الجديد مرة واحدة.</p>':''}
- <div style="margin-top:20px">${window.certHtml?certHtml(u,{pts:st.pts||0,streak:streakFromDays(st.days),right:st.right,ansN:st.ansN||0,doneN:st.doneN,exams:st.exams,bonus:st.bonus,avatar:st.avatar||null}):'<p class="dim">الشهادة مش متاحة دلوقتي.</p>'}</div>
+ <div style="margin-top:20px">${window.certHtml?certHtml(u,{pts:st.pts||0,streak:streakFromDays(st.days),right:st.right,ansN:st.ansN||0,doneN:st.doneN,exams:st.exams,examPts:st.examPts,bonus:st.bonus,avatar:st.avatar||null}):'<p class="dim">الشهادة مش متاحة دلوقتي.</p>'}</div>
  </section>`;
  if(window.paintAdminStudentFriend)paintAdminStudentFriend(u)}
 async function pinOne(f,next){if(!f)return;
@@ -1982,12 +1988,12 @@ function examTab(x){
    <button class="pill pressable ${exCfg.neg?'on':''}" style="${exCfg.neg?'background:#dc2626':''}" onclick="exCfg.neg=!exCfg.neg;subject('${x.id}')">➖ خصم على الغلط: ${exCfg.neg?'ربع درجة':'مفيش'}</button>
   </div>
   <button class="submit pressable" style="background:${x.hue}" onclick="exStart('${x.id}')">🚀 ابدأ الامتحان — أسئلة جديدة</button>
-  <p class="dim" style="margin:0;font-size:14px">كل محاولة أسئلة مختلفة وترتيب اختيارات مختلف، ومفيش سؤال بيتكرر جوه نفس الامتحان.</p>
+  <p class="dim" style="margin:0;font-size:14px">كل محاولة أسئلة مختلفة وترتيب اختيارات مختلف، ومفيش سؤال بيتكرر جوه نفس الامتحان.<br>⭐ نقط الامتحان على قد تعبك: كل إجابة صح <b>🌱 سهل 5 • 💪 متوسط 10 • 🔥 صعب 20</b> نقطة — فالامتحان الأكبر والأصعب نقطته أكبر.</p>
   <div>${resetBtn(x.id,'exams','الامتحانات')}</div>
   </div></div>
  ${hist.length?`<div class="glass" style="padding:18px;margin-top:16px"><h3 style="margin-top:0;font-weight:900">🏆 محاولاتك اللي فاتت في المادة دي</h3>
   <div class="list">${hist.slice(0,10).map(e=>`<div class="tile" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between"><span><b>${esc(e.label)}</b><br><span class="dim" style="font-size:13px">${new Date(e.at).toLocaleString('ar-EG')}</span></span>
-  <b style="color:${e.pct>=85?'var(--good)':e.pct>=50?'var(--golddeep)':'var(--bad)'}">${e.score}/${e.total} (${e.pct}%)</b></div>`).join('')}</div></div>`:''}`}
+  <b style="color:${e.pct>=85?'var(--good)':e.pct>=50?'var(--golddeep)':'var(--bad)'}">${e.score}/${e.total} (${e.pct}%)<br><span style="color:var(--golddeep)">⭐ +${examRecordPts(e)}</span></b></div>`).join('')}</div></div>`:''}`}
 function exSetPreset(k,id){exCfg.preset=k;if(k==='quick')exCfg.count=10;if(k==='marathon')exCfg.count=50;if(k==='lastyear'){exCfg.count=47;exCfg.timed='120'}subject(id)}
 function exDiscardDraft(id){let s=store();s.examDraft=null;save(s);subject(id)}
 function exSaveDraft(){if(!EX)return;let s=store();s.examDraft={...EX};save(s)}
@@ -2020,7 +2026,7 @@ function exRender(){if(!EX)return;let x=DATA.find(v=>v.id===EX.subject),q=EX.qs[
  <article class="glass anim-rise examcard">
   <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
    <span class="badge" style="background:var(--surface2)">${q.src==='code'?'💻 كود':exIsTF(q)?'✅ صح ولا غلط':q.opts.length?'🔘 اختيار من متعدد':'✍️ سؤال مفتوح'}</span>
-   <span class="badge" style="background:var(--surface2)">${{easy:'🌱 سهل',medium:'💪 متوسط',hard:'🔥 صعب'}[exDiff(q)]}</span>
+   <span class="badge" style="background:var(--surface2)">${{easy:'🌱 سهل • 5 نقط',medium:'💪 متوسط • 10 نقط',hard:'🔥 صعب • 20 نقطة'}[exDiff(q)]}</span>
    <span class="badge" style="background:#fef3c7;color:#92400e">${q.marks||1} درجة</span></div>
   <div class="examq rel">${exQuestionHtml(q,EX.idx+1)}</div>
   ${q.code&&q.codeType==='output'?codeBlock(q.code,x.id==='cs'?'C++':'C#'):''}
@@ -2068,21 +2074,23 @@ function exSubmit(auto){if(!EX)return;exCaptureOpen();
  let n=EX.qs.length,answered=Object.keys(EX.answers).length;
  if(!auto&&answered<n&&!confirm('لسه فيه '+(n-answered)+' سؤال من غير إجابة. تسلّم برضه؟'))return;
  clearInterval(exTimerInt);
- let total=0,score=0,right=0,byType={};
+ let total=0,score=0,right=0,byType={},ptsEarned=0,byDiff={easy:{r:0,n:0},medium:{r:0,n:0},hard:{r:0,n:0}};
+ const DIFF_PTS={easy:5,medium:10,hard:20}; /* edit 132 */
  EX.qs.forEach((q,i)=>{let w=q.marks||1;total+=w;let ok=exCorrect(q,EX.answers[i]);
+  let df=exDiff(q);byDiff[df].n++;if(ok){byDiff[df].r++;ptsEarned+=DIFF_PTS[df]}
   if(ok){score+=w;right++}else if(EX.cfg.neg&&EX.answers[i]!==undefined)score-=w*0.25;
   let k=q.src==='code'?'💻 أكواد':exIsTF(q)?'✅ صح/غلط':q.opts.length?'🔘 اختياري':'✍️ مفتوح';
   byType[k]=byType[k]||{r:0,n:0};byType[k].n++;if(ok)byType[k].r++});
  score=Math.max(0,+score.toFixed(2));total=+total.toFixed(2);
  let pct=total?Math.round(score/total*100):0,secs=Math.round((Date.now()-EX.started)/1000);
  let s=store();s.exams=s.exams||[];s.examWrong=s.examWrong||{};s.lastExamQ=s.lastExamQ||{};
- s.exams.unshift({subject:EX.subject,label:EX.label,score,total,pct,secs,at:Date.now(),hints:EX.hintsUsed});
- s.exams=s.exams.slice(0,60);
+ s.exams.unshift({subject:EX.subject,label:EX.label,score,total,pct,secs,at:Date.now(),hints:EX.hintsUsed,pts:ptsEarned,diff:byDiff});
+ /* edit 132: no 60-exam cap -- dropping old records would drop their points */
  s.lastExamQ[EX.subject]=EX.qs.map(q=>q.q);
  let wrongQs=EX.qs.filter((q,i)=>!exCorrect(q,EX.answers[i])).map(q=>q.q);
  s.examWrong[EX.subject]=[...new Set([...(s.examWrong[EX.subject]||[]),...wrongQs])].slice(-200);
  s.examDraft=null;save(s);
- let done=EX;EX=null;exResult(done,{score,total,pct,right,secs,byType})}
+ let done=EX;EX=null;exResult(done,{score,total,pct,right,secs,byType,ptsEarned,byDiff})}
 function exResult(ex,r){let x=DATA.find(v=>v.id===ex.subject);
  let grade=r.pct>=90?'🏆 ممتاز! انت جاهز للامتحان':r.pct>=75?'🌟 جيد جدًا، كمّل كده':r.pct>=50?'💪 عدّيت، راجع الغلطات وهتطلع لفوق':'📚 لسه محتاج مراجعة — الغلطات تحت هي خريطتك';
  app.innerHTML=`<section class="anim-rise" style="padding-top:20px">
@@ -2092,6 +2100,8 @@ function exResult(ex,r){let x=DATA.find(v=>v.id===ex.subject);
   <h1 style="margin:6px 0;font-size:30px;font-weight:900">${esc(ex.label)} — ${x.ar}</h1>
   <div style="font-size:44px;font-weight:900;color:${r.pct>=50?'var(--good)':'var(--bad)'}">${r.score} / ${r.total}</div>
   <p style="font-weight:900;font-size:20px;margin:4px 0">${r.pct}% • صح ${r.right} من ${ex.qs.length} • ما يعادل ${(r.pct*0.6).toFixed(1)} من 60</p>
+  <p style="font-weight:900;font-size:19px;margin:8px 0 0;color:var(--golddeep)">⭐ كسبت ${r.ptsEarned||0} نقطة من الامتحان ده</p>
+  <p class="dim" style="font-weight:700;margin:4px 0">🌱 سهل ${r.byDiff?r.byDiff.easy.r:0} صح ×5 • 💪 متوسط ${r.byDiff?r.byDiff.medium.r:0} صح ×10 • 🔥 صعب ${r.byDiff?r.byDiff.hard.r:0} صح ×20</p>
   <p class="dim" style="font-weight:700">${grade}<br>⏱️ الوقت: ${Math.floor(r.secs/60)} دقيقة و${r.secs%60} ثانية${ex.hintsUsed?' • 💡 تلميحات: '+ex.hintsUsed:''} • نتيجتك اتحفظت في تقدمك ✅</p>
   <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px">
    ${Object.entries(r.byType).map(([k,v])=>`<span class="pill">${k}: ${v.r}/${v.n}</span>`).join('')}</div>
@@ -2121,7 +2131,7 @@ function showExams(){adminOpen=false;navEnter('exams');paintChrome();let s=store
   <div class="dim" style="margin-top:6px;font-size:14px">${h.length?'عملت '+h.length+' امتحان • أعلى نتيجة '+best+'%':'لسه ما امتحنتش المادة دي'}<br>${x.exam}</div>
   </button></div>`}).join('')}</div>
  ${hist.length?`<div class="glass" style="padding:18px;margin-top:20px"><h3 style="margin-top:0;font-weight:900">🏆 آخر امتحاناتك</h3>
-  <div class="list">${hist.slice(0,8).map(e=>{let x=DATA.find(v=>v.id===e.subject)||{};return `<div class="tile" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between"><span><b>${x.icon||''} ${esc(x.ar||e.subject)}</b> — ${esc(e.label)}<br><span class="dim" style="font-size:13px">${new Date(e.at).toLocaleString('ar-EG')}</span></span><b>${e.score}/${e.total} (${e.pct}%)</b></div>`}).join('')}</div></div>`:''}
+  <div class="list">${hist.slice(0,8).map(e=>{let x=DATA.find(v=>v.id===e.subject)||{};return `<div class="tile" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between"><span><b>${x.icon||''} ${esc(x.ar||e.subject)}</b> — ${esc(e.label)}<br><span class="dim" style="font-size:13px">${new Date(e.at).toLocaleString('ar-EG')}</span></span><b>${e.score}/${e.total} (${e.pct}%)<br><span style="color:var(--golddeep)">⭐ +${examRecordPts(e)}</span></b></div>`}).join('')}</div></div>`:''}
  </section>`;startEnc()}
 
 /* ===== 🌐 ترجمة داخل الموقع ===== */

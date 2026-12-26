@@ -1,14 +1,13 @@
 -- ONYX v132 -- run this file ONCE in Supabase SQL Editor (includes v130,
--- v129, v120 and everything before). Edit 132: one exam is now worth
--- 250 points instead of 50 (Abouda's request, 2026-12-26 night).
--- The formula right*10 + done*20 + exams*250 + bonus now applies
--- everywhere, including exams already taken, so totals/stars rise by
--- 200 per past exam. To keep that retroactive rise OUT of today's
--- daily board, existing midnight baselines are raised once by
--- 200 x (exams taken before that baseline's Cairo midnight), guarded
--- by a marker table so re-running this file never adjusts twice.
--- Dated ledger deltas up to 250 (new d132- ids, one exam) are trusted
--- in period boards; d115- (<=60) rows keep working. Safe to re-run.
+-- v129, v120 and everything before). Edit 132: exam points are now per
+-- correct question by difficulty -- easy 5, medium 10, hard 20 -- stored
+-- as pts on each new exam record, so a bigger/harder exam earns more
+-- than a small/easy one (Abouda's final rule, 2026-12-26 night; the
+-- flat-250 idea was dropped before it ever went live). Exams taken
+-- before edit 132 have no pts and keep their old flat 50, so no total,
+-- star or baseline moves retroactively. Dated ledger deltas up to 1200
+-- (one full 60-question hard exam, new d132- ids) are trusted in period
+-- boards; d115- (<=60) rows keep working. Safe to re-run.
 --
 -- (v130 section, included below -- run the v132 file, not this part alone.
 -- ONYX v130 -- run this file ONCE in Supabase SQL Editor (includes v129,
@@ -3452,7 +3451,7 @@ insert into public.points_baseline (day, name, subject, total) values
   (date '2026-12-26', 'Youseef', 'all', 60),
   (date '2026-12-26', 'Naglaa', 'all', 20),
   (date '2026-12-26', '𝓢𝓱𝓪𝓱𝓸𝓭𝓪 ♡', 'all', 20)
-on conflict (day, name, subject) do nothing; -- v132: never rewrite a captured baseline on re-run (exam250 adjustment below must survive)
+on conflict (day, name, subject) do nothing; -- v132: never rewrite a captured baseline on re-run
 
 -- Points sync also captures today's baseline (before the new rows land,
 -- derivation subtracts dated rows, so order does not matter).
@@ -3967,15 +3966,14 @@ end $$;
 revoke execute on function public.onyx_device_claim(text,text,text) from public;
 grant execute on function public.onyx_device_claim(text,text,text) to anon, authenticated;
 
--- ===================== v132: exam = 250 points =====================
--- Edit 132 (2026-12-26): Abouda: "the exam is 50 points -- make it
--- 250". One formula everywhere, retroactive for exams already taken
--- (totals rise by 200 per past exam), but the retroactive part must
--- NOT leak into today's daily board: existing midnight baselines are
--- raised once by 200 x exams taken before that baseline's midnight.
--- A marker table makes the adjustment run exactly once, however many
--- times this file is re-run; baselines captured after this file runs
--- already use the 250 formula and are never adjusted.
+
+-- ===================== v132: exam points by difficulty =====================
+-- Edit 132 (2026-12-26): Abouda's final rule -- in an exam, each correct
+-- answer earns by its difficulty: easy 5, medium 10, hard 20. The client
+-- stores the earned total as pts on the exam record; the server sums
+-- those. Records without pts (exams taken before edit 132) keep the old
+-- flat 50, so totals/stars/baselines do not move retroactively and no
+-- baseline adjustment is needed. pts is clamped to 0..1200 (60 hard).
 
 create or replace function public.onyx_progress_points(p_data jsonb)
 returns int language sql immutable set search_path = public, extensions as $$
@@ -3987,8 +3985,12 @@ returns int language sql immutable set search_path = public, extensions as $$
             case when jsonb_typeof(p_data->'done') = 'object' then p_data->'done'
                  else '{}'::jsonb end)
           where value = 'true'::jsonb), 0)
-       + case when jsonb_typeof(p_data->'exams') = 'array'
-              then jsonb_array_length(p_data->'exams') * 250 else 0 end
+       + coalesce((select sum(case when e->>'pts' ~ '^[0-9]+$'
+                                    then least((e->>'pts')::int, 1200)
+                                    else 50 end)::int
+                     from jsonb_array_elements(
+                       case when jsonb_typeof(p_data->'exams') = 'array'
+                            then p_data->'exams' else '[]'::jsonb end) e), 0)
        + coalesce(case when p_data->'big'->>'bonus' ~ '^-?[0-9]+(\.[0-9]+)?$'
                        then (p_data->'big'->>'bonus')::numeric end, 0)::int
 $$;
@@ -4004,15 +4006,17 @@ returns int language sql immutable set search_path = public, extensions as $$
                  else '{}'::jsonb end)
           where value = 'true'::jsonb
             and key ~ ('^' || p_subject || '[0-9]+$')), 0)
-       + case when jsonb_typeof(p_data->'exams') = 'array'
-              then (select count(*)::int * 250
-                    from jsonb_array_elements(p_data->'exams') e
-                    where e->>'subject' = p_subject)
-              else 0 end
+       + coalesce((select sum(case when e->>'pts' ~ '^[0-9]+$'
+                                    then least((e->>'pts')::int, 1200)
+                                    else 50 end)::int
+                     from jsonb_array_elements(
+                       case when jsonb_typeof(p_data->'exams') = 'array'
+                            then p_data->'exams' else '[]'::jsonb end) e
+                    where e->>'subject' = p_subject), 0)
 $$;
 
--- Points sync: trust dated d132- deltas up to 250 (one exam) as well
--- as the older d115- deltas up to 60; anything else stays epoch.
+-- Points sync: trust dated d132- deltas up to 1200 (one full hard exam)
+-- as well as the older d115- deltas up to 60; anything else stays epoch.
 create or replace function public.onyx_points_sync(p_name text, p_token text, p_events jsonb)
 returns boolean language plpgsql security definer set search_path = public, extensions as $$
 begin
@@ -4023,7 +4027,7 @@ begin
   select p_name || ':' || (e->>'id'), p_name, e->>'subject',
          least(greatest((e->>'pts')::int, -100000), 100000),
          case when ((e->>'id') like 'd115-%' and (e->>'pts')::int <= 60)
-                   or ((e->>'id') like 'd132-%' and (e->>'pts')::int <= 250)
+                   or ((e->>'id') like 'd132-%' and (e->>'pts')::int <= 1200)
                    or (e->>'id') like 'bonus115-%'
               then to_timestamp(((e->>'t')::bigint) / 1000.0)
               else 'epoch'::timestamptz end
@@ -4052,7 +4056,7 @@ begin
   select v_name || ':' || (e->>'id'), v_name, e->>'subject',
          least(greatest((e->>'pts')::int, -100000), 100000),
          case when ((e->>'id') like 'd115-%' and (e->>'pts')::int <= 60)
-                   or ((e->>'id') like 'd132-%' and (e->>'pts')::int <= 250)
+                   or ((e->>'id') like 'd132-%' and (e->>'pts')::int <= 1200)
                    or (e->>'id') like 'bonus115-%'
               then to_timestamp(((e->>'t')::bigint) / 1000.0)
               else 'epoch'::timestamptz end
@@ -4065,44 +4069,3 @@ begin
 end $$;
 revoke execute on function public.onyx_admin_points_sync(text,text,jsonb) from public;
 grant execute on function public.onyx_admin_points_sync(text,text,jsonb) to anon, authenticated;
-
--- One-time baseline adjustment (marker-guarded): raise every existing
--- midnight baseline by 200 per exam that account had taken before
--- that baseline's Cairo midnight, so daily = total - baseline does
--- not jump by the retroactive exam revaluation. Exams taken ON the
--- baseline day itself are not added to the baseline: their extra 200
--- belongs to that day, exactly like the exam itself.
-create table if not exists public.onyx_exam250_applied (
-  applied_at timestamptz not null default now()
-);
-alter table public.onyx_exam250_applied enable row level security;
-revoke all on public.onyx_exam250_applied from anon, authenticated;
-do $$
-begin
-  if not exists (select 1 from public.onyx_exam250_applied) then
-    update public.points_baseline b
-       set total = b.total + 200 * coalesce((
-             select count(*)::int
-               from jsonb_array_elements(
-                      case when jsonb_typeof(a.data->'exams') = 'array'
-                           then a.data->'exams' else '[]'::jsonb end) e
-              where (b.subject = 'all' or e->>'subject' = b.subject)
-                and coalesce(case when e->>'at' ~ '^[0-9]+$'
-                                  then (e->>'at')::bigint end, 0)
-                    < extract(epoch from (b.day::timestamp
-                                          at time zone 'Africa/Cairo')) * 1000
-           ), 0)
-      from (
-        select s.name as name, coalesce(p.data, '{}'::jsonb) as data
-          from public.students s left join public.progress p on p.name = s.name
-        union all
-        select case ap.aid when 'elsamahy' then 'السماحي'
-                           when 'yassmen' then 'ياسمين'
-                           when 'elhalawany' then 'الحلواني' else ap.aid end,
-               ap.data
-          from public.admin_progress ap
-      ) a
-     where a.name = b.name;
-    insert into public.onyx_exam250_applied default values;
-  end if;
-end $$;
