@@ -149,8 +149,13 @@ bdi{unicode-bidi:isolate}.qline{unicode-bidi:isolate}.rel>.qline{display:block}.
 .flowarrow{align-self:center;font-size:22px;font-weight:900;color:var(--golddeep)}
 .bookfig{border-radius:20px;padding:16px;background:var(--surface2);text-align:center;overflow-x:auto}
 .bookfig svg{max-width:100%;height:auto}
-.mindbranch{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
-.mindbranch div{border-radius:16px;padding:12px;background:var(--surface2);border-inline-start:5px solid var(--gold)}
+/* 🧠 mind map: real tree — central node, curved branches, leaf nodes */
+.mindmap{overflow-x:auto;padding:6px 2px}
+.mindmap svg{display:block;width:100%;min-width:760px;height:auto}
+.mindmap text{font-family:inherit}
+.mindfull{margin-top:8px;font-size:14px}
+.mindfull summary{cursor:pointer;font-weight:800;color:var(--golddeep)}
+.mindfull li{margin:6px 0}
 
 .flowq{margin:14px auto;max-width:560px;border-radius:18px;padding:14px;background:var(--surface2);text-align:center;overflow-x:auto}
 .flowq svg{max-width:100%;height:auto}
@@ -1352,6 +1357,35 @@ return pi>=0?Math.floor(pi/PAGE):null}
 let bookUnit={};
 function bookParas(u){let v=u.summary_ar||u.summary||'';let a=Array.isArray(v)?v:String(v).split(/(?<=[.!؟])\s+(?=[\u0600-\u06FFA-Z])/);return a.filter(Boolean)}
 function bookShort(t,n){t=String(t||'').replace(/\*\*/g,'');return t.length>(n||90)?t.slice(0,n||90)+'…':t}
+/* 🧠 Edit 100: mind map as a real tree — central node with curved
+   coloured branches out to leaf nodes (not a grid of cards). */
+function mindWrap(t,maxChars,maxLines){
+ let words=String(t||'').replace(/\*\*/g,'').trim().split(/\s+/),lines=[],cur='';
+ for(let w of words){if((cur+' '+w).trim().length>maxChars&&cur){lines.push(cur);cur=w}else cur=(cur+' '+w).trim()}
+ if(cur)lines.push(cur);
+ if(lines.length>maxLines){lines=lines.slice(0,maxLines);lines[maxLines-1]=lines[maxLines-1].replace(/…?$/,'…')}
+ return lines}
+function mindMap(x,center,pts){
+ pts=(pts||[]).filter(Boolean).slice(0,8);if(!pts.length)return'';
+ const pal=[x.hue,'#c9a227','#0ea5a4','#ec4899','#3b82f6','#f97316','#8b5cf6','#22c55e'];
+ const left=pts.filter((_,i)=>i%2===0),right=pts.filter((_,i)=>i%2===1);
+ const rows=Math.max(left.length,right.length),W=900,H=150+rows*96;
+ const leaf=(t,side,row,ci)=>{
+  const w=392,h=80,lx=side<0?14:W-14-w,ly=132+row*96,cy=ly+h/2,col=pal[ci%pal.length];
+  const sx=450+side*150,sy=66,ex=side<0?lx+w:lx;
+  const lines=mindWrap(t,44,3),ty=cy-(lines.length-1)*10+5;
+  return `<path d="M ${sx} ${sy} C ${450+side*270} ${sy+10}, ${ex-side*120} ${cy}, ${ex} ${cy}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+  <circle cx="${ex}" cy="${cy}" r="6" fill="${col}"/>
+  <rect x="${lx}" y="${ly}" width="${w}" height="${h}" rx="18" style="fill:var(--surface2)" stroke="${col}" stroke-width="2.5"/>
+  <text x="${lx+w/2}" y="${ty}" text-anchor="middle" font-size="15.5" font-weight="700" style="fill:var(--text);direction:rtl">${lines.map((l,j)=>`<tspan x="${lx+w/2}" dy="${j?20:0}">${esc(l)}</tspan>`).join('')}</text>`};
+ const rootLines=mindWrap(center,36,2);
+ return `<div class="mindmap" role="img" aria-label="خريطة ذهنية: ${esc(center)}"><svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+ ${left.map((t,i)=>leaf(t,-1,i,i*2)).join('')}${right.map((t,i)=>leaf(t,1,i,i*2+1)).join('')}
+ <ellipse cx="450" cy="58" rx="185" ry="46" fill="${x.hue}"/>
+ <ellipse cx="450" cy="58" rx="185" ry="46" fill="none" stroke="#c9a227" stroke-width="3"/>
+ <text x="450" y="${58-(rootLines.length-1)*11+6}" text-anchor="middle" font-size="19" font-weight="900" fill="#fff" style="direction:rtl">${rootLines.map((l,j)=>`<tspan x="450" dy="${j?22:0}">${esc(l)}</tspan>`).join('')}</text>
+ </svg></div>
+ <details class="mindfull"><summary>🌿 النص الكامل للفروع</summary><ul>${pts.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></details>`}
 function bookDiagram(x,u,i){
  const c=x.hue,soft=x.soft,t=(title(u)+' '+(u.title_en||'')).toLowerCase();
  const box=(x1,y,w,h,txt,fill)=>`<g><rect x="${x1}" y="${y}" width="${w}" height="${h}" rx="14" fill="${fill||soft}" stroke="${c}" stroke-width="2"/><text x="${x1+w/2}" y="${y+h/2+5}" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor">${txt}</text></g>`;
@@ -1388,7 +1422,7 @@ function bookTab(x){
  ${forms.length?`<h3>🧮 القوانين في جدول</h3><div class="tblwrap"><table><tr><th style="background:${x.soft};color:${x.hue}">#</th><th style="background:${x.soft};color:${x.hue}">القانون / القاعدة</th></tr>${forms.map((f,j)=>`<tr><td>${j+1}</td><td dir="auto"><b>${esc(typeof f==='string'?f:(f.formula||f.name||JSON.stringify(f)))}</b>${f.notes_ar?' — '+esc(f.notes_ar):''}</td></tr>`).join('')}</table></div>`:''}
  ${codes.length?`<h3>💻 أمثلة كود من الفصل</h3>${codes.map(c=>codeBlock(c,x.id==='cs'?'C++':'C#')).join('')}`:''}
  ${exs.length?`<h3>✅ أمثلة محلولة خطوة خطوة</h3>${exs.map(e=>`<div class="bookcard" style="margin-top:10px"><b>${esc(e.q||e.question||e.title||e.problem||'مثال')}</b><br><b style="color:${x.hue}">الحل:</b> ${esc(e.solution||e.answer||e.explain_ar||'')}</div>`).join('')}`:''}
- ${kps.length?`<h3>🧠 خريطة ذهنية للفصل</h3><div style="text-align:center"><span class="badge" style="background:${x.hue};color:#fff;font-size:16px;padding:10px 22px;border-radius:999px">${esc(bookShort(title(u),60))}</span></div><div class="mindbranch" style="margin-top:12px">${kps.slice(0,6).map(k=>`<div>🌿 ${esc(bookShort(k,110))}</div>`).join('')}</div>`:''}
+ ${kps.length?`<h3>🧠 خريطة ذهنية للفصل</h3>${mindMap(x,title(u),kps.slice(0,6))}`:''}
  ${trigs.length?`<h3>👀 جدول «لو شفت… افتكر» بتاع الفصل</h3><div class="tblwrap"><table><tr><th style="background:${x.soft};color:${x.hue}">لو شفت 👀</th><th style="background:var(--surface2)">افتكر 💡</th></tr>${trigs.map(t=>`<tr><td><b>${esc(trigSee(t))}</b></td><td>${esc(trigRem(t))}</td></tr>`).join('')}</table></div>`:''}
  <div class="bookcard" style="margin-top:18px;background:var(--goodbg);color:var(--good)"><b>🎯 زبدة الفصل لليلة الامتحان:</b> ${esc(bookShort(kps[0]||paras[0]||title(u),220))}</div>
  <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:20px">
@@ -1519,8 +1553,7 @@ ${(u.triggers||[]).length?`<div class="tile" style="margin-top:12px"><b>👀 ل�
 else if(sumMode==='exam')body+=examNight(x);
 else if(sumMode==='qa')body+=x.units.map(u=>`<article class="glass" style="padding:20px"><h3 style="font-weight:900;margin-top:0">${esc(title(u))}</h3>
 ${(u.triggers||[]).map(t=>`<div class="tile" style="margin-top:8px;padding:14px"><b>👀 لو شفت «${esc(trigSee(t))}» — تفتكر إيه؟</b><br><button class="pill pressable" style="background:${x.hue};color:#fff;margin-top:8px" onclick="this.nextElementSibling.style.display='block'">اكشف</button><div style="display:none;margin-top:8px;padding:10px;border-radius:12px;background:var(--goodbg);color:var(--good)">💡 ${esc(trigRem(t))}</div></div>`).join('')||keypts(u).slice(0,4).map(k=>`<div class="tile" style="margin-top:8px;padding:14px"><b>⭐ إيه أهم ما يميز المحاضرة دي؟</b><br><button class="pill pressable" style="background:${x.hue};color:#fff;margin-top:8px" onclick="this.nextElementSibling.style.display='block'">اكشف</button><div style="display:none;margin-top:8px;padding:10px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${esc(k)}</div></div>`).join('')}</article>`).join('');
-else body+=x.units.map((u,i)=>`<article class="glass" style="padding:20px"><div style="max-width:448px;margin:auto;text-align:center;border-radius:999px;padding:10px 20px;background:${x.hue};color:#fff;font-weight:900">${esc(title(u))}</div>
-<div style="display:grid;gap:8px;margin-top:16px" class="mindgrid">${keypts(u).map((k,j)=>`<div class="anim-pop" style="border-radius:16px;padding:12px;font-size:14px;background:${j%2?'var(--surface2)':x.soft};animation-delay:${j*.05}s">🌿 ${esc(k)}</div>`).join('')}</div></article>`).join('');
+else body+=x.units.map(u=>`<article class="glass" style="padding:20px">${mindMap(x,title(u),keypts(u))||`<h3 style="font-weight:900;margin:0">${esc(title(u))}</h3>`}</article>`).join('');
 body+='</div>'}
 else if(curTab==='map'){let pct=x.units.length?Math.round(done/x.units.length*100):0,next=x.units.findIndex((u,i)=>!s.done[id+i]),circ=2*Math.PI*34;
 body=`<div class="glass" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:20px">
@@ -2000,7 +2033,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=99;
+ const ONYX_BUILD=100;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
