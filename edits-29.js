@@ -340,7 +340,7 @@ function ledgerTick(){if(!user)return;let[s,b]=B(),cur=snapshot(s);
   let before=JSON.stringify(b.ledger);
   let seen=new Set();b.ledger=b.ledger.filter(e=>{if(!e||seen.has(e.id))return false;seen.add(e.id);return true});
   b.ledger=b.ledger.filter(e=>!/^seed/.test(e.id||'')||/^seed82-/.test(e.id||''));
-  b.ledger.forEach(e=>{if(/^(seed82|adj82)-/.test(e.id||''))e.t=0}); /* Edit 94: baseline, never period earnings */
+  b.ledger.forEach(e=>{if(/^(seed82|adj82)-/.test(e.id||'')||(/^d-/.test(e.id||'')&&+e.pts>120))e.t=0}); /* Edit 94/114: baseline + merge jumps, never period earnings */
   let seed=(subject,total)=>{let recorded=b.ledger.filter(e=>e.subject===subject).reduce((a,e)=>a+(+e.pts||0),0);
    let missing=total-recorded;
    if(missing>0&&!b.ledger.some(e=>e.id==='seed82-'+subject))
@@ -353,7 +353,13 @@ function ledgerTick(){if(!user)return;let[s,b]=B(),cur=snapshot(s);
   return}
  let changed=false,day=cairoDayKey(); /* Edit 93: fixed Cairo day, same for everyone */
  DATA.forEach(x=>{let d=cur[x.id]-(snap[x.id]||0);
-  if(d!==0){let id='d-'+x.id+'-'+(snap[x.id]||0)+'-'+cur[x.id]+'-'+day;
+  if(d>120){/* Edit 114: a jump this big in one 4s tick is not earning --
+     it is progress pulled/merged from the server or another device
+     (daily board showed the whole historical total as today's points,
+     e.g. 2030). Record it as epoch baseline, never as today. */
+   let id='adj82-'+x.id+'-'+cur[x.id];
+   if(!b.ledger.some(e=>e.id===id)){b.ledger.push({id,t:0,subject:x.id,pts:d});changed=true}}
+  else if(d!==0){let id='d-'+x.id+'-'+(snap[x.id]||0)+'-'+cur[x.id]+'-'+day;
    if(!b.ledger.some(e=>e.id===id)){b.ledger.push({id,t:Date.now(),subject:x.id,pts:d});changed=true}}});
  snap=cur;if(changed){save(s);syncLedger()}}
 setInterval(ledgerTick,4000);
@@ -701,7 +707,7 @@ function localAccountNames(){
    they belong to the all-time total, never to today/this week/this
    month (before this, opening the site after midnight put yesterday's
    points on today's board). Edit 82 cap still applies. */
-const isBaselineEntry=e=>/^(seed82|adj82|seed)-/.test((e&&e.id)||'');
+const isBaselineEntry=e=>/^(seed82|adj82|seed)-/.test((e&&e.id)||'')||(/^d-/.test((e&&e.id)||'')&&+e.pts>120); /* Edit 114: merge jumps are baseline */
 function periodPoints(d,from){
  let led=(d.big&&d.big.ledger)||[],subjects=lbSubject==='all'?DATA.map(x=>x.id):[lbSubject],pts=0;
  let seen=new Set();led=led.filter(e=>{if(!e||seen.has(e.id))return false;seen.add(e.id);return true});
