@@ -316,29 +316,30 @@ save=(s,opts)=>{if(!user)return;if(opts&&opts.allowShrink){allowShrinkSave=true;
 function accountTypeOf(n){if(!n)return 'visitor';if(adminId(n))return 'student';
  let b=readProg('onyx_'+n).big||{};return b.accountType==='student'||!b.accountType?'student':'visitor'}
 function setAccountType(n,t){let s=readProg('onyx_'+n);s.big=s.big||{};s.big.accountType=t;writeProgress(n,s)}
-/* Edit 106: choosing "student" is not enough -- a new account must answer
-   four institute questions (generous Arabic spelling variants) before it
-   counts as a student and sees the WhatsApp group. Wrong answers can be
-   retried, or the account continues as a visitor. Client-side deterrent
-   only: the answers live in this file, so it stops casual visitors, not
-   someone reading the source. */
+/* Edit 106/108: choosing "student" is not enough -- a new account must
+   answer ONE rotating institute question (picked at random from the four
+   below each time, generous Arabic spelling variants) before it counts as
+   a student and sees the WhatsApp group. A wrong answer can be retried on
+   the same question, or the account continues as a visitor. Client-side
+   deterrent only: the answers live in this file, so it stops casual
+   visitors, not someone reading the source. */
 function normAr(t){return String(t||'').toLowerCase()
  .replace(/[ً-ٰٟ]/g,'').replace(/ـ/g,'')
  .replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
  .replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))
  .replace(/[^a-z0-9\u0600-\u06FF]+/g,' ').trim()}
-function studentVerifyOk(a){
- let inst=normAr(a.inst),cnt=normAr(a.cnt),dean=normAr(a.dean),subj=normAr(a.subj),doc=normAr(a.doc);
- let okInst=inst.includes('معهد الشريف')||(inst.includes('المعهد العالي')&&inst.includes('اداره')&&inst.includes('تكنولوجيا'));
- let okCnt=/(^|\s)(5|6|خمسه|سته|خمس|ست)(\s|$)/.test(cnt);
- let okDean=/(^|\s)(احمد|رضوان)(\s|$)/.test(dean);
+function studentVerifyOne(kind,a){
+ if(kind==='inst'){let inst=normAr(a.inst);
+  return inst.includes('معهد الشريف')||(inst.includes('المعهد العالي')&&inst.includes('اداره')&&inst.includes('تكنولوجيا'))}
+ if(kind==='cnt')return /(^|\s)(5|6|خمسه|سته|خمس|ست)(\s|$)/.test(normAr(a.cnt));
+ if(kind==='dean')return /(^|\s)(احمد|رضوان)(\s|$)/.test(normAr(a.dean));
+ let subj=normAr(a.subj),doc=normAr(a.doc);
  const pairs=[[['فيزيا','فيزيقا'],['اميره','العطار']],
   [['علوم حاسب','حاسب'],['ريهام','عيسي']],
   [['نظم','برمجه'],['مني','موافي']],
   [['انجليزي','انجليزيه','english'],['عادل','البنا','البنه']],
   [['تفاضل','تكامل','رياضيات'],['احمد','رضوان']]];
- let okDoc=pairs.some(([ss,ds])=>ss.some(x=>subj.includes(x))&&ds.some(x=>doc.split(' ').includes(x)));
- return okInst&&okCnt&&okDean&&okDoc}
+ return pairs.some(([ss,ds])=>ss.some(x=>subj.includes(x))&&ds.some(x=>doc.split(' ').includes(x)))}
 function accountTypePrompt(){return new Promise(resolve=>{
  let w=document.createElement('div');w.id='accountTypeStep';w.setAttribute('role','dialog');
  w.setAttribute('aria-label','انت طالب ولا زائر؟');
@@ -347,25 +348,31 @@ function accountTypePrompt(){return new Promise(resolve=>{
  const lbl='display:block;text-align:right;font-weight:900;margin:14px 0 6px';
  function done(t){w.remove();resolve(t)}
  function verify(){
+  /* Edit 108: ONE rotating question only -- a different one is picked at
+     random from the four each time this screen opens. */
+  const QS=[
+   {kind:'inst',q:'اسم المعهد إيه؟',fields:`<input data-v="inst" style="${inp}" autocomplete="off">`},
+   {kind:'cnt',q:'عندك كام مادة في الترم ده؟',fields:`<input data-v="cnt" style="${inp}" autocomplete="off" inputmode="numeric">`},
+   {kind:'dean',q:'اسم وكيل المعهد / وكيل شؤون التعليم والطلاب؟',fields:`<input data-v="dean" style="${inp}" autocomplete="off">`},
+   {kind:'doc',q:'اذكر مادة من موادك واسم الدكتور اللي بيدرّسها',fields:`<div class="row" style="gap:10px"><input data-v="subj" placeholder="المادة" style="${inp};flex:1"><input data-v="doc" placeholder="اسم الدكتور" style="${inp};flex:1"></div>`}];
+  const item=QS[Math.floor(Math.random()*QS.length)];
   w.innerHTML=`<div class="glass anim-pop" style="max-width:480px;width:100%;text-align:center;padding:26px 22px;border-radius:24px;margin:auto">
   <div style="font-size:40px">🎓</div><h2 style="margin:8px 0;font-size:23px;font-weight:900">تأكيد إنك طالب</h2>
-  <p class="dim" style="margin:0">جاوب الأسئلة دي عشان تدخل كطالب ويظهر لك جروب الموقع.</p>
-  <label style="${lbl}">اسم المعهد إيه؟</label><input data-v="inst" style="${inp}" autocomplete="off">
-  <label style="${lbl}">عندك كام مادة في الترم ده؟</label><input data-v="cnt" style="${inp}" autocomplete="off" inputmode="numeric">
-  <label style="${lbl}">اسم وكيل المعهد / وكيل شؤون التعليم والطلاب؟</label><input data-v="dean" style="${inp}" autocomplete="off">
-  <label style="${lbl}">اذكر مادة من موادك واسم الدكتور اللي بيدرّسها</label>
-  <div class="row" style="gap:10px"><input data-v="subj" placeholder="المادة" style="${inp};flex:1"><input data-v="doc" placeholder="اسم الدكتور" style="${inp};flex:1"></div>
-  <p data-v="err" style="display:none;color:#f87171;font-weight:900;margin:14px 0 0">في إجابة مش مظبوطة، راجع إجاباتك وحاول تاني.</p>
+  <p class="dim" style="margin:0">جاوب السؤال ده بس عشان تدخل كطالب ويظهر لك جروب الموقع.</p>
+  <label style="${lbl}">${item.q}</label>${item.fields}
+  <p data-v="err" style="display:none;color:#f87171;font-weight:900;margin:14px 0 0">الإجابة مش مظبوطة، راجعها وحاول تاني.</p>
   <div class="row" style="gap:10px;margin-top:18px">
   <button type="button" data-v="ok" class="pressable" style="flex:1;padding:15px 10px;border-radius:16px;border:2px solid var(--gold);background:rgba(201,162,39,.12);font-weight:900;font-size:17px;cursor:pointer">تأكيد ✅</button>
   <button type="button" data-v="visitor" class="pressable" style="flex:1;padding:15px 10px;border-radius:16px;border:2px solid var(--border,#8884);font-weight:900;font-size:17px;cursor:pointer">أكمل كزائر 👀</button>
   </div></div>`;
-  let get=k=>w.querySelector('[data-v='+k+']').value;
-  w.querySelector('[data-v=ok]').onclick=()=>{
-   if(studentVerifyOk({inst:get('inst'),cnt:get('cnt'),dean:get('dean'),subj:get('subj'),doc:get('doc')}))done('student');
+  let get=k=>{let el=w.querySelector('[data-v='+k+']');return el?el.value:''};
+  let submit=()=>{
+   if(studentVerifyOne(item.kind,{inst:get('inst'),cnt:get('cnt'),dean:get('dean'),subj:get('subj'),doc:get('doc')}))done('student');
    else w.querySelector('[data-v=err]').style.display=''};
+  w.querySelector('[data-v=ok]').onclick=submit;
+  w.querySelectorAll('input').forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter')submit()}));
   w.querySelector('[data-v=visitor]').onclick=()=>done('visitor');
-  w.querySelector('[data-v=inst]').focus()}
+  let first=w.querySelector('input');if(first)first.focus()}
  w.innerHTML=`<div class="glass anim-pop" style="max-width:440px;width:100%;text-align:center;padding:28px 22px;border-radius:24px;margin:auto">
  <div style="font-size:44px">🎓</div><h2 style="margin:8px 0;font-size:24px;font-weight:900">أهلًا بيك في ONYX 👋</h2>
  <p class="dim" style="margin:0 0 18px">دي أول مرة تسجل عندنا. انت طالب ولا زائر؟</p>
@@ -2215,7 +2222,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=107;
+ const ONYX_BUILD=108;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
