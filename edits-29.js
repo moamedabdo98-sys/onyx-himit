@@ -901,6 +901,7 @@ window.printLeaderboardPage=function(){
  setTimeout(()=>window.print(),80);
  setTimeout(done,120000)};
 function renderLeaderboard(){
+ if(isVisitorAccount())return visitorLocked(); /* Edit 113: guard the view itself, not only its entry points */
  navEnter('big-leaderboard');paintChrome();
  app.innerHTML=head('🏆 لوحة الصدارة')+
  `<div style="display:flex;justify-content:flex-end;margin-bottom:12px">
