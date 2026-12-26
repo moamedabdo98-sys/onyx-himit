@@ -234,10 +234,15 @@ function card(t,body){return `<section class="glass anim-rise" style="padding:20
    other, so clearing only one does not mint a new code). It is not
    derived from the model, so identical phones never collide.
    Honest limit: clearing ALL site data (or another browser) mints a
-   new code -- no website can read a hardware serial. The server
-   (v129 SQL) only counts a claim for an account created in the last
-   hour, so logging in with an EXISTING account is never blocked and
-   never consumes a slot. */
+   new code -- no website can read a hardware serial.
+   Edit 130: v129 only counted accounts created in the last hour, so
+   someone who already had 2 accounts could create 2 MORE (4 total).
+   Now the device sends its local account list (onyx_device_accounts)
+   with the claim; the server (v130 SQL) seeds those existing names
+   onto this device code and counts them, and records the current
+   account too. Only a FRESH account is ever refused (when the device
+   already holds 2 others); logging in with an existing account is
+   never blocked, on any phone. */
 function deviceCode(){let ok=v=>/^dev2-[0-9a-f]{32}$/.test(v||'');let code='';
  try{code=localStorage.getItem('onyx_device_code')||''}catch(e){}
  if(!ok(code)){let m=document.cookie.match(/(?:^|; )onyx_dc=([^;]+)/);
@@ -261,13 +266,19 @@ window.login=async function(){
     the only gate, and it only limits freshly created accounts. */
  await origLogin();
  if(user&&!isAdmin){
-  let accs=deviceAccounts();
-  if(!accs.includes(user)&&accs.length<2){accs.push(user);saveDeviceAccounts(accs)}
-  /* central enforcement when the v129 SQL is installed; before that
-     the unique dev2 code still cannot collide with another phone */
+  /* Edit 130: send this browser's known account list so the server
+     seeds + counts the OLD accounts on this device code too (v129
+     counted only fresh ones, allowing 2 old + 2 new). The current
+     name joins the local list only if the claim is not refused, so a
+     blocked fresh account never takes a local slot. Before the v130
+     SQL the 4-arg call errors and falls back to the v129 3-arg claim. */
+  let accs=deviceAccounts(),limited=false;
   try{let tok=localStorage.getItem('onyx_token');
-   if(tok){let r=await rpc('onyx_device_claim',{p_name:user,p_token:tok,p_device:DEV_FP});
-    if(!r.err&&r.v&&r.v.status==='limit'){alert('الجهاز ده عمل حسابين جداد بالفعل، ومش هينفع حساب جديد تالت 🔐 لو عندك حساب قديم ادخل بيه عادي.');logout(true);return}}}catch(e){}
+   if(tok){let r=await rpc('onyx_device_claim',{p_name:user,p_token:tok,p_device:DEV_FP,p_known:accs});
+    if(r.err)r=await rpc('onyx_device_claim',{p_name:user,p_token:tok,p_device:DEV_FP});
+    if(!r.err&&r.v&&r.v.status==='limit')limited=true}}catch(e){}
+  if(limited){alert('الجهاز ده عليه حسابين بالفعل، ومش هينفع حساب جديد تالت 🔐 لو عندك حساب قديم ادخل بيه عادي.');logout(true);return}
+  if(!accs.includes(user)&&accs.length<2){accs.push(user);saveDeviceAccounts(accs)}
   heartbeat();syncLedger();
  }
 };
