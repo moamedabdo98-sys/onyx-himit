@@ -43,7 +43,7 @@ else if(v==='access'){h=card('🔠 خط واختصارات',`<p>حجم الخط:
 else if(v==='settings'){h=card('⚙️ الإعدادات',`<p>👤 الحساب: <b>${esc(user)}</b></p><div style="display:grid;gap:10px"><button class="pill pressable" onclick="toggleTheme()">🌙/☀️ تبديل المظهر</button><button class="pill pressable" onclick="bigView('access')">🔠 حجم الخط والاختصارات</button><button class="pill pressable" onclick="bigNotify()">🔔 تفعيل الإشعارات</button><button class="pill pressable" onclick="bigView('offline')">📴 وضع الأوفلاين</button><button class="pill pressable" onclick="bigView('notes')">📝 ملاحظاتي</button><button class="pill pressable" style="background:#e11d48;color:#fff;font-weight:900" onclick="if(confirm('تسجل خروج؟'))logout()">🚪 تسجيل الخروج</button></div><p class="dim" id="notifyOut">${'Notification' in window?'حالة الإشعارات: '+Notification.permission:'الإشعارات مش مدعومة في المتصفح ده'}</p>`)}
 else if(v==='points'){h=card('🔥 نقاط وسلسلة أيام',`<p style="font-size:24px">⭐ ${points(s)} نقطة</p><p style="font-size:20px">🔥 سلسلة ${streak(b)} يوم — أيام مذاكرتك: ${b.days.length}</p><p class="dim">كل إجابة صح 10 نقاط، محاضرة تخلصها 20، وفي الامتحان كل إجابة صح على حسب صعوبتها: سهل 5، متوسط 10، صعب 20 — وتحدي اليوم بونص.</p>`)}
 app.innerHTML=head(feats.find(f=>f[0]===v)[1]+' '+feats.find(f=>f[0]===v)[2])+h+'</section>';};
-/* Edit 133: many certificate types, NAME ONLY -- no points/streak/
+/* Edit 134: certificate decorations (laurel, stars, confetti, ribbon, watermark). Edit 133: many certificate types, NAME ONLY -- no points/streak/
    answers/lectures/exams/photo/date on the certificate. Wording and
    colours/shape change with the type Abouda picks in the cert maker. */
 window.CERT_TYPES={
@@ -86,6 +86,19 @@ return `<style>
  background:linear-gradient(${t.accent2},${t.accent});clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
 #certBox .seal::before{inset-inline-start:12px;transform:rotate(14deg)}
 #certBox .seal::after{inset-inline-end:12px;transform:rotate(-14deg)}
+
+#certBox .cert-deco{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#certBox .cert-watermark{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(220px,42vw,430px);opacity:.07;z-index:0;pointer-events:none;line-height:1}
+#certBox .cert-divider{display:flex;align-items:center;gap:12px;width:min(560px,78%);color:${t.accent2};font-size:20px;line-height:1}
+#certBox .cert-divider::before,#certBox .cert-divider::after{content:'';flex:1;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,${t.accent2},${t.accent},transparent)}
+#certBox .cert-ribbon{position:relative;color:#fffdf4;font-weight:900;font-size:clamp(13px,2vw,18px);padding:7px 34px;border-radius:999px;background:linear-gradient(90deg,${t.accent},${t.accent2},${t.accent});box-shadow:0 8px 20px ${t.accent}55}
+#certBox .cert-ribbon::before,#certBox .cert-ribbon::after{content:'';position:absolute;top:50%;width:34px;height:18px;background:${t.accent};z-index:-1}
+#certBox .cert-ribbon::before{inset-inline-start:-26px;clip-path:polygon(0 0,100% 18%,100% 82%,0 100%,22% 50%)}
+#certBox .cert-ribbon::after{inset-inline-end:-26px;clip-path:polygon(0 18%,100% 0,78% 50%,100% 100%,0 82%)}
+#certBox .cert-name{background:linear-gradient(90deg,${t.accent},#1e1b4b 45%,${t.accent2});-webkit-background-clip:text;background-clip:text;color:transparent}
+#certBox .corner::after{content:'✦';position:absolute;font-size:22px;color:${t.accent2};line-height:1}
+#certBox .c1::after{top:-13px;inset-inline-start:-8px}#certBox .c2::after{top:-13px;inset-inline-end:-8px}
+#certBox .c3::after{bottom:-13px;inset-inline-start:-8px}#certBox .c4::after{bottom:-13px;inset-inline-end:-8px}
 @media print{
  @page{size:A4 landscape;margin:0}
  body:not(.print-cert) #certBox{display:none!important}
@@ -95,11 +108,26 @@ return `<style>
 }
 </style><div id="certBox">
 <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+<svg class="cert-deco" viewBox="0 0 1000 707" preserveAspectRatio="none" aria-hidden="true">
+<defs><linearGradient id="certGold" x1="0" x2="1"><stop offset="0" stop-color="${t.accent}"/><stop offset=".5" stop-color="${t.accent2}"/><stop offset="1" stop-color="${t.accent}"/></linearGradient></defs>
+<g fill="none" stroke="url(#certGold)" stroke-width="5" opacity=".55">
+<path d="M70 610 Q35 430 78 250"/><path d="M930 610 Q965 430 922 250"/></g>
+<g fill="${t.accent2}" opacity=".75">
+${[0,1,2,3,4,5,6,7].map(i=>`<ellipse cx="${62+i%2*22}" cy="${585-i*46}" rx="26" ry="11" transform="rotate(${-38-i*4} ${62+i%2*22} ${585-i*46})"/><ellipse cx="${938-i%2*22}" cy="${585-i*46}" rx="26" ry="11" transform="rotate(${38+i*4} ${938-i%2*22} ${585-i*46})"/>`).join('')}
+</g>
+<g fill="${t.accent}" opacity=".5">
+${[[150,90],[850,90],[120,620],[880,620],[500,52],[250,58],[750,58],[205,650],[795,650]].map((p,i)=>`<text x="${p[0]}" y="${p[1]}" font-size="${i%2?26:36}" text-anchor="middle">✦</text>`).join('')}
+</g>
+<g opacity=".55">${[[180,140,'#f59e0b'],[820,140,'#db2777'],[150,520,'#2563eb'],[850,520,'#059669'],[330,72,'#7c3aed'],[670,72,'#d97706'],[300,640,'#db2777'],[700,640,'#2563eb']].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="7" fill="${p[2]}"/>`).join('')}</g>
+<g fill="none" stroke="${t.accent2}" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round" opacity=".65"><rect x="26" y="26" width="948" height="655" rx="16"/></g>
+</svg><div class="cert-watermark" aria-hidden="true">${t.icon}</div>
 <div class="cert-brand" dir="ltr">ONYX • HIMIT</div>
 <div class="cert-cap" aria-hidden="true">${t.icon}</div>
+<div class="cert-ribbon">✦ ${esc(t.label)} ✦</div>
 <h2 class="cert-title">${esc(title)}</h2>
 <p class="cert-sub">تشهد <b>ONYX</b> بأن الطالب/ة</p>
 <h2 class="cert-name">${esc(name)}</h2>
+<div class="cert-divider" aria-hidden="true">✦ ◆ ✦</div>
 <p class="cert-sub">${esc(word)}</p>
 <div class="cert-foot"><span></span>
 <span class="seal"><span>ONYX<small>★ HIMIT ★</small></span></span>
