@@ -224,14 +224,31 @@ function avatarHtml(cls){try{let[,b]=B();if(b.avatar)return `<img class="${cls||
 function head(t){return `<section style="padding-top:20px"><button class="pressable" style="font-weight:800;color:var(--accent)" onclick="goBack()">→ رجوع</button><h1 style="font-size:30px;font-weight:900;margin:10px 0">${t}</h1>`}
 function card(t,body){return `<section class="glass anim-rise" style="padding:20px;margin-top:16px;border-radius:20px"><h2 style="margin:0 0 12px">${t}</h2>${body}</section>`}
 
-/* ---------- device-bound registration: max 2 accounts / device ---------- */
-function fingerprint(){try{let c=document.createElement('canvas');c.width=220;c.height=60;let x=c.getContext('2d');
- x.textBaseline='top';x.font='16px Arial';x.fillStyle='#c9a227';x.fillText('ONYX-HIMIT-29',4,4);x.fillStyle='rgba(124,58,237,.7)';x.fillRect(10,30,90,18);
- let raw=[navigator.userAgent,navigator.language,screen.width+'x'+screen.height+'x'+screen.colorDepth,
-  Intl.DateTimeFormat().resolvedOptions().timeZone,navigator.hardwareConcurrency||'',navigator.platform||'',c.toDataURL()].join('|');
- let h1=2166136261,h2=424242;for(let ch of raw){h1=Math.imul(h1^ch.charCodeAt(0),16777619);h2=Math.imul(h2+ch.charCodeAt(0),31)}
- return 'dev-'+(h1>>>0).toString(36)+(h2>>>0).toString(36)}catch(e){return 'dev-unknown'}}
-const DEV_FP=fingerprint();
+/* ---------- device-bound registration: max 2 NEW accounts / device ----------
+   Edit 129: the old "fingerprint" was computed from phone model +
+   browser + screen, so every phone of the same model shared ONE
+   fingerprint and the 2-account limit became 2 accounts per MODEL
+   for the whole cohort (a student with one account was refused).
+   Now each device/browser gets its OWN random code, generated once
+   and kept in localStorage + a 1-year cookie (either store heals the
+   other, so clearing only one does not mint a new code). It is not
+   derived from the model, so identical phones never collide.
+   Honest limit: clearing ALL site data (or another browser) mints a
+   new code -- no website can read a hardware serial. The server
+   (v129 SQL) only counts a claim for an account created in the last
+   hour, so logging in with an EXISTING account is never blocked and
+   never consumes a slot. */
+function deviceCode(){let ok=v=>/^dev2-[0-9a-f]{32}$/.test(v||'');let code='';
+ try{code=localStorage.getItem('onyx_device_code')||''}catch(e){}
+ if(!ok(code)){let m=document.cookie.match(/(?:^|; )onyx_dc=([^;]+)/);
+  try{code=m?decodeURIComponent(m[1]):''}catch(e){code=''}}
+ if(!ok(code)){let b=new Uint8Array(16);
+  try{crypto.getRandomValues(b)}catch(e){for(let i=0;i<16;i++)b[i]=Math.floor(Math.random()*256)}
+  code='dev2-'+[...b].map(x=>x.toString(16).padStart(2,'0')).join('')}
+ try{localStorage.setItem('onyx_device_code',code)}catch(e){}
+ try{document.cookie='onyx_dc='+encodeURIComponent(code)+';max-age='+(86400*365)+';path=/;SameSite=Lax'+(location.protocol==='https:'?';Secure':'')}catch(e){}
+ return code}
+const DEV_FP=deviceCode();
 function deviceAccounts(){let a=[];try{a=JSON.parse(localStorage.getItem('onyx_device_accounts')||'[]')}catch(e){}
  if(!a.length){let m=document.cookie.match(/onyx_da=([^;]+)/);if(m)try{a=JSON.parse(decodeURIComponent(m[1]))}catch(e){}}
  return Array.isArray(a)?a:[]}
@@ -239,18 +256,18 @@ function saveDeviceAccounts(a){localStorage.setItem('onyx_device_accounts',JSON.
  document.cookie='onyx_da='+encodeURIComponent(JSON.stringify(a))+';max-age='+(86400*365)+';path=/;SameSite=Lax'}
 const origLogin=window.login;
 window.login=async function(){
- let n=($('#n')?$('#n').value:'').trim();
- if(n&&!adminId(n)){
-  let accs=deviceAccounts(),known=accs.includes(n)||!!localStorage.getItem('onyx_'+n);
-  if(!known&&accs.length>=2){alert('الجهاز ده وصل للحد الأقصى: حسابين بس لكل جهاز 🔐 لو عندك حساب قديم ادخل بيه، ولو محتاج مساعدة كلّم الفريق من أزرار التواصل.');return}
- }
+ /* Edit 129: no pre-login local block -- it refused EXISTING accounts
+    too when this browser listed 2 names. The server claim below is
+    the only gate, and it only limits freshly created accounts. */
  await origLogin();
  if(user&&!isAdmin){
-  let accs=deviceAccounts();if(!accs.includes(user)){accs.push(user);saveDeviceAccounts(accs.slice(-2))}
-  /* central enforcement when the v29 SQL is installed; harmless before that */
+  let accs=deviceAccounts();
+  if(!accs.includes(user)&&accs.length<2){accs.push(user);saveDeviceAccounts(accs)}
+  /* central enforcement when the v129 SQL is installed; before that
+     the unique dev2 code still cannot collide with another phone */
   try{let tok=localStorage.getItem('onyx_token');
    if(tok){let r=await rpc('onyx_device_claim',{p_name:user,p_token:tok,p_device:DEV_FP});
-    if(!r.err&&r.v&&r.v.status==='limit'){alert('الجهاز ده عليه حسابين بالفعل، ومش هينفع حساب تالت 🔐');logout(true);return}}}catch(e){}
+    if(!r.err&&r.v&&r.v.status==='limit'){alert('الجهاز ده عمل حسابين جداد بالفعل، ومش هينفع حساب جديد تالت 🔐 لو عندك حساب قديم ادخل بيه عادي.');logout(true);return}}}catch(e){}
   heartbeat();syncLedger();
  }
 };
