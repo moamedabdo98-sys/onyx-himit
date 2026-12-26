@@ -636,8 +636,28 @@ delete codes[n];localStorage.setItem('onyx_reset_codes',JSON.stringify(codes));a
 const fmtDate=t=>t?new Date(t).toLocaleString('ar-EG-u-nu-latn',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
 
 const msgKey=f=>f.id!=null?'id:'+f.id:'local:'+(f.localIdx??'')+':'+(f.at||0)+':'+(f.user||'');
+/* Edit 105: admin panel split into students / visitors sections.
+   Type comes centrally from onyx_admin_data (v105 SQL: progress
+   big.accountType); before that SQL, this device's copy is the fallback
+   and unknown/old accounts count as students (edit 104 rule). Pending
+   (new account that has not answered yet) sits in visitors, badged. */
+let adminAcctTypes={};window.__adminAcctTab=window.__adminAcctTab||'student';
+function adminAcctRaw(u){if(adminId(u))return 'student';let t=adminAcctTypes[u];
+ if(['student','visitor','pending'].includes(t))return t;
+ let lt=(readProg('onyx_'+u).big||{}).accountType;
+ return ['student','visitor','pending'].includes(lt)?lt:'student'}
+function adminAcctType(u){return adminAcctRaw(u)==='student'?'student':'visitor'}
+function adminTabUsers(){return adminUsers.filter(u=>adminAcctType(u)===window.__adminAcctTab)}
+function filterAdminUsers(){let q=(document.getElementById('adminUserSearch')||{}).value||'';
+ q=q.trim().toLowerCase();let shown=0;
+ document.querySelectorAll('.admin-user-row').forEach(r=>{let ok=r.dataset.acct===window.__adminAcctTab&&r.dataset.name.toLowerCase().includes(q);r.style.display=ok?'':'none';if(ok)shown++});
+ let e=document.getElementById('adminUsersEmpty');if(e)e.style.display=shown?'none':'';
+ document.querySelectorAll('[data-acct-tab]').forEach(b=>{let on=b.dataset.acctTab===window.__adminAcctTab;
+  b.style.background=on?'var(--gold)':'var(--surface)';b.style.color=on?'#2e2203':'inherit';b.style.border=on?'2px solid var(--gold)':'2px solid transparent'})}
+function setAdminAcctTab(t){if(window.__adminAcctTab!==t){window.__adminAcctTab=t;selUsers.clear();bulkConfirm=''}
+ filterAdminUsers();adminPanelRefreshBars();if(window.paintOnlineDots)paintOnlineDots()}
 function bulkBar(kind){
- let n=kind==='msgs'?selMsgs.size:selUsers.size,total=kind==='msgs'?adminMsgs.length:adminUsers.length;
+ let n=kind==='msgs'?selMsgs.size:selUsers.size,total=kind==='msgs'?adminMsgs.length:adminTabUsers().length;
  let btn=(label,act,style='')=>`<button class="pill pressable" ${n&&!bulkBusy?'':'disabled'} style="padding:8px 14px;font-size:14px;font-weight:800;opacity:${n&&!bulkBusy?1:.45};${style}" onclick="${act}">${label}</button>`;
  let acts=kind==='msgs'
   ?btn('📌 تثبيت المحدد','bulkPin(true)','background:var(--gold);color:#2e2203')+btn('📌 إلغاء تثبيت المحدد','bulkPin(false)','background:var(--surface)')+btn('🗑️ حذف المحدد',"bulkConfirm='delMsgs';adminPanel()",'background:var(--badbg);color:var(--bad)')
@@ -654,7 +674,7 @@ function bulkBar(kind){
  </div>${confirm}</div>`;
 }
 function paintSel(kind){
- let n=kind==='msgs'?selMsgs.size:selUsers.size,total=kind==='msgs'?adminMsgs.length:adminUsers.length;
+ let n=kind==='msgs'?selMsgs.size:selUsers.size,total=kind==='msgs'?adminMsgs.length:adminTabUsers().length;
  let c=document.getElementById('selCount-'+kind);if(c)c.textContent=n;
  document.querySelectorAll('.bulk-all-'+kind).forEach(x=>{x.checked=!!total&&n===total;x.indeterminate=n>0&&n<total});
  document.querySelectorAll(kind==='msgs'?'.sel-msg':'.sel-user').forEach(x=>{
@@ -665,7 +685,7 @@ function paintSel(kind){
 function toggleSelMsg(i,on){let f=adminMsgs[i];if(!f)return;on?selMsgs.add(msgKey(f)):selMsgs.delete(msgKey(f));bulkConfirm='';adminPanelRefreshBars()}
 function toggleSelUser(i,on){let u=adminUsers[i];if(u==null)return;on?selUsers.add(u):selUsers.delete(u);bulkConfirm='';adminPanelRefreshBars()}
 function toggleAllSel(kind,on){
- if(kind==='msgs'){selMsgs=on?new Set(adminMsgs.map(msgKey)):new Set()}else{selUsers=on?new Set(adminUsers):new Set()}
+ if(kind==='msgs'){selMsgs=on?new Set(adminMsgs.map(msgKey)):new Set()}else{selUsers=on?new Set(adminTabUsers()):new Set()}
  bulkConfirm='';paintSel(kind);
  // enable/disable action buttons without refetch
  adminPanelRefreshBars();
@@ -727,6 +747,7 @@ if(srows!==null&&mrows!==null){central=true;adminUsers=srows.map(r=>r.name);date
 Object.keys(usersObj).forEach(n=>{if(!adminUsers.includes(n)){adminUsers.push(n);localOnly.push(n)}});
 fb=mrows.map(r=>({id:r.id,user:r.user_name,msg:r.msg,at:new Date(r.created_at).getTime(),pinned:!!r.pinned||localPins.includes(r.id)}))}
 else fb=fb.map((f,i)=>({...f,localIdx:JSON.parse(localStorage.getItem('onyx_feedback')||'[]').length-1-i,pinned:!!f.pinned}));
+adminAcctTypes={};if(srows)srows.forEach(r=>{if(r.account_type)adminAcctTypes[r.name]=r.account_type});
 fb.sort((a,b)=>(b.pinned-a.pinned)||(b.at-a.at));adminMsgs=fb;adminDates=dates;selMsgs=new Set([...selMsgs].filter(k=>fb.some(f=>msgKey(f)===k)));selUsers=new Set([...selUsers].filter(u=>adminUsers.includes(u)));
 /* Edit 98: student sort -- online first by default (then registration
    order), or last-seen / alphabetical / registration from the sort box.
@@ -737,11 +758,13 @@ fb.sort((a,b)=>(b.pinned-a.pinned)||(b.at-a.at));adminMsgs=fb;adminDates=dates;s
 let sortAllowed=isPrimary()?['online','last','alpha','reg']:canSeePresence()?['online','alpha','reg']:[];
 let curSort=sortAllowed.includes(window.__adminSortChoice)?window.__adminSortChoice:'online';
 let sortLabels={online:'🟢 المتصلين الأول',last:'🕐 آخر اتصال (منذ كذا)',alpha:'🔤 أبجدي (عربي / English)',reg:'📋 ترتيب التسجيل'};
-let sortBox=canSeePresence()?`<label style="display:flex;align-items:center;gap:8px;font-weight:900;white-space:nowrap">↕️ فرز الطلاب:
+let sortBox=canSeePresence()?`<label style="display:flex;align-items:center;gap:8px;font-weight:900;white-space:nowrap">↕️ فرز الحسابات:
 <select id="adminUserSort" onchange="adminSortUsers(this.value)" style="margin:0;padding:10px 12px;font-size:15px;font-weight:800;border-radius:12px">${sortAllowed.map(v=>`<option value="${v}"${v===curSort?' selected':''}>${sortLabels[v]}</option>`).join('')}</select></label>`:'';
+let nStudents=adminUsers.filter(u=>adminAcctType(u)==='student').length,nVisitors=adminUsers.length-nStudents;
+let acctTabs=`<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">${[['student','🎓 الطلاب',nStudents],['visitor','👀 الزوار',nVisitors]].map(([t,l,n])=>`<button class="pill pressable" data-acct-tab="${t}" onclick="setAdminAcctTab('${t}')" style="padding:10px 22px;font-size:16px;font-weight:900">${l} (${n})</button>`).join('')}</div>`;
 let stat=(n,label)=>`<div class="glass anim-pop" style="padding:16px;text-align:center"><div style="font-size:30px;font-weight:900">${n}</div><div class="dim" style="font-size:14px;font-weight:700">${label}</div></div>`;
 app.innerHTML=`<section class="anim-rise" style="max-width:672px;margin:auto;padding-top:24px">${back}
-<div style="display:grid;grid-template-columns:${canSeePresence()?'1fr 1fr 1fr':'1fr 1fr'};gap:12px;margin-top:20px">${stat(adminUsers.length,'طالب مسجّل 👥')}${stat(fb.length,'رسالة من «قول رأيك» 💬')}${canSeePresence()?`<div class="glass anim-pop" style="padding:16px;text-align:center;min-width:0;border:2px solid rgba(34,197,94,.55)"><div id="onlineStatNum" style="font-size:30px;font-weight:900;color:#22c55e">…</div><div class="dim" style="font-size:14px;font-weight:700">🟢 متصل دلوقتي</div><div id="onlineStatSub" class="dim" style="font-size:12px;font-weight:700"></div></div>`:''}</div>
+<div style="display:grid;grid-template-columns:${canSeePresence()?'1fr 1fr 1fr':'1fr 1fr'};gap:12px;margin-top:20px">${stat(adminUsers.length,`حساب مسجّل 👥<br><span style="font-size:12px">🎓 ${nStudents} طالب • 👀 ${nVisitors} زائر</span>`)}${stat(fb.length,'رسالة من «قول رأيك» 💬')}${canSeePresence()?`<div class="glass anim-pop" style="padding:16px;text-align:center;min-width:0;border:2px solid rgba(34,197,94,.55)"><div id="onlineStatNum" style="font-size:30px;font-weight:900;color:#22c55e">…</div><div class="dim" style="font-size:14px;font-weight:700">🟢 متصل دلوقتي</div><div id="onlineStatSub" class="dim" style="font-size:12px;font-weight:700"></div></div>`:''}</div>
 ${isPrimary()?'<div id="primaryRooms"></div>':''}
 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px"><h2 style="margin:0;font-size:20px;font-weight:900">📩 رسائل الطلاب</h2>
 <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-size:14px" onclick="adminPanel()">🔄 تحديث</button></div>
@@ -770,17 +793,17 @@ ${confirmDelMsg===i?`<div class="anim-pop" style="margin-top:12px;border-radius:
 <div id="resetErr" style="color:var(--bad);font-size:14px;font-weight:700;margin-top:8px"></div>
 ${adminCode?`<div class="anim-pop" style="margin-top:12px;border-radius:16px;padding:12px 16px;font-weight:700;background:var(--goodbg);color:var(--good)">كود استرجاع «${esc(adminCodeName)}»${adminBadge(adminCodeName)}: <span dir="ltr" style="font-size:24px;font-weight:900;letter-spacing:.3em">${esc(adminCode)}</span></div>`:''}
 </div>
-<h2 style="margin:32px 0 0;font-size:20px;font-weight:900">👥 الطلاب المسجّلين (${adminUsers.length})</h2>${canSeePresence()?'<p class="dim" style="font-size:13px;font-weight:800;margin:8px 0 0"><span id="onlineCount" style="color:#22c55e">🟢 متصل دلوقتي: …</span> &nbsp; <span class="dotOnline"></span>متصل &nbsp; <span class="dotOffline"></span>غير متصل <span style="font-weight:700">(النقطة دي باينة للبرايمري أدمن والحلواني بس وبتتحدث لوحدها)</span></p>':''}
+<h2 style="margin:32px 0 0;font-size:20px;font-weight:900">👥 الحسابات المسجّلة (${adminUsers.length})</h2>${acctTabs}${canSeePresence()?'<p class="dim" style="font-size:13px;font-weight:800;margin:8px 0 0"><span id="onlineCount" style="color:#22c55e">🟢 متصل دلوقتي: …</span> &nbsp; <span class="dotOnline"></span>متصل &nbsp; <span class="dotOffline"></span>غير متصل <span style="font-weight:700">(النقطة دي باينة للبرايمري أدمن والحلواني بس وبتتحدث لوحدها)</span></p>':''}
 ${centralErr?`<div class="anim-pop" style="margin-top:12px;border-radius:16px;padding:14px;background:var(--badbg);color:var(--bad);font-weight:800">⚠️ ${centralErr==='token'?'جلسة الأدمن منتهية، فالقائمة دي من الجهاز ده بس ومش كل المسجلين. سجّل خروج ودخول مرة واحدة وهتظهر القائمة المركزية كلها.':'السيرفر ما ردّش، فالقائمة دي من الجهاز ده بس. دوس تحديث أو اتأكد من النت.'} <button class="pill pressable" style="background:var(--surface);padding:6px 14px" onclick="logout()">تسجيل خروج ودخول</button></div>`:''}
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px">${sortBox}
-<input id="adminUserSearch" placeholder="🔍 دوّر باسم الطالب…" style="flex:1;min-width:180px;margin:0" oninput="document.querySelectorAll('.admin-user-row').forEach(r=>r.style.display=r.dataset.name.toLowerCase().includes(this.value.trim().toLowerCase())?'':'none')"></div>
+<input id="adminUserSearch" placeholder="🔍 دوّر باسم الحساب…" style="flex:1;min-width:180px;margin:0" oninput="filterAdminUsers()"></div>
 <p class="dim" style="font-size:14px;margin:6px 0 0">«تصفير الحساب» بيمسح الحساب وكلمة سره وتقدمه كله، وصاحبه يقدر يسجّل من أول وجديد بنفس الاسم.</p>
 <div id="bulkBar-users">${bulkBar('users')}</div>
-<div class="list" id="adminUserList" style="margin-top:12px">${adminUsers.map((u,i)=>`<div class="glass admin-user-row" data-name="${esc(u)}" data-reg="${i}" style="padding:12px 16px">
+<div class="list" id="adminUserList" style="margin-top:12px">${adminUsers.map((u,i)=>`<div class="glass admin-user-row" data-name="${esc(u)}" data-reg="${i}" data-acct="${adminAcctType(u)}" style="padding:12px 16px">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
 <span><label style="cursor:pointer" title="تحديد الحساب"><input type="checkbox" class="sel-user" data-key="${esc(u)}" ${selUsers.has(u)?'checked':''} onchange="toggleSelUser(${i},this.checked)" style="width:20px;height:20px;vertical-align:middle;accent-color:var(--gold)"></label> ${canSeePresence()?`<span class="presenceDot dotOffline" data-presence="${esc(u)}" title="غير متصل 🔴"></span><span class="presenceLbl off" data-presence-lbl="${esc(u)}">غير متصل</span>${isPrimary()?`<span class="dim" data-lastseen-lbl="${esc(u)}" style="font-size:12px;font-weight:700"></span>`:''}`:''}${isPrimary()
 ?`<button class="pressable" style="font-weight:900;font-size:16px;color:inherit;text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:4px" title="عرض حساب الطالب وشهادته" onclick="adminStudent(${i})">👤 ${esc(u)}</button>${adminBadge(u)}`
-:`<b style="font-weight:900">👤 ${esc(u)}${adminBadge(u)}</b>`}${localOnly.includes(u)?' <span class="badge" style="background:var(--badbg);color:var(--bad)">على الجهاز ده بس</span>':''}${dates[u]?` <span class="dim" style="font-size:12px;font-weight:700">من ${fmtDate(dates[u])}</span>`:''}</span>
+:`<b style="font-weight:900">👤 ${esc(u)}${adminBadge(u)}</b>`}${adminAcctRaw(u)==='visitor'?' <span class="badge" style="background:rgba(56,189,248,.18);color:#38bdf8">👀 زائر</span>':adminAcctRaw(u)==='pending'?' <span class="badge" style="background:rgba(250,204,21,.18);color:#eab308">⏳ لسه ما اختارش طالب ولا زائر</span>':''}${localOnly.includes(u)?' <span class="badge" style="background:var(--badbg);color:var(--bad)">على الجهاز ده بس</span>':''}${dates[u]?` <span class="dim" style="font-size:12px;font-weight:700">من ${fmtDate(dates[u])}</span>`:''}</span>
 <span style="display:flex;gap:8px;flex-wrap:wrap">${isPrimary()?`<button class="pill pressable" style="background:var(--gold);color:#2e2203;padding:8px 16px;font-size:14px;font-weight:900" onclick="adminStudent(${i})">👁️ عرض الحساب والشهادة</button>`:''}
 <button class="pill pressable" style="background:var(--badbg);color:var(--bad);padding:8px 16px;font-size:14px" onclick="confirmReset=${i};adminPanel()">🗑️ تصفير الحساب</button></span></div>
 ${confirmReset===i?`<div class="anim-pop" style="margin-top:12px;border-radius:16px;padding:12px;background:var(--badbg)">
@@ -788,9 +811,9 @@ ${confirmReset===i?`<div class="anim-pop" style="margin-top:12px;border-radius:1
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
 <button class="pill pressable" style="background:var(--bad);color:#fff;padding:8px 16px" onclick="resetUser(${i})">أيوه، صفّره 🗑️</button>
 <button class="pill pressable" style="background:var(--surface);padding:8px 16px" onclick="confirmReset=-1;adminPanel()">لأ، خليه</button></div></div>`:''}
-</div>`).join('')||'<p class="dim" style="font-weight:700">لسه مفيش حد سجّل.</p>'}</div>
+</div>`).join('')}</div><div id="adminUsersEmpty" class="glass" style="padding:20px;margin-top:12px;font-weight:700;display:none"><span class="dim">مفيش حسابات في القسم ده لسه.</span></div>
 <p class="dim" style="font-size:13px;margin-top:20px">${central?'🌐 الحسابات والرسائل مركزية من Supabase — بتشوف كل الطلاب من أي جهاز.':'⚠️ السيرفر المركزي لسه مش متفعل (جداول Supabase)، فاللوحة بتشوف حسابات ورسائل الجهاز ده بس.'}${central&&!pinnedCol?' 📌 التثبيت شغال على الجهاز ده بس لحد ما يتنفذ سطر SQL الخاص بعمود pinned في Supabase.':''}</p>
-</section>`;paintSel('msgs');paintSel('users');if(window.applyAdminSort)applyAdminSort();if(window.paintOnlineDots)paintOnlineDots();if(window.paintPrimaryRooms)paintPrimaryRooms()}
+</section>`;filterAdminUsers();paintSel('msgs');paintSel('users');if(window.applyAdminSort)applyAdminSort();if(window.paintOnlineDots)paintOnlineDots();if(window.paintPrimaryRooms)paintPrimaryRooms()}
 /* Edit 43: PRIMARY ADMIN ONLY -- click a student in the admin panel to
    view their account (limited: aggregate stats + certificate) and print
    their certificate. Yassmen/Elhalwany never see the entry point and the
@@ -2095,7 +2118,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=104;
+ const ONYX_BUILD=105;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){

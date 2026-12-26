@@ -280,7 +280,7 @@ window.applyAdminSort=function(){
 window.adminSortUsers=function(v){window.__adminSortChoice=v;applyAdminSort()};
 async function paintOnlineDots(){
  if(!(typeof canSeePresence==='function'?canSeePresence():(isAdmin&&adminId(user)==='elsamahy')))return; /* edit 97: primary + Elhalwany only; Yassmen no */
- let rows=$$q('#app .admin-user-row');
+ let rows=$$q('#app .admin-user-row').filter(r=>!window.__adminAcctTab||r.dataset.acct===window.__adminAcctTab); /* edit 105: count current section only */
  let map=await presenceMap(),now=Date.now(),onCount=0;
  rows.forEach(row=>{let name=row.dataset.name;if(!name)return;
   let on=!!(map[name]&&(now-map[name]<90000));if(on)onCount++;
