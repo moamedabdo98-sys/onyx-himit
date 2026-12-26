@@ -297,7 +297,22 @@ function mergeProgress(local,remote){let a=(local&&typeof local==='object')?loca
  big.rooms=[...rm.values()].filter(r=>!(del[r.code]&&del[r.code]>=(r.joinedAt||0)));
  big.bonus=Math.max(bb.bonus||0,ba.bonus||0);out.big=big;return out}
 function applyServerProgress(n,remote){
- let merged=mergeProgress(mergeProgress(readProg('onyx_'+n),readProg('onyx_backup_'+n)),remote||{});
+ let beforeMerge=mergeProgress(readProg('onyx_'+n),readProg('onyx_backup_'+n));
+ let merged=mergeProgress(beforeMerge,remote||{});
+ /* Edit 115: progress arriving from the server/another device is a
+    MERGE, not earning. Measure exactly how much each subject total
+    jumped because of the merge and hand it to the points ledger, so
+    yesterday's points are never re-dated as today's -- while genuine
+    earning on this device (already in beforeMerge) still counts. */
+ if(remote&&typeof remote==='object'&&Object.keys(remote).length&&window.DATA){
+  let pts=(d,id)=>Object.keys(d.ans||{}).filter(k=>k.startsWith(id+'q')&&d.ans[k]).length*10
+   +Object.keys(d.done||{}).filter(k=>k.startsWith(id)&&d.done[k]&&/^\d+$/.test(k.slice(id.length))).length*20
+   +(d.exams||[]).filter(e=>e.subject===id).length*50;
+  window.__onyxMergeJump=window.__onyxMergeJump||{};
+  DATA.forEach(x=>{let j=pts(merged,x.id)-pts(beforeMerge,x.id);
+   if(j>0)window.__onyxMergeJump[x.id]=(window.__onyxMergeJump[x.id]||0)+j});
+  let bj=((merged.big||{}).bonus||0)-((beforeMerge.big||{}).bonus||0);
+  if(bj>0)window.__onyxMergeJump.bonus=(window.__onyxMergeJump.bonus||0)+bj}
  try{localStorage.setItem('onyx_backup_'+n,JSON.stringify(merged))}catch(e){}
  localStorage.setItem('onyx_'+n,JSON.stringify(merged));return merged}
 let allowShrinkSave=false,shrinkGen=0;
@@ -2234,7 +2249,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=114;
+ const ONYX_BUILD=115;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -2264,4 +2279,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=114"></script><script src="gen-questions.js?v=114"></script><script src="edits-29.js?v=114"></script></body></html>
+</script><script src="big-update.js?v=115"></script><script src="gen-questions.js?v=115"></script><script src="edits-29.js?v=115"></script></body></html>

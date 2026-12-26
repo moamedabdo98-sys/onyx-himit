@@ -340,7 +340,7 @@ function ledgerTick(){if(!user)return;let[s,b]=B(),cur=snapshot(s);
   let before=JSON.stringify(b.ledger);
   let seen=new Set();b.ledger=b.ledger.filter(e=>{if(!e||seen.has(e.id))return false;seen.add(e.id);return true});
   b.ledger=b.ledger.filter(e=>!/^seed/.test(e.id||'')||/^seed82-/.test(e.id||''));
-  b.ledger.forEach(e=>{if(/^(seed82|adj82)-/.test(e.id||'')||(/^d-/.test(e.id||'')&&+e.pts>120))e.t=0}); /* Edit 94/114: baseline + merge jumps, never period earnings */
+  b.ledger.forEach(e=>{if(/^(seed82|adj82|d|bonus)-/.test(e.id||''))e.t=0}); /* Edit 94/114/115: baseline + pre-115 dated entries (leak-contaminated, period boards restart clean at 115; totals untouched) */
   let seed=(subject,total)=>{let recorded=b.ledger.filter(e=>e.subject===subject).reduce((a,e)=>a+(+e.pts||0),0);
    let missing=total-recorded;
    if(missing>0&&!b.ledger.some(e=>e.id==='seed82-'+subject))
@@ -352,15 +352,29 @@ function ledgerTick(){if(!user)return;let[s,b]=B(),cur=snapshot(s);
   if(JSON.stringify(b.ledger)!==before){save(s);syncLedger()}
   return}
  let changed=false,day=cairoDayKey(); /* Edit 93: fixed Cairo day, same for everyone */
- DATA.forEach(x=>{let d=cur[x.id]-(snap[x.id]||0);
-  if(d>120){/* Edit 114: a jump this big in one 4s tick is not earning --
-     it is progress pulled/merged from the server or another device
-     (daily board showed the whole historical total as today's points,
-     e.g. 2030). Record it as epoch baseline, never as today. */
+ /* Edit 115: subtract the measured merge jump (server pull / other
+    device) from each delta before dating anything. The merged part
+    keeps its own original dated entries if they merged too; any
+    unrecorded merged remainder becomes epoch baseline below. */
+ let jump=window.__onyxMergeJump||{};window.__onyxMergeJump={};
+ DATA.forEach(x=>{let d=cur[x.id]-(snap[x.id]||0)-(jump[x.id]||0);
+  if(jump[x.id]){let recorded=b.ledger.filter(e=>e.subject===x.id).reduce((a,e)=>a+(+e.pts||0),0);
+   let missing=cur[x.id]-recorded-Math.max(0,Math.min(d,60));
+   if(missing>0){let id='adj82-'+x.id+'-'+cur[x.id];
+    if(!b.ledger.some(e=>e.id===id)){b.ledger.push({id,t:0,subject:x.id,pts:missing});changed=true}}}
+  if(d>60){/* Edit 114/115: a jump this big in one 4s tick is not earning
+     (answer 10, lecture 20, exam 50 -- 60 is the most one action can
+     add); it is merged progress. Epoch baseline, never today. Edit 114
+     used 120 and the leak came through in <=120 chunks (Taher showed
+     1860 daily), hence 60 plus the merge marker above. */
    let id='adj82-'+x.id+'-'+cur[x.id];
    if(!b.ledger.some(e=>e.id===id)){b.ledger.push({id,t:0,subject:x.id,pts:d});changed=true}}
-  else if(d!==0){let id='d-'+x.id+'-'+(snap[x.id]||0)+'-'+cur[x.id]+'-'+day;
+  else if(d!==0){let id='d115-'+x.id+'-'+(cur[x.id]-d)+'-'+cur[x.id]+'-'+day; /* Edit 115: new trusted format; pre-115 d- entries never count in periods */
    if(!b.ledger.some(e=>e.id===id)){b.ledger.push({id,t:Date.now(),subject:x.id,pts:d});changed=true}}});
+ if(jump.bonus){let recorded=b.ledger.filter(e=>e.subject==='bonus').reduce((a,e)=>a+(+e.pts||0),0);
+  let missing=((s.big&&s.big.bonus)||0)-recorded;
+  if(missing>0){let id='adj82-bonus-'+((s.big&&s.big.bonus)||0);
+   if(!b.ledger.some(e=>e.id===id)){b.ledger.push({id,t:0,subject:'bonus',pts:missing});changed=true}}}
  snap=cur;if(changed){save(s);syncLedger()}}
 setInterval(ledgerTick,4000);
 async function syncLedger(){if(!user)return;
@@ -707,7 +721,7 @@ function localAccountNames(){
    they belong to the all-time total, never to today/this week/this
    month (before this, opening the site after midnight put yesterday's
    points on today's board). Edit 82 cap still applies. */
-const isBaselineEntry=e=>/^(seed82|adj82|seed)-/.test((e&&e.id)||'')||(/^d-/.test((e&&e.id)||'')&&+e.pts>120); /* Edit 114: merge jumps are baseline */
+const isBaselineEntry=e=>!/^(d115|bonus115)-/.test((e&&e.id)||'')||+e.pts>60; /* Edit 115: ONLY post-115 dated entries count in periods; everything older is baseline (leak clean slate, totals untouched) */
 function periodPoints(d,from){
  let led=(d.big&&d.big.ledger)||[],subjects=lbSubject==='all'?DATA.map(x=>x.id):[lbSubject],pts=0;
  let seen=new Set();led=led.filter(e=>{if(!e||seen.has(e.id))return false;seen.add(e.id);return true});
@@ -1326,7 +1340,7 @@ window.myQuizRender=function(){let q=myQuiz.qs[myQuiz.i];
   if(myQuiz.bonusKey&&!myQuiz.bonusPaid&&!b.bonusKeys.includes(myQuiz.bonusKey)){
    myQuiz.bonusPaid=true;b.bonusKeys.push(myQuiz.bonusKey);paid=myQuiz.score*5;
    b.bonus=(b.bonus||0)+paid;
-   b.ledger=b.ledger||[];if(paid>0)b.ledger.push({id:'bonus-'+myQuiz.bonusKey,t:Date.now(),subject:'bonus',pts:paid});
+   b.ledger=b.ledger||[];if(paid>0)b.ledger.push({id:'bonus115-'+myQuiz.bonusKey,t:Date.now(),subject:'bonus',pts:paid});
    save(s);syncLedger()}
   app.innerHTML=head(myQuiz.title)+card('🎉 خلصت!',`<p style="font-size:22px">نتيجتك <b>${myQuiz.score}/${myQuiz.qs.length}</b>${paid?` وكسبت ${paid} نقطة ⭐`:myQuiz.bonusKey?' — بونص التحدي ده اتاخد قبل كده، دي محاولة تدريب':' — تدريب من غير نقط'}</p>
   ${myQuiz.code?`<p>كود نتيجتك للمقارنة: <code dir="ltr">${escH(myQuiz.code)}=${myQuiz.score}/${myQuiz.qs.length}</code></p>`:''}
