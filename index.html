@@ -1729,6 +1729,24 @@ function examNight(x){
  return h;
 }
 
+/* Edit 122: full summary — every code example sits directly under the
+   explanation point it belongs to (as in the lecture files), instead of all
+   codes being dumped together below all the points. Map: subject -> unit ->
+   code_examples index -> key_points index it illustrates. Unmapped codes
+   still render at the end so nothing is ever lost. */
+const FULL_CODE_AFTER={programming:[[9,7,6],[3,4,6,7,1],[1,6,5,9,9,9],[3,4,7,9,10,12,2],[4,5,7,9,2],[1,2,5,7,8],[5,5,5,6,9],[1,1,2,3,5,7,8],[2,11,7,9,10,10],[2,3,5,6,7,9,10]]};
+function fullPoints(x,u,i){
+ let kps=keypts(u),codes=u.code_examples||[],map=(FULL_CODE_AFTER[x.id]||[])[i]||[],used=new Set(),label=x.id==='cs'?'C++':'C#';
+ const codeHtml=c=>`<div style="margin:8px 0 6px"><b style="color:${x.hue}">💻 مثال الكود على الشرح اللي فوق:</b></div><div style="margin-bottom:10px">${codeBlock(c,label)}</div>`;
+ let h=kps.map((k,j)=>{
+  let mine=codes.map((c,ci)=>ci).filter(ci=>map[ci]===j);mine.forEach(ci=>used.add(ci));
+  return `<div style="margin:12px 0"><p class="rel" style="margin:0">⭐ ${esc(k)}</p>${mine.map(ci=>codeHtml(codes[ci])).join('')}</div>`;
+ }).join('');
+ let rest=codes.filter((c,ci)=>!used.has(ci));
+ if(rest.length)h+=`<h4>💻 أمثلة كود المحاضرة</h4>`+rest.map(c=>`<div style="margin-bottom:10px">${codeBlock(c,label)}</div>`).join('');
+ return h;
+}
+
 function subject(id){adminOpen=false;navEnter('subject',id);paintChrome();let x=DATA.find(v=>v.id===id),s=store(),qs=allQ(x),done=x.units.filter((u,i)=>s.done[id+i]).length,code=CODEQ.filter(c=>c.subject===id).length;
 let doneQ=Object.keys(s.ans).filter(k=>k.startsWith(id+'q')).length,rightQ=Object.keys(s.ans).filter(k=>k.startsWith(id+'q')&&s.ans[k]).length,body='';
 if(curTab==='lectures'){body=`<p class="dim" style="font-weight:700">${x.units.length} محاضرة/وحدة، كل واحدة بملخصها ونقاطها الجوهرية وأسئلتها من صلبها — لأن سؤال الامتحان بييجي من كل محاضرة 🎯 دوس على أي محاضرة عشان تفتحها 👇</p>
@@ -1759,8 +1777,7 @@ if(sumMode==='start')body+=`<article style="border-radius:18px;padding:20px;back
 <span class="numchip" style="height:36px;min-width:36px;background:${x.hue};color:#fff">${i+1}</span><b style="flex:1">${esc(title(u))}</b><span class="maparrow" style="background:${x.hue};height:34px;width:34px">←</span></div>`).join('')}</div>`;
 else if(sumMode==='full')body+=x.units.map((u,i)=>`<article class="card lift" style="border-top:5px solid ${x.hue}"><span class="badge" style="background:${x.hue};color:#fff">${u.week?'أسبوع '+u.week:i+1}</span>
 <h3 style="color:${x.hue};font-size:18px;font-weight:900">${esc(title(u))}</h3><p class="dim" dir="ltr" style="text-align:right">${esc(u.title_en||'')}</p>
-<p class="rel">${esc(summary(u))}</p>${keypts(u).length?`<h4>⭐ النقاط الجوهرية</h4>${list(keypts(u))}`:''}
-${(u.code_examples||[]).map(c=>codeBlock(c,'C#')).join('')}${(u.formulas||[]).length?`<h4>🧮 القوانين</h4><div style="display:grid;gap:8px">${u.formulas.map(f=>`<span style="border-radius:12px;padding:8px 12px;font-weight:700;background:${x.soft}">${esc(f)}</span>`).join('')}</div>`:''}
+<p class="rel">${esc(summary(u))}</p>${keypts(u).length?`<h4>⭐ النقاط الجوهرية — وكل شرح تحته مثال الكود بتاعه 💻</h4>${fullPoints(x,u,i)}`:fullPoints(x,u,i)}${(u.formulas||[]).length?`<h4>🧮 القوانين</h4><div style="display:grid;gap:8px">${u.formulas.map(f=>`<span style="border-radius:12px;padding:8px 12px;font-weight:700;background:${x.soft}">${esc(f)}</span>`).join('')}</div>`:''}
 ${(u.worked_examples||[]).map(e=>`<div class="tile" style="margin-top:8px"><b>${esc(e.q||e.question||e.title||'')}</b><br><b style="color:${x.hue}">الحل:</b> ${esc(e.solution||e.answer||e.explain_ar||'')}</div>`).join('')}
 ${(u.triggers||[]).length?`<div class="tile" style="margin-top:12px"><b>👀 لو شفت افتكر</b>${u.triggers.map(t=>`<p style="margin:6px 0"><b>${esc(trigSee(t))}</b> ← ${esc(trigRem(t))}</p>`).join('')}</div>`:''}</article>`).join('');
 else if(sumMode==='exam')body+=examNight(x);
@@ -2252,7 +2269,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=121;
+ const ONYX_BUILD=122;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -2282,4 +2299,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=121"></script><script src="gen-questions.js?v=121"></script><script src="edits-29.js?v=121"></script></body></html>
+</script><script src="big-update.js?v=122"></script><script src="gen-questions.js?v=122"></script><script src="edits-29.js?v=122"></script></body></html>
