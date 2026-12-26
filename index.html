@@ -151,7 +151,7 @@ bdi{unicode-bidi:isolate}.qline{unicode-bidi:isolate}.rel>.qline{display:block}.
 .bookfig svg{max-width:100%;height:auto}
 /* 🧠 mind map: real tree — central node, curved branches, leaf nodes */
 .mindmap{overflow-x:auto;padding:6px 2px}
-.mindmap svg{display:block;width:100%;min-width:760px;height:auto}
+.mindmap svg{display:block;width:100%;min-width:820px;height:auto}
 .mindmap text{font-family:inherit}
 .mindfull{margin-top:8px;font-size:14px}
 .mindfull summary{cursor:pointer;font-weight:800;color:var(--golddeep)}
@@ -1358,7 +1358,12 @@ let bookUnit={};
 function bookParas(u){let v=u.summary_ar||u.summary||'';let a=Array.isArray(v)?v:String(v).split(/(?<=[.!؟])\s+(?=[\u0600-\u06FFA-Z])/);return a.filter(Boolean)}
 function bookShort(t,n){t=String(t||'').replace(/\*\*/g,'');return t.length>(n||90)?t.slice(0,n||90)+'…':t}
 /* 🧠 Edit 100: mind map as a real tree — central node with curved
-   coloured branches out to leaf nodes (not a grid of cards). */
+   coloured branches out to leaf nodes (not a grid of cards).
+   Edit 101: branches were drawn over the leaf content — the leaves
+   took almost the whole width, so every curve had to cross them.
+   Leaves are narrower now, leaving a wide central channel; each
+   branch stays inside that channel and only touches its leaf's inner
+   edge, and all branches are drawn BEFORE all leaves. */
 function mindWrap(t,maxChars,maxLines){
  let words=String(t||'').replace(/\*\*/g,'').trim().split(/\s+/),lines=[],cur='';
  for(let w of words){if((cur+' '+w).trim().length>maxChars&&cur){lines.push(cur);cur=w}else cur=(cur+' '+w).trim()}
@@ -1369,21 +1374,28 @@ function mindMap(x,center,pts){
  pts=(pts||[]).filter(Boolean).slice(0,8);if(!pts.length)return'';
  const pal=[x.hue,'#c9a227','#0ea5a4','#ec4899','#3b82f6','#f97316','#8b5cf6','#22c55e'];
  const left=pts.filter((_,i)=>i%2===0),right=pts.filter((_,i)=>i%2===1);
- const rows=Math.max(left.length,right.length),W=900,H=150+rows*96;
+ const rows=Math.max(left.length,right.length),W=980,H=150+rows*96,CX=W/2;
+ /* Leaf boxes end at x=370 (left) and start at x=610 (right): the
+    240px channel between them is where every branch travels. */
+ const geom=(side,row)=>{const w=360,h=80,lx=side<0?10:W-10-w,ly=132+row*96;
+  return{w,h,lx,ly,cy:ly+h/2,ex:side<0?lx+w:lx}};
+ const branch=(side,row,ci)=>{
+  const{cy,ex}=geom(side,row),col=pal[ci%pal.length];
+  const sx=CX+side*120,sy=84;
+  return `<path d="M ${sx} ${sy} C ${CX+side*70} ${sy+40}, ${ex-side*55} ${cy}, ${ex} ${cy}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+  <circle cx="${ex}" cy="${cy}" r="6" fill="${col}"/>`};
  const leaf=(t,side,row,ci)=>{
-  const w=392,h=80,lx=side<0?14:W-14-w,ly=132+row*96,cy=ly+h/2,col=pal[ci%pal.length];
-  const sx=450+side*150,sy=66,ex=side<0?lx+w:lx;
-  const lines=mindWrap(t,44,3),ty=cy-(lines.length-1)*10+5;
-  return `<path d="M ${sx} ${sy} C ${450+side*270} ${sy+10}, ${ex-side*120} ${cy}, ${ex} ${cy}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" opacity=".85"/>
-  <circle cx="${ex}" cy="${cy}" r="6" fill="${col}"/>
-  <rect x="${lx}" y="${ly}" width="${w}" height="${h}" rx="18" style="fill:var(--surface2)" stroke="${col}" stroke-width="2.5"/>
+  const{w,h,lx,ly,cy}=geom(side,row),col=pal[ci%pal.length];
+  const lines=mindWrap(t,40,3),ty=cy-(lines.length-1)*10+5;
+  return `<rect x="${lx}" y="${ly}" width="${w}" height="${h}" rx="18" style="fill:var(--surface2)" stroke="${col}" stroke-width="2.5"/>
   <text x="${lx+w/2}" y="${ty}" text-anchor="middle" font-size="15.5" font-weight="700" style="fill:var(--text);direction:rtl">${lines.map((l,j)=>`<tspan x="${lx+w/2}" dy="${j?20:0}">${esc(l)}</tspan>`).join('')}</text>`};
  const rootLines=mindWrap(center,36,2);
  return `<div class="mindmap" role="img" aria-label="خريطة ذهنية: ${esc(center)}"><svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+ ${left.map((t,i)=>branch(-1,i,i*2)).join('')}${right.map((t,i)=>branch(1,i,i*2+1)).join('')}
  ${left.map((t,i)=>leaf(t,-1,i,i*2)).join('')}${right.map((t,i)=>leaf(t,1,i,i*2+1)).join('')}
- <ellipse cx="450" cy="58" rx="185" ry="46" fill="${x.hue}"/>
- <ellipse cx="450" cy="58" rx="185" ry="46" fill="none" stroke="#c9a227" stroke-width="3"/>
- <text x="450" y="${58-(rootLines.length-1)*11+6}" text-anchor="middle" font-size="19" font-weight="900" fill="#fff" style="direction:rtl">${rootLines.map((l,j)=>`<tspan x="450" dy="${j?22:0}">${esc(l)}</tspan>`).join('')}</text>
+ <ellipse cx="${CX}" cy="58" rx="185" ry="46" fill="${x.hue}"/>
+ <ellipse cx="${CX}" cy="58" rx="185" ry="46" fill="none" stroke="#c9a227" stroke-width="3"/>
+ <text x="${CX}" y="${58-(rootLines.length-1)*11+6}" text-anchor="middle" font-size="19" font-weight="900" fill="#fff" style="direction:rtl">${rootLines.map((l,j)=>`<tspan x="${CX}" dy="${j?22:0}">${esc(l)}</tspan>`).join('')}</text>
  </svg></div>
  <details class="mindfull"><summary>🌿 النص الكامل للفروع</summary><ul>${pts.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></details>`}
 function bookDiagram(x,u,i){
@@ -2033,7 +2045,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=100;
+ const ONYX_BUILD=101;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
