@@ -43,31 +43,32 @@ else if(v==='access'){h=card('🔠 خط واختصارات',`<p>حجم الخط:
 else if(v==='settings'){h=card('⚙️ الإعدادات',`<p>👤 الحساب: <b>${esc(user)}</b></p><div style="display:grid;gap:10px"><button class="pill pressable" onclick="toggleTheme()">🌙/☀️ تبديل المظهر</button><button class="pill pressable" onclick="bigView('access')">🔠 حجم الخط والاختصارات</button><button class="pill pressable" onclick="bigNotify()">🔔 تفعيل الإشعارات</button><button class="pill pressable" onclick="bigView('offline')">📴 وضع الأوفلاين</button><button class="pill pressable" onclick="bigView('notes')">📝 ملاحظاتي</button><button class="pill pressable" style="background:#e11d48;color:#fff;font-weight:900" onclick="if(confirm('تسجل خروج؟'))logout()">🚪 تسجيل الخروج</button></div><p class="dim" id="notifyOut">${'Notification' in window?'حالة الإشعارات: '+Notification.permission:'الإشعارات مش مدعومة في المتصفح ده'}</p>`)}
 else if(v==='points'){h=card('🔥 نقاط وسلسلة أيام',`<p style="font-size:24px">⭐ ${points(s)} نقطة</p><p style="font-size:20px">🔥 سلسلة ${streak(b)} يوم — أيام مذاكرتك: ${b.days.length}</p><p class="dim">كل إجابة صح 10 نقاط، محاضرة تخلصها 20، وفي الامتحان كل إجابة صح على حسب صعوبتها: سهل 5، متوسط 10، صعب 20 — وتحدي اليوم بونص.</p>`)}
 app.innerHTML=head(feats.find(f=>f[0]===v)[1]+' '+feats.find(f=>f[0]===v)[2])+h+'</section>';};
-/* Edit 135: certificate decorations redone (Abouda did not like edit 134):
-   no laurel/confetti/watermark/ribbon/diamond divider. New look: ivory paper,
-   deep-navy arch + gold trim, faint geometric lattice, classic double frame.
-   Certificate is for the TOP THREE (1st/2nd/3rd on a podium); a single name
-   still renders (admin account view). NAME ONLY -- no points/streak/answers/
-   lectures/exams/photo/date. Wording/colours change with the type. */
+/* Edit 136: ONE certificate per student per rank -- 1st, 2nd and 3rd are
+   three separate certificates for EVERY type (Abouda corrected edit 135's
+   single podium certificate). The site ONYX logo itself replaces the
+   star/icon circles. NAME + RANK ONLY -- no points/streak/answers/lectures/
+   exams/photo/date. Wording/colours change with type and rank. */
 window.CERT_TYPES={
- daily:{icon:'🌅',label:'الصدارة اليومية',title:'شهادة الصدارة اليومية',accent:'#b45309',accent2:'#d97706',bg:'#fffbeb',word:'قد حقق الصدارة في اللوحة اليومية على موقع ONYX، تقديرًا لاجتهاده وتميّزه اليوم',word3:'قد حققوا المراكز الثلاثة الأولى في اللوحة اليومية على موقع ONYX، تقديرًا لاجتهادهم وتميّزهم اليوم'},
- weekly:{icon:'📅',label:'الصدارة الأسبوعية',title:'شهادة الصدارة الأسبوعية',accent:'#1d4ed8',accent2:'#2563eb',bg:'#eff6ff',word:'قد حقق الصدارة في اللوحة الأسبوعية على موقع ONYX، تقديرًا لاستمراره واجتهاده طوال الأسبوع',word3:'قد حققوا المراكز الثلاثة الأولى في اللوحة الأسبوعية على موقع ONYX، تقديرًا لاستمرارهم واجتهادهم طوال الأسبوع'},
- monthly:{icon:'👑',label:'الصدارة الشهرية',title:'شهادة الصدارة الشهرية',accent:'#047857',accent2:'#059669',bg:'#ecfdf5',word:'قد حقق الصدارة في اللوحة الشهرية على موقع ONYX، تقديرًا لتميّزه واستمراره طوال الشهر',word3:'قد حققوا المراكز الثلاثة الأولى في اللوحة الشهرية على موقع ONYX، تقديرًا لتميّزهم واستمرارهم طوال الشهر'},
- subject:{icon:'📚',label:'صدارة مادة',title:'شهادة صدارة مادة',accent:'#be185d',accent2:'#db2777',bg:'#fdf2f8',word:null,word3:null},
- overall:{icon:'🏆',label:'الصدارة العامة',title:'شهادة الصدارة العامة',accent:'#92400e',accent2:'#b45309',bg:'#fffdf4',word:'قد حقق الصدارة العامة على موقع ONYX، تقديرًا لاجتهاده وتميّزه بين زملائه',word3:'قد حققوا المراكز الثلاثة الأولى في الصدارة العامة على موقع ONYX، تقديرًا لاجتهادهم وتميّزهم بين زملائهم'},
- general:{icon:'🎓',label:'شهادة إنجاز',title:'شهادة إنجاز',accent:'#4c1d95',accent2:'#6d28d9',bg:'#f5f3ff',word:'تقديرًا لاجتهاده وتميّزه في مذاكرة مواد الدفعة على موقع ONYX',word3:'تقديرًا لاجتهادهم وتميّزهم في مذاكرة مواد الدفعة على موقع ONYX'}};
+ daily:{icon:'🌅',label:'الصدارة اليومية',title:'شهادة الصدارة اليومية',accent:'#b45309',accent2:'#d97706',bg:'#fffbeb',word:'قد حقق {rank} في اللوحة اليومية على موقع ONYX، تقديرًا لاجتهاده وتميّزه اليوم'},
+ weekly:{icon:'📅',label:'الصدارة الأسبوعية',title:'شهادة الصدارة الأسبوعية',accent:'#1d4ed8',accent2:'#2563eb',bg:'#eff6ff',word:'قد حقق {rank} في اللوحة الأسبوعية على موقع ONYX، تقديرًا لاستمراره واجتهاده طوال الأسبوع'},
+ monthly:{icon:'👑',label:'الصدارة الشهرية',title:'شهادة الصدارة الشهرية',accent:'#047857',accent2:'#059669',bg:'#ecfdf5',word:'قد حقق {rank} في اللوحة الشهرية على موقع ONYX، تقديرًا لتميّزه واستمراره طوال الشهر'},
+ subject:{icon:'📚',label:'صدارة مادة',title:'شهادة صدارة مادة',accent:'#be185d',accent2:'#db2777',bg:'#fdf2f8',word:null},
+ overall:{icon:'🏆',label:'الصدارة العامة',title:'شهادة الصدارة العامة',accent:'#92400e',accent2:'#b45309',bg:'#fffdf4',word:'قد حقق {rank} في الصدارة العامة على موقع ONYX، تقديرًا لاجتهاده وتميّزه بين زملائه'},
+ general:{icon:'🎓',label:'شهادة إنجاز',title:'شهادة إنجاز',accent:'#4c1d95',accent2:'#6d28d9',bg:'#f5f3ff',word:'قد حقق {rank}، تقديرًا لاجتهاده وتميّزه في مذاكرة مواد الدفعة على موقع ONYX'}};
+window.CERT_RANKS=[{n:1,label:'المركز الأول',icon:'🥇',c1:'#f59e0b',c2:'#92400e'},{n:2,label:'المركز الثاني',icon:'🥈',c1:'#cbd5e1',c2:'#64748b'},{n:3,label:'المركز الثالث',icon:'🥉',c1:'#d97706',c2:'#7c2d12'}];
 window.certHtml=function(name,opt){opt=opt||{};let t=CERT_TYPES[opt.type]||CERT_TYPES.general;
- let names=(Array.isArray(name)?name:[name]).map(x=>String(x||'').trim()).filter(Boolean).slice(0,3);
- let top3=names.length>1;
+ let student=String(Array.isArray(name)?(name[0]||''):name||'').trim();
+ let rank=CERT_RANKS.find(r=>r.n===Number(opt.rank))||null;
  let subj=opt.type==='subject'?((DATA.find(x=>x.id===opt.subject)||{}).ar||opt.subject||'المادة'):'';
  let title=opt.type==='subject'?('شهادة صدارة مادة '+subj):t.title;
  let word=opt.type==='subject'
-   ?(top3?('قد حققوا المراكز الثلاثة الأولى في مادة «'+subj+'» على موقع ONYX، تقديرًا لاجتهادهم وتميّزهم فيها')
-          :('قد حقق الصدارة في مادة «'+subj+'» على موقع ONYX، تقديرًا لاجتهاده وتميّزه فيها'))
-   :(top3?t.word3:t.word);
- let ranks=[{label:'المركز الأول',cls:'r1'},{label:'المركز الثاني',cls:'r2'},{label:'المركز الثالث',cls:'r3'}];
- let podium=top3?`<div class="cert-podium">${[1,0,2].filter(i=>names[i]).map(i=>`<div class="cert-place ${ranks[i].cls}"><div class="cert-medal">${i+1}</div><div class="cert-rank">${ranks[i].label}</div><div class="cert-place-name">${esc(names[i])}</div><div class="cert-step">${i+1}</div></div>`).join('')}</div>`
-   :`<h2 class="cert-name">${esc(names[0]||'')}</h2>`;
+   ?('قد حقق '+(rank?rank.label:'الصدارة')+' في مادة «'+subj+'» على موقع ONYX، تقديرًا لاجتهاده وتميّزه فيها')
+   :(rank?t.word.replace('{rank}',rank.label)
+          :(opt.type==='general'?'تقديرًا لاجتهاده وتميّزه في مذاكرة مواد الدفعة على موقع ONYX'
+                                :t.word.replace('{rank}','الصدارة')));
+ let logoEl=document.getElementById('logo'),logoSrc=logoEl?logoEl.src:'';
+ let photo=(opt.photo&&/^data:image\//.test(opt.photo))?opt.photo:'';
+ let rankBadge=rank?`<div class="cert-rankbadge"><span class="cert-medal" style="background:radial-gradient(circle at 35% 30%,${rank.c1},${rank.c2})">${rank.n}</span><span>${rank.icon} ${rank.label}</span></div>`:'';
 return `<style>
 #certBox{position:relative;overflow:hidden;box-sizing:border-box;aspect-ratio:297/210;max-width:980px;margin:auto;border-radius:14px;text-align:center;color:#172554;
  background:linear-gradient(180deg,#fffdf7 0%,${t.bg} 58%,#fffaf0 100%);
@@ -78,41 +79,19 @@ return `<style>
 #certBox>*{position:relative;z-index:1}
 #certBox .cert-bg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 #certBox .cert-brand{font-weight:900;letter-spacing:.38em;color:#fde68a;font-size:clamp(11px,1.9vw,16px)}
-#certBox .cert-medallion{width:clamp(58px,8.5vw,84px);height:clamp(58px,8.5vw,84px);border-radius:50%;display:grid;place-items:center;
- font-size:clamp(30px,4.6vw,46px);line-height:1;background:radial-gradient(circle at 35% 28%,#fffbeb,#fde68a 58%,#d97706);
- border:3px solid #b45309;box-shadow:0 0 0 4px #fffdf7,0 0 0 6px ${t.accent}99,0 12px 26px rgba(146,64,14,.35)}
+#certBox .cert-logo{height:clamp(76px,11vw,112px);width:auto;object-fit:contain;filter:drop-shadow(0 8px 16px rgba(23,37,84,.28))}
 #certBox .cert-title{margin:0;font-size:clamp(28px,5.4vw,52px);font-weight:900;line-height:1.25;color:#172554}
 #certBox .cert-rule{width:min(520px,72%);height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#b45309 22%,${t.accent2} 50%,#b45309 78%,transparent)}
 #certBox .cert-sub{margin:0;color:#44403c;font-weight:700;font-size:clamp(13px,2.2vw,20px);line-height:1.7;max-width:840px}
 #certBox .cert-name{margin:0;font-size:clamp(30px,5.6vw,56px);font-weight:900;color:#172554;overflow-wrap:anywhere;
  border-bottom:3px solid;border-image:linear-gradient(90deg,transparent,#b45309,transparent) 1;padding:0 clamp(18px,6%,64px) 8px}
-#certBox .cert-podium{display:grid;grid-template-columns:1fr 1.18fr 1fr;align-items:end;gap:clamp(8px,2%,20px);width:min(860px,94%)}
-#certBox .cert-place{display:flex;flex-direction:column;align-items:center;gap:4px;padding:clamp(10px,2%,18px) 10px 0;border-radius:16px 16px 0 0;
- background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,251,235,.75));border:2px solid #d6c48a;border-bottom:0;box-shadow:0 -8px 24px rgba(146,64,14,.12)}
-#certBox .cert-place.r1{border-color:#b45309;background:linear-gradient(180deg,#fffbeb,#fef3c7);box-shadow:0 -10px 30px rgba(180,83,9,.28)}
+#certBox .cert-photo{width:clamp(72px,10vw,104px);height:clamp(72px,10vw,104px);border-radius:50%;object-fit:cover;border:4px solid #b45309;box-shadow:0 0 0 3px #fffdf7,0 12px 26px rgba(146,64,14,.35)}
+#certBox .cert-rankbadge{display:flex;align-items:center;gap:12px;font-weight:900;color:#172554;font-size:clamp(19px,3.2vw,32px);
+ background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,251,235,.85));border:2px solid #b45309;border-radius:999px;padding:6px 22px 6px 8px;box-shadow:0 10px 24px rgba(146,64,14,.22)}
 #certBox .cert-medal{width:clamp(42px,6vw,58px);height:clamp(42px,6vw,58px);border-radius:50%;display:grid;place-items:center;
  color:#fffdf7;font-weight:900;font-size:clamp(20px,3vw,30px);border:3px solid #fffdf7;box-shadow:0 6px 16px rgba(23,37,84,.28)}
-#certBox .r1 .cert-medal{background:radial-gradient(circle at 35% 30%,#f59e0b,#92400e)}
-#certBox .r2 .cert-medal{background:radial-gradient(circle at 35% 30%,#cbd5e1,#64748b)}
-#certBox .r3 .cert-medal{background:radial-gradient(circle at 35% 30%,#d97706,#7c2d12)}
-#certBox .cert-rank{font-weight:900;color:${t.accent};font-size:clamp(13px,2vw,19px)}
-#certBox .cert-place.r1 .cert-rank{color:#92400e;font-size:clamp(15px,2.4vw,23px)}
-#certBox .cert-place-name{font-weight:900;color:#172554;font-size:clamp(16px,2.7vw,27px);line-height:1.45;overflow-wrap:anywhere;min-height:1.45em}
-#certBox .cert-place.r1 .cert-place-name{font-size:clamp(19px,3.3vw,34px)}
-#certBox .cert-step{width:100%;margin-top:6px;padding:5px 0 7px;font-weight:900;font-size:clamp(16px,2.6vw,26px);color:#fffdf7;border-radius:8px 8px 0 0}
-#certBox .r1 .cert-step{background:linear-gradient(180deg,#d97706,#92400e);padding-top:14px}
-#certBox .r2 .cert-step{background:linear-gradient(180deg,#94a3b8,#64748b);padding-top:9px}
-#certBox .r3 .cert-step{background:linear-gradient(180deg,#b45309,#7c2d12)}
 #certBox .cert-foot{width:100%;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:auto;color:#e7e5e4;font-weight:700;font-size:clamp(11px,1.8vw,15px)}
-#certBox .seal{position:relative;width:clamp(66px,10vw,96px);height:clamp(66px,10vw,96px);flex:none;border-radius:50%;
- background:radial-gradient(circle at 35% 30%,#fde68a,#b45309 58%,#78350f);border:3px solid rgba(255,253,244,.92);
- box-shadow:0 10px 24px rgba(146,64,14,.42),inset 0 0 0 5px rgba(120,53,15,.35);
- display:grid;place-items:center;color:#fffdf4;font-weight:900;text-align:center;line-height:1.15}
-#certBox .seal small{display:block;font-size:9px;letter-spacing:.25em}
-#certBox .seal::before,#certBox .seal::after{content:'';position:absolute;bottom:-24px;width:20px;height:36px;z-index:-1;
- background:linear-gradient(#172554,#1e3a8a);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
-#certBox .seal::before{inset-inline-start:12px;transform:rotate(13deg)}
-#certBox .seal::after{inset-inline-end:12px;transform:rotate(-13deg)}
+#certBox .cert-foot-logo{height:clamp(54px,8vw,78px);width:auto;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(0,0,0,.35))}
 @media print{
  @page{size:A4 landscape;margin:0}
  body:not(.print-cert) #certBox{display:none!important}
@@ -140,15 +119,17 @@ return `<style>
 <g fill="#d97706"><circle cx="500" cy="104" r="6"/><circle cx="120" cy="72" r="4"/><circle cx="880" cy="72" r="4"/><circle cx="500" cy="603" r="6"/></g>
 </svg>
 <div class="cert-brand" dir="ltr">ONYX • HIMIT</div>
-<div class="cert-medallion" aria-hidden="true">${t.icon}</div>
+${logoSrc?`<img class="cert-logo" src="${logoSrc}" alt="ONYX">`:`<div style="font-size:44px">${t.icon}</div>`}
 <h2 class="cert-title">${esc(title)}</h2>
 <div class="cert-rule" aria-hidden="true"></div>
-<p class="cert-sub">${top3?'تشهد <b>ONYX</b> بأن أبطال الصدارة هم':'تشهد <b>ONYX</b> بأن الطالب/ة'}</p>
-${podium}
+<p class="cert-sub">تشهد <b>ONYX</b> بأن الطالب/ة</p>
+${photo?`<img class="cert-photo" src="${photo}" alt="">`:''}
+<h2 class="cert-name">${esc(student)}</h2>
+${rankBadge}
 <p class="cert-sub">${esc(word)}</p>
-<div class="cert-foot"><span></span>
-<span class="seal"><span>ONYX<small>HIMIT</small></span></span>
-<span dir="ltr">Prepared by<br><b>Team: ONYX</b></span></div>
+<div class="cert-foot"><span dir="ltr">Prepared by<br><b>Team: ONYX</b></span>
+${logoSrc?`<img class="cert-foot-logo" src="${logoSrc}" alt="ONYX">`:''}
+<span></span></div>
 </div>${isAdmin&&adminId(user)==='elsamahy'
  ?`<button class="submit pressable" onclick="printCert()">🖨️ اطبع الشهادة / احفظها PDF</button>
 <p class="dim">الطباعة بتطلع الشهادة بس على صفحة A4 بالعرض — فعّل «رسومات الخلفية» في نافذة الطباعة عشان الألوان تظهر كاملة 🎨</p>`
