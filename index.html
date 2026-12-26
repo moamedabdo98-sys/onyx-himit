@@ -18,7 +18,7 @@
 <style>
 :root{--bg:#fff9f0;--surface:#fff;--surface2:#fff4e6;--text:#101828;--dim:#5b6474;--border:#f0e2cf;--accent:#7c3aed;--onaccent:#fff;--gold:#c9a227;--golddeep:#9a7b1a;--good:#15803d;--goodbg:#dcfce7;--bad:#b91c1c;--badbg:#fee2e2;--shadow:0 10px 30px rgba(16,24,40,.08)}
 [data-theme=dark]{--bg:#0b1020;--surface:#161d38;--surface2:#1c2547;--text:#f2f4fb;--dim:#a3acc4;--border:#2a3460;--accent:#a78bfa;--onaccent:#14102e;--gold:#e3c04a;--golddeep:#c9a227;--good:#4ade80;--goodbg:#14301f;--bad:#f87171;--badbg:#3a1a1a;--shadow:0 10px 30px rgba(0,0,0,.35)}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Tajawal,system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--text);background:linear-gradient(180deg,#fff9f0,#fdf1e3 55%,#fdeeda);min-height:100vh;line-height:1.65}
+*{box-sizing:border-box}html{scroll-behavior:smooth;overflow-anchor:none}body{overflow-anchor:none}body{margin:0;font-family:Tajawal,system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--text);background:linear-gradient(180deg,#fff9f0,#fdf1e3 55%,#fdeeda);min-height:100vh;line-height:1.65}
 [data-theme=dark] body,body.dark{background:linear-gradient(180deg,#0b1020,#0e1430 55%,#101736)}
 button,input,textarea{font:inherit}button{cursor:pointer;border:0;background:none;color:inherit;min-height:2.5rem}.pressable{transition:transform .15s,opacity .15s}.pressable:active{transform:scale(.97)}
 #ambient{position:fixed;inset:0;z-index:0;pointer-events:none}header{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px)}
@@ -2263,13 +2263,30 @@ function resetSection(id,section){let names={bank:'بنك الأسئلة',traini
  else{c.setAttribute('dir','rtl');wrapLatin(c)}})}
  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)fix(n)}))).observe(document.body,{childList:true,subtree:true});
  fix(document)})();
+/* Edit 124: never jump to top on re-render. Edit 123 removed every
+   automatic scrollTo(0,0) but replacing #app content can still move the
+   scroll position (focused element removed / height clamp / anchoring),
+   so capture scrollY before every #app innerHTML swap and restore it
+   instantly right after. Intentional scrolls that run after a render
+   (back-button restore, go-to-question, exam-night index) still work
+   because they happen after this synchronous restore. */
+(function(){var el=document.getElementById('app');if(!el)return;
+ var desc=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
+ if(!desc||!desc.set)return;
+ Object.defineProperty(el,'innerHTML',{configurable:true,
+  get:function(){return desc.get.call(el)},
+  set:function(v){var y=window.scrollY||0,x=window.scrollX||0;
+   desc.set.call(el,v);
+   if(y>0&&Math.abs((window.scrollY||0)-y)>1){
+    try{window.scrollTo({top:y,left:x,behavior:'instant'})}
+    catch(e){window.scrollTo(x,y)}}}});})();
 render();if(window.__onyxMarkRendered)__onyxMarkRendered();
 
 /* ===== 🔔 نسخة جديدة متاحة — مقارنة رقم نسخة صريح (مش ETag: بيختلف بين سيرفرات GitHub وبيعمل إنذارات كاذبة) =====
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=123;
+ const ONYX_BUILD=124;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -2282,16 +2299,25 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   d.querySelector('[data-act=dismiss]').onclick=()=>{try{localStorage.setItem('onyx_dismissed_build',String(remote))}catch(e){}
    d.remove()};
   document.body.appendChild(d)}
- async function check(){
+ async function check(auto){
   let now=Date.now(); if(now-lastCheck<30000)return; lastCheck=now;
   try{
    let base=location.pathname.replace(/[^/]*$/,'');
    let r=await fetch(base+'version.txt?vcheck='+now,{cache:'no-store'});
    if(!r.ok)return;
    let remote=parseInt((await r.text()).trim(),10);
-   if(Number.isFinite(remote)&&remote>ONYX_BUILD)show(remote);
+   if(Number.isFinite(remote)&&remote>ONYX_BUILD){
+    /* Edit 124: on first load, update automatically once per build so an
+       already-open old page never keeps running old code (the scroll-jump
+       fix in 123 looked broken because the open page was still 122).
+       Later checks keep the banner; the session guard stops reload loops
+       if a cache keeps serving the old page. */
+    let tried=false;try{tried=!!sessionStorage.getItem('onyx_auto_'+remote);
+     if(auto&&!tried)sessionStorage.setItem('onyx_auto_'+remote,'1')}catch(e){}
+    if(auto&&!tried){location.replace(location.pathname+'?v='+remote);return}
+    show(remote)}
   }catch(e){}}
- check();
+ check(true);
  setInterval(check,120000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
  window.addEventListener('focus',check);
@@ -2299,4 +2325,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=123"></script><script src="gen-questions.js?v=123"></script><script src="edits-29.js?v=123"></script></body></html>
+</script><script src="big-update.js?v=124"></script><script src="gen-questions.js?v=124"></script><script src="edits-29.js?v=124"></script></body></html>
