@@ -111,6 +111,9 @@ body.print-lb *,body.print-cert *{animation:none!important;transition:none!impor
 .starTable{width:100%;border-collapse:collapse;margin-top:10px;overflow:hidden;border-radius:14px}
 .starTable th,.starTable td{padding:10px 12px;border:1px solid var(--border);text-align:center;font-weight:900}
 .starTable th{background:rgba(201,162,39,.18)}
+.onyxShields{display:inline-flex;gap:1px;align-items:center;vertical-align:middle;margin-inline-start:6px;line-height:1}
+.onyxShield{display:inline-flex;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+.onyxShieldGold{animation:onyxGoldShine 1.6s ease-in-out infinite alternate}
 .chatReactChip{background:rgba(0,0,0,.22);border:1.5px solid var(--gold);border-radius:999px;padding:1px 8px;font-size:13px;font-weight:900}
 #onyxToast{position:fixed;bottom:22px;inset-inline-start:50%;transform:translateX(50%);z-index:99;background:var(--surface);color:inherit;border:3px solid var(--gold);border-radius:16px;padding:13px 20px;font-weight:900;box-shadow:var(--shadow);cursor:pointer;animation:drawerIn .3s both;max-width:92vw}
 `;document.head.appendChild(css);
@@ -149,6 +152,32 @@ function starTableHtml(){let rows=STAR_TIERS.map(x=>`<tr><td><span class="onyxSt
  <table class="starTable"><thead><tr><th>النجمة</th><th>اسمها</th><th>من كام نقطة</th></tr></thead><tbody>${rows}</tbody></table>
  <p class="dim" style="font-weight:800;margin-top:10px">أمثلة للتجميع: 2200 ${starTierHtml(2200)} • 3000 ${starTierHtml(3000)} • 4000 ${starTierHtml(4000)} • 4200 ${starTierHtml(4200)}</p>`}
 window.onyxStarTierHtml=starTierHtml;window.onyxStarTierList=starTierList;
+/* Edit 128: rooms get shields with swords instead of stars. A room's
+   points are its members' average; the shield colour changes every
+   1000 average points, 10000 = shiny gold, and above 10000 a second
+   shield accumulates beside it (11000 = gold + bronze, 20000 = two
+   golds). The number of swords behind the shield = the room's member
+   count, so a 5-member room shows 5 swords. */
+const SHIELD_TIERS=[[1000,'برونزي','#cd7f32'],[2000,'فضي','#c0c8d4'],[3000,'زمردي','#10b981'],[4000,'أزرق','#3b82f6'],[5000,'بنفسجي','#a855f7'],[6000,'وردي','#ec4899'],[7000,'برتقالي','#f97316'],[8000,'سماوي','#06b6d4'],[9000,'ياقوتي','#e11d48']];
+function shieldTierList(avg){avg=Math.max(0,Math.floor(+avg||0));let out=[],gold=Math.floor(avg/10000),rem=avg%10000;
+ for(let i=0;i<gold;i++)out.push({pts:10000,name:'ذهبي برّاق',color:'#ffd700',gold:true});
+ let t=Math.floor(rem/1000);if(t>0){let x=SHIELD_TIERS[t-1];out.push({pts:x[0],name:x[1],color:x[2]})}
+ return out}
+function shieldSvg(x,size,members){size=size||26;let n=Math.max(1,Math.min(10,Math.round(+members||2)));
+ let angles=n===1?[0]:Array.from({length:n},(_,i)=>-55+110*i/(n-1));
+ let swords=angles.map(a=>`<g transform="rotate(${a.toFixed(1)} 24 27)"><path d="M24 1 L26.2 8 L25.2 29 L22.8 29 L21.8 8 Z" fill="#dbe4f0" stroke="#94a3b8" stroke-width=".7"/><rect x="18.6" y="29" width="10.8" height="2.8" rx="1.4" fill="#c9a227"/><rect x="22.9" y="31.8" width="2.2" height="5.4" fill="#8a6d14"/><circle cx="24" cy="38.6" r="2" fill="#c9a227"/></g>`).join('');
+ return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${swords}<path d="M24 7 L37 11.5 V23 C37 31.5 31.5 37.5 24 42 C16.5 37.5 11 31.5 11 23 V11.5 Z" fill="${x.color}" stroke="rgba(255,255,255,.85)" stroke-width="2"/><path d="M24 15 L28.5 24 L24 33 L19.5 24 Z" fill="rgba(255,255,255,.9)"/></svg>`}
+function shieldTierHtml(avg,members){let list=shieldTierList(avg);if(!list.length)return'';
+ let n=Math.max(1,Math.min(10,Math.round(+members||2)));
+ let label=list.map(x=>'درع '+x.name+' ('+x.pts+')').join(' + ')+' — '+n+' سيف بعدد الأعضاء';
+ return `<span class="onyxShields" role="img" aria-label="${label}" title="${label}">${list.map(x=>`<span class="onyxShield${x.gold?' onyxShieldGold':''}">${shieldSvg(x,26,n)}</span>`).join('')}</span>`}
+function shieldTableHtml(){let rows=SHIELD_TIERS.map(x=>`<tr><td><span class="onyxShield">${shieldSvg({color:x[2]},38,2)}</span></td><td>درع ${x[1]}</td><td>${x[0]} نقطة متوسط</td></tr>`).join('')
+ +`<tr><td><span class="onyxShield onyxShieldGold">${shieldSvg({color:'#ffd700'},40,2)}</span></td><td>درع ذهبي برّاق ✨</td><td>10000 نقطة متوسط</td></tr>`;
+ return `<p class="dim" style="font-weight:800">نقاط الغرفة = <b>متوسط نقاط أعضائها</b> (مجموع نقاطهم ÷ عددهم). لون الدرع بيتغير كل <b>1000 نقطة متوسط</b>، وعند 10000 بيبقى <b>ذهبي برّاق</b>، وبعد 10000 بيظهر <b>درع تاني</b> جنبه بيكبر مع النقط: 11000 = ذهبي + برونزي، 15000 = ذهبي + بنفسجي، 20000 = درعين ذهبيين برّاقين. و<b>عدد السيوف اللي ورا الدرع = عدد أعضاء الغرفة</b> ⚔️</p>
+ <table class="starTable"><thead><tr><th>الدرع ⚔️</th><th>اسمه</th><th>من كام نقطة متوسط</th></tr></thead><tbody>${rows}</tbody></table>
+ <p class="dim" style="font-weight:800;margin-top:10px">السيوف بعدد الأعضاء: عضو واحد ${shieldTierHtml(3000,1)} • عضوان ${shieldTierHtml(3000,2)} • 5 أعضاء ${shieldTierHtml(3000,5)} • 10 أعضاء ${shieldTierHtml(3000,10)}</p>
+ <p class="dim" style="font-weight:800;margin-top:10px">أمثلة الدرعين: 11000 ${shieldTierHtml(11000,5)} • 15000 ${shieldTierHtml(15000,5)} • 20000 ${shieldTierHtml(20000,5)} • 21000 ${shieldTierHtml(21000,5)}</p>`}
+window.onyxShieldTierHtml=shieldTierHtml;window.onyxShieldTierList=shieldTierList;
 /* Edit 73: export the current section as PDF (print dialog -> save PDF).
    Edit 77: scope 'card' exports only the card holding the button (the
    star table, the flash card); content-bearing buttons (flash card,
@@ -913,8 +942,8 @@ function paintRoomLbRows(){let el=$q('#roomLbRows');if(!el)return;let rows=roomL
  el.innerHTML=rows.length?rows.slice(off,off+LB_PAGE).map((r,j)=>{let i=off+j;return `<div class="lbrow ${(r.members||[]).includes(user)?'me':''}">
    <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
    ${r.avatar&&/^data:image\//.test(r.avatar)?`<img class="avatarImg" src="${escH(r.avatar)}" alt="">`:'<span style="font-size:28px">👥</span>'}
-   <span><b>${escH(r.name)}</b><br><span class="dim" style="font-size:13px;font-weight:700">${r.member_count} عضو • مجموع ${r.total} ⭐${(r.members||[]).length?' • '+r.members.map(escH).join('، '):''}</span></span>
-   <span style="margin-inline-start:auto;font-weight:900">متوسط ⭐ ${(+r.average).toFixed(1).replace(/\.0$/,'')}</span></div>`}).join('')
+   <span><b>${escH(r.name)}</b>${shieldTierHtml(r.average,r.member_count)}<br><span class="dim" style="font-size:13px;font-weight:700">${r.member_count} عضو • مجموع ${r.total} نقطة${(r.members||[]).length?' • '+r.members.map(escH).join('، '):''}</span></span>
+   <span style="margin-inline-start:auto;font-weight:900">متوسط ${(+r.average).toFixed(1).replace(/\.0$/,'')} نقطة</span></div>`}).join('')
    +lbPagerHtml('room',roomLbPage,rows.length)
    :'<p class="dim">لسه مفيش غرف — اعمل غرفة من «الأصدقاء والغرف» وشارك الكود مع صحابك 👥</p>'}
 /* Edit 60: print ONLY ranks 1-10 as plain dark rows (rank/medal, photo,
@@ -947,9 +976,9 @@ window.printRoomLeaderboardPage=async function(){
  printLbRows(roomLbCache.slice(0,10).map((r,i)=>`<div class="lbPrintRow">
    <b class="lbPrintRank">${['🥇','🥈','🥉'][i]||(i+1)}</b>
    ${r.avatar&&/^data:image\//.test(r.avatar)?`<img class="avatarImg" src="${escH(r.avatar)}" alt="">`:'<span style="font-size:28px">👥</span>'}
-   <span><b class="lbPrintName">${escH(r.name)}</b><br>
-   <span style="font-size:13px;font-weight:700;opacity:.75">${r.member_count} عضو • مجموع ${r.total} ⭐</span></span>
-   <span class="lbPrintStars">متوسط ${(+r.average).toFixed(1).replace(/\.0$/,'')} ⭐</span></div>`).join('')
+   <span><b class="lbPrintName">${escH(r.name)}</b>${shieldTierHtml(r.average,r.member_count)}<br>
+   <span style="font-size:13px;font-weight:700;opacity:.75">${r.member_count} عضو • مجموع ${r.total} نقطة</span></span>
+   <span class="lbPrintStars">متوسط ${(+r.average).toFixed(1).replace(/\.0$/,'')} نقطة</span></div>`).join('')
    ||'<p style="color:#fff;font-weight:900">لسه مفيش غرف 👥</p>')};
 function renderLeaderboard(){
  if(isVisitorAccount())return visitorLocked(); /* Edit 113: guard the view itself, not only its entry points */
@@ -967,7 +996,7 @@ function renderLeaderboard(){
  card('👥 صدارة الغرف — متوسط نقاط الأعضاء',
   `${typeof isPrimary==='function'&&isPrimary()?`<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);font-weight:900;padding:10px 22px" onclick="printRoomLeaderboardPage()">📄 صدّر صدارة الغرف PDF</button></div>`:''}
    <div id="roomLbRows"><p class="dim">بنجيب ترتيب الغرف…</p></div>
-   <p class="dim">نقاط الغرفة = مجموع نقاط كل أعضائها ÷ عددهم، عشان الغرفة الصغيرة الشاطرة تنافس الكبيرة بعدل ⚖️</p>`)+'</section>';
+   <p class="dim">نقاط الغرفة = مجموع نقاط كل أعضائها ÷ عددهم، عشان الغرفة الصغيرة الشاطرة تنافس الكبيرة بعدل ⚖️ وجنب اسم الغرفة درعها ⚔️: لونه بيتغير كل 1000 نقطة متوسط، و10000 درع ذهبي برّاق وبعدها درع تاني، وعدد السيوف اللي ورا الدرع = عدد أعضاء الغرفة (جدول الدروع كله في الإعدادات ⚙️).</p>`)+'</section>';
  if(isAdmin&&window.paintAdminDayBoard)paintAdminDayBoard();
  roomLeaderboardRows().then(rows=>{roomLbCache=rows;
   roomLbPage=Math.max(0,Math.min(Math.max(0,Math.ceil(rows.length/LB_PAGE)-1),roomLbPage));paintRoomLbRows()});
@@ -1080,7 +1109,7 @@ function renderSettings(){
    <button class="ditem pressable" onclick="bigView('offline')"><span class="di">📴</span>وضع الأوفلاين</button>
    <button class="ditem pressable" onclick="bigView('notes')"><span class="di">📝</span>ملاحظاتي</button>
    <button class="ditem pressable" style="background:#e11d48;color:#fff" onclick="askLogout()"><span class="di">🚪</span>تسجيل الخروج</button>
-  </div>`)+(isVisitorAccount()?'':card('⭐ جدول قيم النجوم',starTableHtml()+`<div style="margin-top:12px">${exportPdfBtn('جدول قيم النجوم - ONYX','صدّر جدول النجوم PDF','card')}</div>`))+'</section>';
+  </div>`)+(isVisitorAccount()?'':card('⭐ جدول قيم النجوم',starTableHtml()+`<div style="margin-top:12px">${exportPdfBtn('جدول قيم النجوم - ONYX','صدّر جدول النجوم PDF','card')}</div>`)+card('🛡️ جدول دروع الغرف ⚔️',shieldTableHtml()+`<div style="margin-top:12px">${exportPdfBtn('جدول دروع الغرف - ONYX','صدّر جدول الدروع PDF','card')}</div>`))+'</section>';
 }
 /* ---------- friend requests: send / accept / reject (edit 49) ----------
    Central via onyx_friend_* RPCs (v49 SQL). Pre-SQL/offline fallback:
