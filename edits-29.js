@@ -425,6 +425,8 @@ function ensureClock(){
  tick();setInterval(tick,1000)}
 const origPaintChrome=window.paintChrome;
 window.paintChrome=function(){origPaintChrome();buildHeader();ensureClock();
+ /* Edit 103: group button only for logged-in students, never visitors/logged-out */
+ let gb=$q('.groupbtn');if(gb)gb.style.display=(user&&accountTypeOf(user)==='student')?'':'none';
  let sb=$q('#searchBtn');if(sb)sb.style.display='none';
  let hu=$q('#huser');
  if(hu&&user){try{let[,b]=B();if(b.avatar&&!hu.querySelector('img.avatarImg')){
@@ -2022,7 +2024,7 @@ const GROUP_ANNOUNCE_URL='https://chat.whatsapp.com/C1mz9OdpvAK0SptvzmiHF0';
 function groupAnnounceWho(){return user?(adminId(user)||String(user).trim().toLowerCase()):null}
 function groupAnnounceDeviceSeen(){try{let a=JSON.parse(localStorage.getItem('onyx_group_announce_seen')||'[]');
  return Array.isArray(a)&&a.includes(groupAnnounceWho())}catch(e){return false}}
-function groupAnnounceSeen(){if(!user)return true;
+function groupAnnounceSeen(){if(!user||accountTypeOf(user)!=='student')return true; /* Edit 103: visitors never see it */
  try{let[,b]=B();if(b.groupAnnounceSeen)return true}catch(e){}
  return groupAnnounceDeviceSeen()}
 function markGroupAnnounceSeen(){try{let a=JSON.parse(localStorage.getItem('onyx_group_announce_seen')||'[]');
@@ -2032,7 +2034,7 @@ function markGroupAnnounceSeen(){try{let a=JSON.parse(localStorage.getItem('onyx
 window.closeGroupAnnounce=function(){markGroupAnnounceSeen();
  let w=$q('#groupAnnounce');if(w)w.remove();
  document.documentElement.style.overflow='';document.body.style.overflow=''};
-function showGroupAnnounce(){if(!user||$q('#groupAnnounce')||groupAnnounceSeen())return;
+function showGroupAnnounce(){if(!user||accountTypeOf(user)!=='student'||$q('#groupAnnounce')||groupAnnounceSeen())return;
  let w=document.createElement('div');w.id='groupAnnounce';
  w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
  w.setAttribute('aria-label','إعلان جروب موقع الدفعة على واتساب');
