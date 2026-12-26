@@ -920,16 +920,8 @@ function paintRoomLbRows(){let el=$q('#roomLbRows');if(!el)return;let rows=roomL
 /* Edit 60: print ONLY ranks 1-10 as plain dark rows (rank/medal, photo,
    name, stars) -- nothing above, nothing below, no rooms. No +/friend
    buttons, no admin badges, no gold "me" box on the owner's row. */
-window.printLeaderboardPage=function(){
- /* Edit 79: leaderboard export is PRIMARY ADMIN only. */
- if(!(typeof isPrimary==='function'&&isPrimary()))return alert('تصدير الصدارة للبرايمري أدمن بس 🔒');
+function printLbRows(rows){
  let old=document.getElementById('lbPrintArea');if(old)old.remove();
- let rows=lbCache.slice(0,10).map((r,i)=>`<div class="lbPrintRow">
-   <b class="lbPrintRank">${['🥇','🥈','🥉'][i]||(i+1)}</b>
-   ${r.avatar&&/^data:image\//.test(r.avatar)?`<img class="avatarImg" src="${escH(r.avatar)}" alt="">`:'<svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="14" r="8" fill="#5b3a8e"/><path d="M5 40c2-9 8-13 16-13s14 4 16 13z" fill="#5b3a8e"/></svg>'}
-   <b class="lbPrintName">${escH(r.name)}</b>${starTierHtml(r.pts)}
-   <span class="lbPrintStars">${r.pts} ⭐</span></div>`).join('')
-   ||'<p style="color:#fff;font-weight:900">لسه مفيش نقاط في الفترة دي 💪</p>';
  let div=document.createElement('div');div.id='lbPrintArea';div.dir='rtl';
  div.innerHTML=rows;
  document.body.appendChild(div);
@@ -937,7 +929,28 @@ window.printLeaderboardPage=function(){
  let done=()=>{document.body.classList.remove('print-lb');div.remove();removeEventListener('afterprint',done)};
  addEventListener('afterprint',done);
  setTimeout(()=>window.print(),80);
- setTimeout(done,120000)};
+ setTimeout(done,120000)}
+window.printLeaderboardPage=function(){
+ /* Edit 79: leaderboard export is PRIMARY ADMIN only. */
+ if(!(typeof isPrimary==='function'&&isPrimary()))return alert('تصدير الصدارة للبرايمري أدمن بس 🔒');
+ printLbRows(lbCache.slice(0,10).map((r,i)=>`<div class="lbPrintRow">
+   <b class="lbPrintRank">${['🥇','🥈','🥉'][i]||(i+1)}</b>
+   ${r.avatar&&/^data:image\//.test(r.avatar)?`<img class="avatarImg" src="${escH(r.avatar)}" alt="">`:'<svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="14" r="8" fill="#5b3a8e"/><path d="M5 40c2-9 8-13 16-13s14 4 16 13z" fill="#5b3a8e"/></svg>'}
+   <b class="lbPrintName">${escH(r.name)}</b>${starTierHtml(r.pts)}
+   <span class="lbPrintStars">${r.pts} ⭐</span></div>`).join('')
+   ||'<p style="color:#fff;font-weight:900">لسه مفيش نقاط في الفترة دي 💪</p>')};
+/* Edit 126: rooms leaderboard export too, same top-10 dark rows and the
+   same primary-admin-only rule as the main leaderboard (edit 79). */
+window.printRoomLeaderboardPage=async function(){
+ if(!(typeof isPrimary==='function'&&isPrimary()))return alert('تصدير صدارة الغرف للبرايمري أدمن بس 🔒');
+ if(!roomLbCache.length)roomLbCache=await roomLeaderboardRows();
+ printLbRows(roomLbCache.slice(0,10).map((r,i)=>`<div class="lbPrintRow">
+   <b class="lbPrintRank">${['🥇','🥈','🥉'][i]||(i+1)}</b>
+   ${r.avatar&&/^data:image\//.test(r.avatar)?`<img class="avatarImg" src="${escH(r.avatar)}" alt="">`:'<span style="font-size:28px">👥</span>'}
+   <span><b class="lbPrintName">${escH(r.name)}</b><br>
+   <span style="font-size:13px;font-weight:700;opacity:.75">${r.member_count} عضو • مجموع ${r.total} ⭐</span></span>
+   <span class="lbPrintStars">متوسط ${(+r.average).toFixed(1).replace(/\.0$/,'')} ⭐</span></div>`).join('')
+   ||'<p style="color:#fff;font-weight:900">لسه مفيش غرف 👥</p>')};
 function renderLeaderboard(){
  if(isVisitorAccount())return visitorLocked(); /* Edit 113: guard the view itself, not only its entry points */
  navEnter('big-leaderboard');paintChrome();
@@ -952,7 +965,8 @@ function renderLeaderboard(){
   <div id="lbRows"><p class="dim">بنجيب الترتيب…</p></div>
   <p class="dim">النقاط بتتحسب من إجاباتك الصح والمحاضرات والامتحانات في كل مادة لوحدها. والفترات (يومية/أسبوعية/شهرية) بتتحسب بتوقيت مصر الثابت للكل — اليومية بتبدأ 12 بالليل بتوقيت مصر مهما كان توقيت جهازك 🕛. وجنب اسمك نجمة مستواك: كل 200 نقطة لون جديد، و2000 ذهبية برّاقة، وفوقها النجوم بتتجمع (جدول الألوان كله في الإعدادات ⚙️).</p>`)+
  card('👥 صدارة الغرف — متوسط نقاط الأعضاء',
-  `<div id="roomLbRows"><p class="dim">بنجيب ترتيب الغرف…</p></div>
+  `${typeof isPrimary==='function'&&isPrimary()?`<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);font-weight:900;padding:10px 22px" onclick="printRoomLeaderboardPage()">📄 صدّر صدارة الغرف PDF</button></div>`:''}
+   <div id="roomLbRows"><p class="dim">بنجيب ترتيب الغرف…</p></div>
    <p class="dim">نقاط الغرفة = مجموع نقاط كل أعضائها ÷ عددهم، عشان الغرفة الصغيرة الشاطرة تنافس الكبيرة بعدل ⚖️</p>`)+'</section>';
  if(isAdmin&&window.paintAdminDayBoard)paintAdminDayBoard();
  roomLeaderboardRows().then(rows=>{roomLbCache=rows;
