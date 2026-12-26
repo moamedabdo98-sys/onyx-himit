@@ -43,11 +43,12 @@ else if(v==='access'){h=card('🔠 خط واختصارات',`<p>حجم الخط:
 else if(v==='settings'){h=card('⚙️ الإعدادات',`<p>👤 الحساب: <b>${esc(user)}</b></p><div style="display:grid;gap:10px"><button class="pill pressable" onclick="toggleTheme()">🌙/☀️ تبديل المظهر</button><button class="pill pressable" onclick="bigView('access')">🔠 حجم الخط والاختصارات</button><button class="pill pressable" onclick="bigNotify()">🔔 تفعيل الإشعارات</button><button class="pill pressable" onclick="bigView('offline')">📴 وضع الأوفلاين</button><button class="pill pressable" onclick="bigView('notes')">📝 ملاحظاتي</button><button class="pill pressable" style="background:#e11d48;color:#fff;font-weight:900" onclick="if(confirm('تسجل خروج؟'))logout()">🚪 تسجيل الخروج</button></div><p class="dim" id="notifyOut">${'Notification' in window?'حالة الإشعارات: '+Notification.permission:'الإشعارات مش مدعومة في المتصفح ده'}</p>`)}
 else if(v==='points'){h=card('🔥 نقاط وسلسلة أيام',`<p style="font-size:24px">⭐ ${points(s)} نقطة</p><p style="font-size:20px">🔥 سلسلة ${streak(b)} يوم — أيام مذاكرتك: ${b.days.length}</p><p class="dim">كل إجابة صح 10 نقاط، محاضرة تخلصها 20، وفي الامتحان كل إجابة صح على حسب صعوبتها: سهل 5، متوسط 10، صعب 20 — وتحدي اليوم بونص.</p>`)}
 app.innerHTML=head(feats.find(f=>f[0]===v)[1]+' '+feats.find(f=>f[0]===v)[2])+h+'</section>';};
-/* Edit 136: ONE certificate per student per rank -- 1st, 2nd and 3rd are
+/* Edit 137: manual certificate date bottom-right, opposite Prepared by.
+   Edit 136: ONE certificate per student per rank -- 1st, 2nd and 3rd are
    three separate certificates for EVERY type (Abouda corrected edit 135's
    single podium certificate). The site ONYX logo itself replaces the
    star/icon circles. NAME + RANK ONLY -- no points/streak/answers/lectures/
-   exams/photo/date. Wording/colours change with type and rank. */
+   exams (photo if present; date is manual, edit 137). Wording/colours change with type and rank. */
 window.CERT_TYPES={
  daily:{icon:'🌅',label:'الصدارة اليومية',title:'شهادة الصدارة اليومية',accent:'#b45309',accent2:'#d97706',bg:'#fffbeb',word:'قد حقق {rank} في اللوحة اليومية على موقع ONYX، تقديرًا لاجتهاده وتميّزه اليوم'},
  weekly:{icon:'📅',label:'الصدارة الأسبوعية',title:'شهادة الصدارة الأسبوعية',accent:'#1d4ed8',accent2:'#2563eb',bg:'#eff6ff',word:'قد حقق {rank} في اللوحة الأسبوعية على موقع ONYX، تقديرًا لاستمراره واجتهاده طوال الأسبوع'},
@@ -68,6 +69,7 @@ window.certHtml=function(name,opt){opt=opt||{};let t=CERT_TYPES[opt.type]||CERT_
                                 :t.word.replace('{rank}','الصدارة')));
  let logoEl=document.getElementById('logo'),logoSrc=logoEl?logoEl.src:'';
  let photo=(opt.photo&&/^data:image\//.test(opt.photo))?opt.photo:'';
+ let certDate=String(opt.date||'').trim();
  let rankBadge=rank?`<div class="cert-rankbadge"><span class="cert-medal" style="background:radial-gradient(circle at 35% 30%,${rank.c1},${rank.c2})">${rank.n}</span><span>${rank.icon} ${rank.label}</span></div>`:'';
 return `<style>
 #certBox{position:relative;overflow:hidden;box-sizing:border-box;aspect-ratio:297/210;max-width:980px;margin:auto;border-radius:14px;text-align:center;color:#172554;
@@ -90,7 +92,10 @@ return `<style>
  background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,251,235,.85));border:2px solid #b45309;border-radius:999px;padding:6px 22px 6px 8px;box-shadow:0 10px 24px rgba(146,64,14,.22)}
 #certBox .cert-medal{width:clamp(42px,6vw,58px);height:clamp(42px,6vw,58px);border-radius:50%;display:grid;place-items:center;
  color:#fffdf7;font-weight:900;font-size:clamp(20px,3vw,30px);border:3px solid #fffdf7;box-shadow:0 6px 16px rgba(23,37,84,.28)}
-#certBox .cert-foot{width:100%;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:auto;color:#e7e5e4;font-weight:700;font-size:clamp(11px,1.8vw,15px)}
+#certBox .cert-foot{width:100%;direction:ltr;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:auto;color:#e7e5e4;font-weight:700;font-size:clamp(11px,1.8vw,15px)}
+#certBox .cert-prepared{text-align:left;min-width:clamp(110px,18%,170px)}
+#certBox .cert-date{text-align:right;min-width:clamp(110px,18%,170px)}
+#certBox .cert-date b{font-size:clamp(13px,2.1vw,18px);color:#fde68a;white-space:nowrap}
 #certBox .cert-foot-logo{height:clamp(54px,8vw,78px);width:auto;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(0,0,0,.35))}
 @media print{
  @page{size:A4 landscape;margin:0}
@@ -127,9 +132,9 @@ ${photo?`<img class="cert-photo" src="${photo}" alt="">`:''}
 <h2 class="cert-name">${esc(student)}</h2>
 ${rankBadge}
 <p class="cert-sub">${esc(word)}</p>
-<div class="cert-foot"><span dir="ltr">Prepared by<br><b>Team: ONYX</b></span>
+<div class="cert-foot"><span class="cert-prepared" dir="ltr">Prepared by<br><b>Team: ONYX</b></span>
 ${logoSrc?`<img class="cert-foot-logo" src="${logoSrc}" alt="ONYX">`:''}
-<span></span></div>
+<span class="cert-date">التاريخ<br><b class="cert-date-value" dir="ltr">${esc(certDate||'__ / __ / ____')}</b></span></div>
 </div>${isAdmin&&adminId(user)==='elsamahy'
  ?`<button class="submit pressable" onclick="printCert()">🖨️ اطبع الشهادة / احفظها PDF</button>
 <p class="dim">الطباعة بتطلع الشهادة بس على صفحة A4 بالعرض — فعّل «رسومات الخلفية» في نافذة الطباعة عشان الألوان تظهر كاملة 🎨</p>`
