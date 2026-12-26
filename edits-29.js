@@ -1392,22 +1392,125 @@ window.myQuizAnswer=function(i){if(!myQuiz||myQuiz.answered)return;myQuiz.answer
  <button class="pill pressable" onclick="myQuiz.i++;myQuizRender()">${myQuiz.i+1>=myQuiz.qs.length?'شوف النتيجة 🎉':'التالي ←'}</button>`};
 window.bigFriendStart=function(code){if(isVisitorAccount())return visitorLocked();navEnter('big-friend');paintChrome();
  myQuizStart('⚔️ تحدي '+code,seededSample(code,10),code,'friend-'+code)};
-/* ---------- own pomodoro (stop works) ---------- */
-let pomoTimer=null,pomoSecs=25*60;
-window.myPomo=function(min){clearInterval(pomoTimer);pomoSecs=min*60;myPomoTick();
- pomoTimer=setInterval(()=>{pomoSecs--;myPomoTick();
-  if(pomoSecs<=0){clearInterval(pomoTimer);alert('خلص الوقت يا بطل 🎉')}},1000)};
-window.myPomoStop=function(){clearInterval(pomoTimer);pomoTimer=null};
-function myPomoTick(){let el=$q('#pomoClock2');if(el)el.textContent=
- String(Math.floor(Math.max(0,pomoSecs)/60)).padStart(2,'0')+':'+String(Math.max(0,pomoSecs)%60).padStart(2,'0')}
-function renderPomo(){navEnter('big-pomo');paintChrome();
- app.innerHTML=head('🍅 بومودورو تركيز')+card('🍅 بومودورو تركيز',
- `<div id="pomoClock2" dir="ltr" style="font-size:56px;font-weight:900;text-align:center">25:00</div>
-  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-  <button class="pill pressable" onclick="myPomo(25)">25 دقيقة</button>
-  <button class="pill pressable" onclick="myPomo(50)">50 دقيقة</button>
-  <button class="pill pressable" onclick="myPomo(5)">راحة 5</button>
-  <button class="pill pressable" onclick="myPomoStop()">⏸️ وقف</button></div>`)+'</section>';myPomoTick()}
+/* ---------- Edit 127: rich pomodoro ---------- */
+let pomoTimer=null;
+let pomo={mode:'focus',total:25*60,left:25*60,running:false,endAt:0,cycle:0,task:'',subject:'',auto:true,sound:true,focusMin:25,shortMin:5,longMin:15,goal:4};
+let pomoStats={day:'',sessions:0,focusSecs:0,breaks:0,history:[]};
+function pomoKey(){return 'onyx_pomo_'+(typeof user!=='undefined'&&user?user:'guest')}
+function pomoSave(){try{localStorage.setItem(pomoKey(),JSON.stringify({pomo:pomo,stats:pomoStats}))}catch(e){}}
+function pomoLoad(){try{let d=JSON.parse(localStorage.getItem(pomoKey())||'null');if(d){Object.assign(pomo,d.pomo||{});Object.assign(pomoStats,d.stats||{})}}catch(e){}
+ let today='';try{today=cairoDayKey()}catch(e){today=new Date().toDateString()}
+ if(pomoStats.day!==today){pomoStats={day:today,sessions:0,focusSecs:0,breaks:0,history:pomoStats.history||[]}}
+ if(pomo.running&&pomo.endAt){pomo.left=Math.max(0,Math.round((pomo.endAt-Date.now())/1000));if(pomo.left<=0){pomo.running=false;pomoFinish(true);return}}
+ pomoEnsureTimer()}
+function pomoEnsureTimer(){if(pomoTimer)return;pomoTimer=setInterval(()=>{if(!pomo.running)return;
+  pomo.left=Math.max(0,Math.round((pomo.endAt-Date.now())/1000));
+  if(pomo.left<=0){pomo.running=false;pomoFinish(false)}else pomoPaint()},500)}
+function pomoDur(mode){return (mode==='focus'?pomo.focusMin:mode==='long'?pomo.longMin:pomo.shortMin)*60}
+function pomoModeName(m){return m==='focus'?'🎯 وقت التركيز':m==='long'?'🌙 راحة طويلة':'☕ راحة قصيرة'}
+function pomoFmt(sec){sec=Math.max(0,Math.round(sec));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}
+function pomoBeep(){if(!pomo.sound)return;try{let ctx=new (window.AudioContext||window.webkitAudioContext)(),o=ctx.createOscillator(),g=ctx.createGain();
+ o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.setValueAtTime(.15,ctx.currentTime);
+ g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+1.2);o.start();o.stop(ctx.currentTime+1.2)}catch(e){}}
+function pomoNotify(msg){try{if(window.Notification&&Notification.permission==='granted')new Notification('🍅 ONYX بومودورو',{body:msg})}catch(e){}}
+function pomoFinish(silent){let doneMode=pomo.mode;pomoBeep();
+ if(doneMode==='focus'){pomoStats.sessions++;pomoStats.focusSecs+=pomo.total;pomo.cycle++;
+  pomoStats.history.unshift({t:Date.now(),task:pomo.task||'جلسة تركيز',subject:pomo.subject||'',mins:Math.round(pomo.total/60)});
+  pomoStats.history=pomoStats.history.slice(0,8);
+  pomo.mode=(pomo.cycle>=pomo.goal)?'long':'short';if(pomo.mode==='long')pomo.cycle=0;
+ }else{pomoStats.breaks++;pomo.mode='focus'}
+ pomo.total=pomoDur(pomo.mode);pomo.left=pomo.total;
+ let msg=doneMode==='focus'?'خلصت جلسة التركيز يا بطل 🎉 خد راحتك':'خلصت الراحة 💪 يلا جلسة تركيز جديدة';
+ pomoNotify(msg);pomoSave();
+ if(pomo.auto&&!silent){pomoStart()}else{pomoPaint();if(!silent)alert(msg)}}
+window.pomoStart=function(){if(pomo.left<=0){pomo.total=pomoDur(pomo.mode);pomo.left=pomo.total}
+ pomo.running=true;pomo.endAt=Date.now()+pomo.left*1000;pomoEnsureTimer();pomoSave();pomoPaint()};
+window.pomoPause=function(){if(pomo.running)pomo.left=Math.max(0,Math.round((pomo.endAt-Date.now())/1000));
+ pomo.running=false;pomoSave();pomoPaint()};
+window.pomoReset=function(){pomo.running=false;pomo.total=pomoDur(pomo.mode);pomo.left=pomo.total;pomoSave();pomoPaint()};
+window.pomoSkip=function(){pomo.running=false;
+ if(pomo.mode==='focus'){pomo.cycle++;pomo.mode=(pomo.cycle>=pomo.goal)?'long':'short';if(pomo.mode==='long')pomo.cycle=0}
+ else pomo.mode='focus';
+ pomo.total=pomoDur(pomo.mode);pomo.left=pomo.total;pomoSave();pomoPaint()};
+window.pomoAddMin=function(){pomo.left+=60;pomo.total+=60;if(pomo.running)pomo.endAt+=60000;pomoSave();pomoPaint()};
+window.pomoSetMode=function(m){pomo.mode=m;pomo.running=false;pomo.total=pomoDur(m);pomo.left=pomo.total;pomoSave();pomoPaint()};
+window.pomoPreset=function(f,s,l){pomo.focusMin=f;pomo.shortMin=s;pomo.longMin=l;pomo.running=false;
+ pomo.total=pomoDur(pomo.mode);pomo.left=pomo.total;pomoSave();pomoPaint()};
+window.pomoApplyCustom=function(){let f=parseInt(($q('#pomoFocusMin')||{}).value,10),s=parseInt(($q('#pomoShortMin')||{}).value,10),
+ l=parseInt(($q('#pomoLongMin')||{}).value,10),g=parseInt(($q('#pomoGoal')||{}).value,10);
+ if(f>0)pomo.focusMin=Math.min(180,f);if(s>0)pomo.shortMin=Math.min(60,s);if(l>0)pomo.longMin=Math.min(90,l);
+ if(g>0)pomo.goal=Math.min(12,g);pomo.running=false;pomo.total=pomoDur(pomo.mode);pomo.left=pomo.total;pomoSave();pomoPaint()};
+window.pomoField=function(){let t=$q('#pomoTask'),sb=$q('#pomoSubject');
+ if(t)pomo.task=t.value.slice(0,80);if(sb)pomo.subject=sb.value;pomoSave()};
+window.pomoToggle=function(k){pomo[k]=!pomo[k];pomoSave();pomoPaint()};
+window.pomoAskNotify=function(){try{if(window.Notification)Notification.requestPermission().then(()=>pomoPaint())}catch(e){}};
+window.pomoClearStats=function(){if(!confirm('تصفّر إحصائيات البومودورو بتاعة النهاردة؟'))return;
+ pomoStats.sessions=0;pomoStats.focusSecs=0;pomoStats.breaks=0;pomoStats.history=[];pomoSave();pomoPaint()};
+function pomoPaint(){let w=$q('#pomoWrap');if(!w)return;
+ let pct=pomo.total>0?Math.min(100,Math.round((pomo.total-pomo.left)/pomo.total*100)):0;
+ let circ=2*Math.PI*84,off=circ*(1-pct/100);
+ let endTxt=pomo.running?new Date(pomo.endAt).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}):'—';
+ let dots='';for(let i=0;i<pomo.goal;i++)dots+='<span style="font-size:22px;opacity:'+(i<pomo.cycle?1:.25)+'">🍅</span>';
+ let subjOpts='<option value="">من غير مادة</option>'+((typeof DATA!=='undefined'?DATA:[]).map(d=>
+  '<option value="'+escH(d.ar||d.id)+'"'+(pomo.subject===(d.ar||d.id)?' selected':'')+'>'+escH((d.icon||'')+' '+(d.ar||d.id))+'</option>').join(''));
+ let hist=pomoStats.history.length?pomoStats.history.map(h=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border,#3333)"><span>🍅 '+escH(h.task)+(h.subject?' • '+escH(h.subject):'')+'</span><b dir="ltr">'+h.mins+' min</b></div>').join(''):'<p class="dim">لسه مفيش جلسات خلصت النهاردة — أول جلسة هي الأهم 💪</p>';
+ let focusH=Math.floor(pomoStats.focusSecs/3600),focusM=Math.round(pomoStats.focusSecs%3600/60);
+ w.innerHTML=
+ card('🍅 بومودورو تركيز',
+  '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px">'
+  +['focus','short','long'].map(m=>'<button class="pill pressable" style="'+(pomo.mode===m?'outline:2px solid var(--gold,#d4af37);font-weight:900':'')+'" onclick="pomoSetMode(\''+m+'\')">'+pomoModeName(m)+' ('+Math.round(pomoDur(m)/60)+')</button>').join('')
+  +'</div>'
+  +'<div style="position:relative;width:200px;height:200px;margin:0 auto">'
+  +'<svg width="200" height="200" viewBox="0 0 200 200" style="transform:rotate(-90deg)"><circle cx="100" cy="100" r="84" fill="none" stroke="rgba(127,127,127,.25)" stroke-width="14"/>'
+  +'<circle cx="100" cy="100" r="84" fill="none" stroke="'+(pomo.mode==='focus'?'#e11d48':'#16a34a')+'" stroke-width="14" stroke-linecap="round" stroke-dasharray="'+circ+'" stroke-dashoffset="'+off+'"/></svg>'
+  +'<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">'
+  +'<div dir="ltr" style="font-size:48px;font-weight:900;line-height:1">'+pomoFmt(pomo.left)+'</div>'
+  +'<div class="dim" style="font-weight:800">'+pomoModeName(pomo.mode)+' • '+pct+'%</div>'
+  +'<div class="dim">يخلص الساعة: '+endTxt+'</div></div></div>'
+  +'<div style="text-align:center;margin:8px 0">'+dots+'<div class="dim">الدورة '+Math.min(pomo.cycle+ (pomo.mode==='focus'?1:0),pomo.goal)+' من '+pomo.goal+' — بعدها راحة طويلة 🌙</div></div>'
+  +'<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">'
+  +(pomo.running?'<button class="pill pressable" onclick="pomoPause()">⏸️ إيقاف مؤقت</button>'
+                :'<button class="pill pressable" onclick="pomoStart()">▶️ '+(pomo.left<pomo.total?'كمّل':'ابدأ')+'</button>')
+  +'<button class="pill pressable" onclick="pomoReset()">↺ من الأول</button>'
+  +'<button class="pill pressable" onclick="pomoSkip()">⏭️ تخطي</button>'
+  +'<button class="pill pressable" onclick="pomoAddMin()">+1 دقيقة</button></div>'
+  +'<div style="display:grid;gap:8px;margin-top:14px">'
+  +'<label>🎯 هتركز في إيه؟ <input id="pomoTask" maxlength="80" placeholder="مثال: مراجعة محاضرة اللوبس" value="'+escH(pomo.task)+'" oninput="pomoField()" style="width:100%;padding:10px;border-radius:12px"></label>'
+  +'<label>📚 المادة <select id="pomoSubject" onchange="pomoField()" style="width:100%;padding:10px;border-radius:12px">'+subjOpts+'</select></label></div>')
+ +card('⏱️ خطط جاهزة وإعداداتك',
+  '<div style="display:flex;gap:8px;flex-wrap:wrap">'
+  +'<button class="pill pressable" onclick="pomoPreset(25,5,15)">الكلاسيك 25/5</button>'
+  +'<button class="pill pressable" onclick="pomoPreset(50,10,20)">العميق 50/10</button>'
+  +'<button class="pill pressable" onclick="pomoPreset(15,3,10)">الخفيف 15/3</button>'
+  +'<button class="pill pressable" onclick="pomoPreset(90,15,30)">الامتحان 90/15</button></div>'
+  +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:12px">'
+  +'<label>تركيز (د) <input id="pomoFocusMin" type="number" min="1" max="180" value="'+pomo.focusMin+'" style="width:100%;padding:8px;border-radius:10px"></label>'
+  +'<label>راحة قصيرة (د) <input id="pomoShortMin" type="number" min="1" max="60" value="'+pomo.shortMin+'" style="width:100%;padding:8px;border-radius:10px"></label>'
+  +'<label>راحة طويلة (د) <input id="pomoLongMin" type="number" min="1" max="90" value="'+pomo.longMin+'" style="width:100%;padding:8px;border-radius:10px"></label>'
+  +'<label>جلسات قبل الراحة الطويلة <input id="pomoGoal" type="number" min="1" max="12" value="'+pomo.goal+'" style="width:100%;padding:8px;border-radius:10px"></label></div>'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'
+  +'<button class="pill pressable" onclick="pomoApplyCustom()">✔️ طبّق إعداداتي</button>'
+  +'<button class="pill pressable" onclick="pomoToggle(\'auto\')">'+(pomo.auto?'✅':'⬜')+' تشغيل تلقائي للجلسة اللي بعدها</button>'
+  +'<button class="pill pressable" onclick="pomoToggle(\'sound\')">'+(pomo.sound?'🔔':'🔕')+' صوت التنبيه</button>'
+  +'<button class="pill pressable" onclick="pomoAskNotify()">🔔 فعّل إشعارات المتصفح</button></div>'
+  +'<p class="dim">إعداداتك ومهمتك وإحصائياتك بتتحفظ على جهازك، والمؤقت بيكمل حتى لو خرجت من الصفحة ورجعت.</p>')
+ +card('📊 إنجازك النهاردة',
+  '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;text-align:center">'
+  +'<div class="glass" style="padding:12px;border-radius:14px"><div style="font-size:28px;font-weight:900">'+pomoStats.sessions+'</div><div class="dim">جلسة تركيز خلصت 🍅</div></div>'
+  +'<div class="glass" style="padding:12px;border-radius:14px"><div style="font-size:28px;font-weight:900" dir="ltr">'+focusH+'h '+focusM+'m</div><div class="dim">وقت تركيز فعلي</div></div>'
+  +'<div class="glass" style="padding:12px;border-radius:14px"><div style="font-size:28px;font-weight:900">'+pomoStats.breaks+'</div><div class="dim">راحة خلصت ☕</div></div></div>'
+  +'<h3 style="margin:14px 0 4px">آخر جلساتك</h3>'+hist
+  +'<button class="pill pressable" style="margin-top:10px" onclick="pomoClearStats()">🗑️ صفّر إحصائيات النهاردة</button>')
+ +card('💡 إزاي تستفيد منه صح؟',
+  '<ul style="line-height:2;margin:0;padding-inline-start:20px">'
+  +'<li>اكتب مهمة واحدة بس قبل ما تبدأ، واقفل أي حاجة تشتتك.</li>'
+  +'<li>في وقت التركيز: مذاكرة بس — لو جت فكرة في دماغك اكتبها في «ملاحظاتي» وكمل.</li>'
+  +'<li>في الراحة القصيرة: قوم اتحرك، اشرب مية، بص بعيد عن الشاشة — بلاش موبايل.</li>'
+  +'<li>بعد '+pomo.goal+' جلسات خد الراحة الطويلة كاملة، دي اللي بتشحنك بجد 🌙</li>'
+  +'<li>لو المادة تقيلة جرّب الخطة العميقة 50/10، ولو تعبان ابدأ بالخفيف 15/3.</li></ul>')
+ +'</section>'}
+function renderPomo(){navEnter('big-pomo');paintChrome();pomoLoad();
+ app.innerHTML=head('🍅 بومودورو تركيز')+'<div id="pomoWrap"></div>';pomoPaint()}
 
 window.bigView=function(v){
  if(!user)return;closeDrawer();lastBigView=v;
