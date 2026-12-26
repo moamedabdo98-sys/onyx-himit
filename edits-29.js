@@ -784,9 +784,17 @@ async function leaderboardRows(){
       points just earned locally before they sync. */
    let cap=Math.max(o.computed!=null?+o.computed:0,cur&&cur.cap||0);
    if(o.computed==null&&!cur)cap=Infinity;
+   /* Edit 118: the SERVER period figure is authoritative (midnight
+      baseline snapshot, v118 SQL: daily = total now - total at Cairo
+      midnight). The old max(local,server) merge let a device whose
+      ledger had leaked yesterday into today outvote the server.
+      Local only adds points earned on this device that have not
+      synced yet (local total above the server computed total). */
    let cpts=Math.min(cap,Math.max(0,+o.pts||0));
+   if(cur&&o.computed!=null&&cur.cap>+o.computed)
+     cpts=Math.min(cap,cpts+(cur.cap-+o.computed));
    if(!cur)byName.set(o.name,{name:o.name,pts:cpts,solved:+o.solved||0,avatar:o.avatar});
-   else{cur.pts=Math.min(cap,Math.max(cur.pts,cpts));cur.solved=Math.max(cur.solved||0,+o.solved||0);if(!cur.avatar)cur.avatar=o.avatar}})}catch(e){}
+   else{cur.pts=cpts;cur.solved=Math.max(cur.solved||0,+o.solved||0);if(!cur.avatar)cur.avatar=o.avatar}})}catch(e){}
  return [...byName.values()].sort((a,b)=>b.pts-a.pts||(b.solved||0)-(a.solved||0)||a.name.localeCompare(b.name))}
 /* Edit 45: the same room showed twice -- once as its name (ONYX) and once
    as its code (ROOM-895941, which is exactly the code derived from ONYX):
