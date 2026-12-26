@@ -128,6 +128,15 @@ td bdi{unicode-bidi:isolate;font-weight:800}
 .maprow:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .maparrow{flex:none;display:grid;place-items:center;height:38px;width:38px;border-radius:50%;font-size:20px;font-weight:900;color:#fff;align-self:center}
 .opt{display:block;width:100%;text-align:start;margin-top:8px;padding:12px 16px;border-radius:12px;background:var(--surface2);font-weight:700}.opt.right{background:var(--goodbg);color:var(--good)}.opt.wrong{background:var(--badbg);color:var(--bad)}
+/* Edit 102: readable exam screen — compact number rail, clear question
+   structure, lettered options with a visible picked state. */
+.examwrap{max-width:920px;margin-inline:auto;padding-top:10px}.examtitle{font-size:clamp(20px,3vw,26px);font-weight:900;line-height:1.5;margin:14px 0 8px}.exammeta{display:flex;flex-wrap:wrap;gap:8px;font-weight:800;color:var(--dim)}.exammeta span{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:4px 12px}
+.examnav{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 10px;margin-top:8px;scrollbar-width:thin}.examnav button{flex:0 0 auto;min-width:38px;height:38px;padding:0 9px}
+.examcard{padding:clamp(16px,3vw,24px);margin-top:10px}.exambadges{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900}.exambadges .unit{max-width:min(100%,560px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:left}
+.examq{margin-top:16px;font-size:clamp(18px,2.4vw,21px);font-weight:800;line-height:1.95}.examq .trw{background:transparent;border-color:transparent;padding:0;margin:0}.examq .trw:hover{background:rgba(201,162,39,.14);border-color:rgba(201,162,39,.4);padding:0 .18em}
+.examcue,.examclaim{margin-top:12px;padding:12px 16px;border-radius:14px;line-height:1.85}.examcue{background:var(--surface2);border-inline-start:5px solid var(--gold)}.examclaim{background:color-mix(in srgb,var(--gold) 10%,var(--surface));border:1px dashed color-mix(in srgb,var(--gold) 55%,transparent)}.examcue b,.examclaim b{color:var(--golddeep)}
+.examopts{display:grid;gap:10px;margin-top:18px}.examopts.tf{grid-template-columns:repeat(2,minmax(0,1fr))}.examopts .opt{display:flex;align-items:center;gap:12px;margin:0;min-height:58px;padding:13px 16px;border:2px solid transparent;line-height:1.75}.examopts .opt.picked{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,var(--surface2));box-shadow:0 6px 18px rgba(201,162,39,.18)}.examopts .opt:disabled{opacity:1;cursor:default}.optmark{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--surface);border:1.5px solid var(--border);font-weight:900;font-size:14px}.examopts .opt.picked .optmark{background:var(--gold);border-color:var(--gold);color:#fff}.examopts .opt.right .optmark{background:var(--good);border-color:var(--good);color:#fff}.examopts .opt.wrong .optmark{background:var(--bad);border-color:var(--bad);color:#fff}.examopts .optbody{flex:1;min-width:0}
+@media(max-width:560px){.examopts.tf{grid-template-columns:1fr}.examcard{padding:16px}}
 .encourage{margin-top:18px;padding:18px 20px;text-align:center;border:2px solid color-mix(in srgb,var(--gold) 55%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 14%,var(--surface)),color-mix(in srgb,var(--accent) 12%,var(--surface)))}
 .encourage .enc-ico{font-size:28px}.encourage .enc-txt{font-size:20px;font-weight:900;margin-top:4px;transition:opacity .35s}.encourage .enc-sub{color:var(--dim);font-size:13px;font-weight:700;margin-top:4px}
 .pill{border-radius:999px;padding:6px 14px;font-size:14px;font-weight:800;background:var(--surface);box-shadow:var(--shadow)}.pill.on{color:#fff}
@@ -566,7 +575,7 @@ ${prepared()}${feedback()}
 <p style="text-align:center;margin-top:24px"><button class="pill pressable" onclick="logout()">تسجيل خروج</button></p>`;startEnc()}
 function tilt(e,el){if(e.pointerType==='touch')return;let r=el.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;
 el.style.transform=`rotateY(${px*-10}deg) rotateX(${py*10}deg) translateY(-4px)`}
-function showSearch(){adminOpen=false;navEnter('search');paintChrome();app.innerHTML=`<section class="anim-rise" style="padding-top:20px"><button class="pressable" style="font-weight:800;color:var(--accent)" onclick="goBack()">→ رجوع</button>
+function showSearch(){adminOpen=false;navEnter('search');paintChrome();app.innerHTML=`<section class="anim-rise examwrap"><button class="pressable" style="font-weight:800;color:var(--accent)" onclick="goBack()">→ رجوع</button>
 <h1 style="font-size:24px;font-weight:900">🔍 ابحث في المنهج كله</h1><p class="dim">فصل، سؤال، كلمة مفتاحية…</p>
 <input id="sq" autofocus placeholder="اكتب كلمة البحث…" oninput="doSearch(this.value)" style="background:var(--surface);box-shadow:var(--shadow)">
 <div id="sr" class="list" style="margin-top:16px"></div>
@@ -1296,7 +1305,7 @@ function questionCard(x,o,j,disp){let q=o.q,{opts,ans,ex}=qNorm(q),st=store();op
 let defQ=isDefQ(q,opts),defSeen=!!(st.defSeen&&st.defSeen[key]),defDraft='';try{defDraft=localStorage.getItem('onyx_def_draft_'+user+'_'+key)||''}catch(e){}
 let defText=defDraft||(typeof picked==='string'?picked:''),defG=(defQ&&defText&&saved!==undefined)?defGrade(q.q||q.question,ans,ex,defText):null;
 let defLocked=saved!==undefined,defLabel=q.type==='definition'?'✍️ اكتب التعريف بكلماتك':q.type==='difference'||q.type==='compare'?'✍️ اكتب الفرق بكلماتك':q.type==='why'?'✍️ اكتب السبب بكلماتك':q.type==='give-example'?'✍️ اكتب مثالك واشرحه':q.type==='compute'||q.type==='numeric'?'✍️ اكتب الناتج هنا':'✍️ اكتب إجابتك هنا';
-return `<article id="q-${key}" class="glass anim-rise" style="padding:20px;position:relative" ${defQ?`data-question="${esc(q.q||q.question)}" data-answer="${esc(ans)}" data-explain="${esc(ex)}"`:''}><div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
+return `<article id="q-${key}" class="glass anim-rise" style="padding:20px;position:relative" ${defQ?`data-question="${esc(q.q||q.question)}" data-answer="${esc(ans)}" data-explain="${esc(ex)}"`:''}><div class="exambadges">
 <span class="badge" style="background:${x.soft};color:${x.hue}">${esc(o.unit)}</span><span class="badge" style="background:var(--surface2)">${TYPE_AR[q.type]||(opts.length?'🔘 اختيار من متعدد':'✍️ سؤال مفتوح')}</span></div>
 <div style="margin-top:12px;font-size:18px;font-weight:800" class="rel">${qRender(q.q||q.question,disp!=null?disp:(j>=10000?j-9999:j+1))}</div>
  <button class="pill pressable" style="margin-top:10px" onclick="trToggleCard(this)">🌐 ترجمة</button><div class="trbox"></div>
@@ -1785,26 +1794,32 @@ function exResume(){let s=store();if(!s.examDraft)return;EX=s.examDraft;exRender
 function exHint(q){let bits=[];if(q.unit)bits.push('من: '+q.unit);
  if(q.ex)bits.push(q.ex.split(/[.!؟\n]/)[0].slice(0,90)+'…');
  return bits.join(' • ')||'ركّز في كلمات السؤال الأساسية'}
+function exQuestionHtml(q,num){let m=String(q.q||'').match(/^صح ولا غلط:\s*«([\s\S]*?)»\s*—\s*تفتكر:\s*([\s\S]*)$/);
+ if(m)return `<div class="qline rtl" dir="rtl"><span class="qnum" dir="ltr">${num}.</span> <b>صح ولا غلط؟</b></div>
+ <div class="examcue"><b>لما تشوف:</b> <bdi dir="${qDir(m[1])}">${qRich(m[1].trim())}</bdi></div>
+ <div class="examclaim"><b>هل الصح تفتكر:</b> <bdi dir="${qDir(m[2])}">${qRich(m[2].trim())}</bdi></div>`;
+ return qRender(q.q,num)}
 function exRender(){if(!EX)return;let x=DATA.find(v=>v.id===EX.subject),q=EX.qs[EX.idx],n=EX.qs.length;
  adminOpen=false;paintChrome();
- let answered=Object.keys(EX.answers).length;
+ let answered=Object.keys(EX.answers).length;if(exIsTF(q))q.opts=[...q.opts].sort((a,b)=>/^(صح|true)$/i.test(String(a).trim())?-1:/^(صح|true)$/i.test(String(b).trim())?1:0);
  app.innerHTML=`<section class="anim-rise" style="padding-top:20px">
  <div class="row" style="flex-wrap:wrap"><button class="pressable" style="font-weight:800;color:${x.hue}" onclick="exExit()">→ خروج (هيتحفظ مكانك)</button>
  <span class="pill" id="exTimer" style="font-weight:900">${EX.deadline?'⏱️ …':'🕊️ من غير وقت'}</span></div>
- <h1 style="font-size:24px;font-weight:900;margin:12px 0 4px">${esc(EX.label)} — ${x.ar}</h1>
- <p class="dim" style="font-weight:700;margin:0">سؤال ${EX.idx+1} من ${n} • جاوبت ${answered} • الدرجة الكلية ${EX.qs.reduce((a,v)=>a+(v.marks||1),0).toFixed(EX.cfg.preset==='lastyear'?0:0)}${EX.cfg.hints?' • 💡 تلميحات استخدمتها: '+EX.hintsUsed:''}</p>
+ <h1 class="examtitle">${esc(EX.label)} — ${x.ar}</h1>
+ <div class="exammeta"><span>سؤال <bdi dir="ltr">${EX.idx+1} / ${n}</bdi></span><span>جاوبت ${answered}</span><span>الدرجة الكلية ${EX.qs.reduce((a,v)=>a+(v.marks||1),0).toFixed(0)}</span>${EX.cfg.hints?`<span>💡 تلميحات: ${EX.hintsUsed}</span>`:''}</div>
  <div class="progress" style="margin-top:10px"><i style="width:${answered/n*100}%;background:linear-gradient(90deg,${x.hue},var(--gold))"></i></div>
- <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:14px">${EX.qs.map((v,i)=>`<button class="pill pressable" style="padding:4px 10px;${i===EX.idx?'background:'+x.hue+';color:#fff;font-weight:900':EX.answers[i]!==undefined?'background:var(--goodbg);color:var(--good)':''}" onclick="exGo(${i})">${EX.flags[i]?'🚩':''}${i+1}</button>`).join('')}</div>
- <article class="glass anim-rise" style="padding:20px;margin-top:16px">
+ <div class="examnav" aria-label="أرقام الأسئلة">${EX.qs.map((v,i)=>`<button class="pill pressable" style="${i===EX.idx?'background:'+x.hue+';color:#fff;font-weight:900':EX.answers[i]!==undefined?'background:var(--goodbg);color:var(--good)':''}" onclick="exGo(${i})">${EX.flags[i]?'🚩':''}${i+1}</button>`).join('')}</div>
+ <article class="glass anim-rise examcard">
   <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:900">
-   <span class="badge" style="background:${x.soft};color:${x.hue}">${esc(q.unit||x.ar)}</span>
+   <span class="badge unit" title="${esc(q.unit||x.ar)}" style="background:${x.soft};color:${x.hue}">${esc(q.unit||x.ar)}</span>
    <span class="badge" style="background:var(--surface2)">${q.src==='code'?'💻 كود':exIsTF(q)?'✅ صح ولا غلط':q.opts.length?'🔘 اختيار من متعدد':'✍️ سؤال مفتوح'}</span>
    <span class="badge" style="background:var(--surface2)">${{easy:'🌱 سهل',medium:'💪 متوسط',hard:'🔥 صعب'}[exDiff(q)]}</span>
    <span class="badge" style="background:#fef3c7;color:#92400e">${q.marks||1} درجة</span></div>
-  <div style="margin-top:12px;font-size:19px;font-weight:800" class="rel">${qRender(q.q,EX.idx+1)}</div>
+  <div class="examq rel">${exQuestionHtml(q,EX.idx+1)}</div>
   ${q.code&&q.codeType==='output'?codeBlock(q.code,x.id==='cs'?'C++':'C#'):''}
-  ${q.opts.length?q.opts.map((op,i)=>{let picked=EX.answers[EX.idx]===op,show=EX.cfg.instant&&EX.answers[EX.idx]!==undefined;
-    return optBtn(op,`exPick(${i})`,show&&op.trim()===q.ans.trim()?' right':show&&picked?' wrong':'',show?'disabled':'',picked?' <span dir="rtl">👈 إجابتك</span>':'')}).join('')
+  ${q.opts.length?`<div class="examopts${exIsTF(q)?' tf':''}">`+q.opts.map((op,i)=>{let picked=EX.answers[EX.idx]===op,show=EX.cfg.instant&&EX.answers[EX.idx]!==undefined;
+    let mark=exIsTF(q)?(/^(صح|true)$/i.test(String(op).trim())?'✓':'✕'):(optDir(op)==='ltr'?'ABCD'[i]:'أبجد'[i]);
+    return `<button class="opt pressable${picked?' picked':''}${show&&op.trim()===q.ans.trim()?' right':show&&picked?' wrong':''}" dir="${optDir(op)}" ${show?'disabled':''} onclick="exPick(${i})"><span class="optmark" dir="ltr">${mark}</span><span class="optbody">${optRender(op)}</span>${picked?'<span dir="rtl">👈 إجابتك</span>':''}</button>`}).join('')+'</div>'
    :`${q.code&&q.codeType!=='output'?`<textarea class="codeedit" id="exOpen" rows="7" dir="ltr" spellcheck="false" placeholder="// اكتب الكود هنا..." ${EX.cfg.instant&&EX.answers[EX.idx]!==undefined?'disabled readonly':''} onkeydown="codeTab(event,this)">${esc(EX.answers[EX.idx]!==undefined?EX.answers[EX.idx]:(q.codeType==='write'?'':q.code||''))}</textarea>`
      :`<textarea id="exOpen" rows="4" placeholder="اكتب إجابتك هنا..." ${EX.cfg.instant&&EX.answers[EX.idx]!==undefined?'disabled readonly':''}>${esc(EX.answers[EX.idx]||'')}</textarea>`}
      <button class="pill pressable" style="margin-top:10px;background:${x.hue};color:#fff;font-weight:900" ${EX.cfg.instant&&EX.answers[EX.idx]!==undefined?'disabled style="opacity:.5"':''} onclick="exSaveOpen()">${EX.cfg.instant?'📩 ابعت الإجابة (مرة واحدة 🔒)':'💾 احفظ إجابتي'}</button>`}
@@ -1822,7 +1837,7 @@ function exRender(){if(!EX)return;let x=DATA.find(v=>v.id===EX.subject),q=EX.qs[
   ${EX.idx<n-1?`<button class="pill pressable" style="background:${x.hue};color:#fff;font-weight:900" onclick="exGo(${EX.idx+1})">اللي بعده ←</button>`
    :`<button class="pill pressable" style="background:var(--good);color:#fff;font-weight:900" onclick="exSubmit()">🏁 سلّم الامتحان</button>`}
  </div>
- <button class="submit pressable" style="margin-top:14px" onclick="exSubmit()">🏁 تسليم الامتحان (${answered}/${n} متجاوب)</button>
+ <button class="submit pressable" style="margin-top:14px" onclick="exSubmit()">🏁 تسليم الامتحان (<bdi dir="ltr">${answered} / ${n}</bdi> متجاوب)</button>
  </section>`;scrollTo(0,0);exTick()}
 function exGo(i){exCaptureOpen();EX.idx=Math.max(0,Math.min(EX.qs.length-1,i));exSaveDraft();exRender()}
 function exCaptureOpen(){let t=document.getElementById('exOpen');if(t&&EX&&t.value.trim()&&!(EX.cfg.instant&&EX.answers[EX.idx]!==undefined))EX.answers[EX.idx]=t.value}
@@ -2045,7 +2060,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=101;
+ const ONYX_BUILD=102;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
