@@ -256,6 +256,11 @@ function mergeProgress(local,remote){let a=(local&&typeof local==='object')?loca
  if(['student','visitor'].includes(ba.accountType))big.accountType=ba.accountType;
  else if(['student','visitor'].includes(bb.accountType))big.accountType=bb.accountType;
  else if(ba.accountType==='pending'||bb.accountType==='pending')big.accountType='pending';
+ /* Edit 110: the logout rating prompt is once per account, so its marker
+    unions across devices and can never be lost by a merge. */
+ if(ba.siteRating||bb.siteRating){let ra=ba.siteRating||{},rb=bb.siteRating||{};
+  big.siteRating={...rb,...ra,seenAt:Math.min(ra.seenAt||Infinity,rb.seenAt||Infinity)}}
+ if(ba.visitorRating||bb.visitorRating)big.visitorRating=ba.visitorRating||bb.visitorRating;
  big.notes={...(bb.notes||{}),...(ba.notes||{})};big.flashKnown={...(bb.flashKnown||{}),...(ba.flashKnown||{})};
  big.days=[...new Set([...(bb.days||[]),...(ba.days||[])])];
  big.bonusKeys=[...new Set([...(bb.bonusKeys||[]),...(ba.bonusKeys||[])])]; /* Edit 82: paid-bonus keys union, never re-pay */
@@ -628,25 +633,37 @@ if(!(n in users)){let d=JSON.parse(localStorage.getItem('onyx_user_dates')||'{}'
 users[n]=h;localStorage.setItem('onyx_users',JSON.stringify(users))}
 await ensureAccountType(n,newAcct);user=n}
 localStorage.setItem('onyx_user',user);sbSaveProgress();render();if(typeof isNew!=='undefined'&&isNew&&window.avatarStep)avatarStep()}
-/* Edit 107: a visitor pressing logout is asked to rate the site first --
-   five stars, opinion optional. The rating goes to the admins through the
-   same «قول رأيك» message channel, so no new SQL. Skipping logs out with
-   no rating; cancelling stays logged in. Students/admins log out as
-   before. logout(true) forces it (device-limit kick). */
+/* Edit 107/110: EVERY account (student, visitor or admin) is asked to
+   rate the site on logout -- five stars, opinion optional -- but only
+   ONCE per account, never on every logout. The marker lives in progress
+   (big.siteRating.seenAt, set the moment the prompt first appears, so
+   rating, skipping or cancelling all count as the one time) and syncs
+   across devices; a visitor who already rated under edit 107
+   (big.visitorRating) is never asked again. The rating goes to the
+   admins through the same «قول رأيك» channel, so no new SQL.
+   logout(true) forces it (device-limit kick). */
 let visitorRatingOpen=false;
+function ratingSeen(name){let b=readProg('onyx_'+name).big||{};
+ return !!((b.siteRating&&b.siteRating.seenAt)||b.visitorRating)}
+function markRatingSeen(name,patch){try{let st=readProg('onyx_'+name);st.big=st.big||{};
+ st.big.siteRating={...(st.big.siteRating||{}),seenAt:(st.big.siteRating&&st.big.siteRating.seenAt)||Date.now(),...(patch||{})};
+ writeProgress(name,st);if(user===name)sbSaveProgress()}catch(e){}}
 function doLogout(){navStack=[];lastView=null;localStorage.removeItem('onyx_user');localStorage.removeItem('onyx_token');localStorage.removeItem('onyx_admin_token');localStorage.removeItem('onyx_admin_id');sessionStorage.removeItem('onyx_admin');user=null;isAdmin=false;render()}
-function logout(force){if(!force&&user&&!isAdmin&&accountTypeOf(user)==='visitor'){showVisitorRating();return}doLogout()}
-function askLogout(){if(user&&!isAdmin&&accountTypeOf(user)==='visitor')logout();else if(confirm('تسجل خروج؟'))logout()}
-async function sendVisitorRating(name,tok,stars,opinion){
- let m='⭐ تقييم زائر عند تسجيل الخروج: '+stars+'/5 نجوم'+(opinion?'\nرأيه: '+opinion:'');
- try{if(tok){let rr=await rpc('onyx_send_message',{p_name:name,p_aid:null,p_token:tok,p_msg:m});
+function logout(force){if(!force&&user&&!ratingSeen(user)){showVisitorRating();return}doLogout()}
+function askLogout(){if(user&&!ratingSeen(user))logout();else if(confirm('تسجل خروج؟'))logout()}
+async function sendVisitorRating(name,tok,aid,kind,stars,opinion){
+ let m='⭐ تقييم '+kind+' عند تسجيل الخروج: '+stars+'/5 نجوم'+(opinion?'\nرأيه: '+opinion:'');
+ try{if(tok){let rr=await rpc('onyx_send_message',{p_name:name,p_aid:aid,p_token:tok,p_msg:m});
   if(!rr.err&&rr.v)return true}}catch(e){}
  try{let r=await sb('messages',{method:'POST',body:JSON.stringify({user_name:name,msg:m})});
   if(r!==null)return true}catch(e){}
  try{let f=JSON.parse(localStorage.getItem('onyx_feedback')||'[]');f.push({user:name,msg:m,at:Date.now()});localStorage.setItem('onyx_feedback',JSON.stringify(f))}catch(e){}
  return false}
 function showVisitorRating(){if(visitorRatingOpen||document.getElementById('visitorRating'))return;visitorRatingOpen=true;
- let name=user,tok=localStorage.getItem('onyx_token'),stars=0;
+ let name=user,admin=isAdmin,aid=admin?adminId(name):null,
+  tok=localStorage.getItem(admin?'onyx_admin_token':'onyx_token'),
+  kind=admin?'أدمن':(accountTypeOf(name)==='student'?'طالب':'زائر'),stars=0;
+ markRatingSeen(name); /* the one time starts now, whatever they pick */
  let w=document.createElement('div');w.id='visitorRating';w.setAttribute('role','dialog');
  w.setAttribute('aria-label','قيّم الموقع قبل ما تمشي');
  w.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(5,10,25,.72);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto';
@@ -674,8 +691,8 @@ function showVisitorRating(){if(visitorRatingOpen||document.getElementById('visi
   if(!stars){w.querySelector('[data-v=hint]').textContent='اختار عدد النجوم الأول ⭐ أو دوس تخطي';return}
   let btn=e.currentTarget;btn.disabled=true;btn.textContent='بيتبعت… ⏳';
   let opinion=w.querySelector('[data-v=opinion]').value.trim();
-  try{let st=readProg('onyx_'+name);st.big=st.big||{};st.big.visitorRating={stars,opinion,at:Date.now()};writeProgress(name,st)}catch(err){}
-  await sendVisitorRating(name,tok,stars,opinion);
+  markRatingSeen(name,{stars,opinion,at:Date.now()});
+  await sendVisitorRating(name,tok,aid,kind,stars,opinion);
   close();doLogout()};
  document.body.appendChild(w);paint()}
 
@@ -2222,7 +2239,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=109;
+ const ONYX_BUILD=110;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
