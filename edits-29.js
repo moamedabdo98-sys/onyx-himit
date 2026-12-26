@@ -259,10 +259,11 @@ function agoLabel(ts,now){if(!ts)return 'لسه ما اتصلش';
  if(h<24)return 'آخر اتصال: منذ '+(h===1?'ساعة':h===2?'ساعتين':h+(h<=10?' ساعات':' ساعة'));
  let d=Math.floor(h/24);
  return 'آخر اتصال: منذ '+(d===1?'يوم':d===2?'يومين':d+(d<=10?' أيام':' يوم'))}
-function adminSortMode(){let sel=document.getElementById('adminUserSort');
+function adminSortMode(){/* edit 99: no sort at all without presence (Yassmen) */
+ if(!(typeof canSeePresence==='function'&&canSeePresence()))return 'reg';
+ let sel=document.getElementById('adminUserSort');
  let v=(sel&&sel.value)||window.__adminSortChoice||'online';
  if(v==='last'&&!(typeof isPrimary==='function'&&isPrimary()))v='online';
- if((v==='online'||v==='last')&&!(typeof canSeePresence==='function'&&canSeePresence()))v='reg';
  return v}
 window.applyAdminSort=function(){
  let list=document.getElementById('adminUserList');if(!list)return;

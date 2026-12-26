@@ -682,13 +682,14 @@ fb.sort((a,b)=>(b.pinned-a.pinned)||(b.at-a.at));adminMsgs=fb;adminDates=dates;s
 /* Edit 98: student sort -- online first by default (then registration
    order), or last-seen / alphabetical / registration from the sort box.
    Last-seen ("منذ كذا") is PRIMARY ONLY (edit 97 boundary: Elhalwany sees
-   online/offline only, Yassmen sees no presence at all, so neither gets
-   the last-seen option and Yassmen does not get online-first either). */
-let sortAllowed=isPrimary()?['online','last','alpha','reg']:canSeePresence()?['online','alpha','reg']:['alpha','reg'];
-let curSort=sortAllowed.includes(window.__adminSortChoice)?window.__adminSortChoice:(canSeePresence()?'online':'reg');
+   online/offline only). Edit 99: the sort box itself is for Abouda +
+   Elhalwany only -- Yassmen gets NO sort button at all and her list
+   stays in registration order. */
+let sortAllowed=isPrimary()?['online','last','alpha','reg']:canSeePresence()?['online','alpha','reg']:[];
+let curSort=sortAllowed.includes(window.__adminSortChoice)?window.__adminSortChoice:'online';
 let sortLabels={online:'🟢 المتصلين الأول',last:'🕐 آخر اتصال (منذ كذا)',alpha:'🔤 أبجدي (عربي / English)',reg:'📋 ترتيب التسجيل'};
-let sortBox=`<label style="display:flex;align-items:center;gap:8px;font-weight:900;white-space:nowrap">↕️ فرز الطلاب:
-<select id="adminUserSort" onchange="adminSortUsers(this.value)" style="margin:0;padding:10px 12px;font-size:15px;font-weight:800;border-radius:12px">${sortAllowed.map(v=>`<option value="${v}"${v===curSort?' selected':''}>${sortLabels[v]}</option>`).join('')}</select></label>`;
+let sortBox=canSeePresence()?`<label style="display:flex;align-items:center;gap:8px;font-weight:900;white-space:nowrap">↕️ فرز الطلاب:
+<select id="adminUserSort" onchange="adminSortUsers(this.value)" style="margin:0;padding:10px 12px;font-size:15px;font-weight:800;border-radius:12px">${sortAllowed.map(v=>`<option value="${v}"${v===curSort?' selected':''}>${sortLabels[v]}</option>`).join('')}</select></label>`:'';
 let stat=(n,label)=>`<div class="glass anim-pop" style="padding:16px;text-align:center"><div style="font-size:30px;font-weight:900">${n}</div><div class="dim" style="font-size:14px;font-weight:700">${label}</div></div>`;
 app.innerHTML=`<section class="anim-rise" style="max-width:672px;margin:auto;padding-top:24px">${back}
 <div style="display:grid;grid-template-columns:${canSeePresence()?'1fr 1fr 1fr':'1fr 1fr'};gap:12px;margin-top:20px">${stat(adminUsers.length,'طالب مسجّل 👥')}${stat(fb.length,'رسالة من «قول رأيك» 💬')}${canSeePresence()?`<div class="glass anim-pop" style="padding:16px;text-align:center;min-width:0;border:2px solid rgba(34,197,94,.55)"><div id="onlineStatNum" style="font-size:30px;font-weight:900;color:#22c55e">…</div><div class="dim" style="font-size:14px;font-weight:700">🟢 متصل دلوقتي</div><div id="onlineStatSub" class="dim" style="font-size:12px;font-weight:700"></div></div>`:''}</div>
@@ -1999,7 +2000,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=98;
+ const ONYX_BUILD=99;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
