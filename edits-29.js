@@ -2129,6 +2129,69 @@ let groupAnnounceTimer=setInterval(()=>{
  if(groupAnnounceSeen()){markGroupAnnounceSeen();clearInterval(groupAnnounceTimer);return}
  clearInterval(groupAnnounceTimer);showGroupAnnounce()},500);
 
+/* Edit 120: admin daily-board by date. In the admin panel (admins only;
+   the RPC also checks the admin token server-side) pick a date -- e.g.
+   2026-12-24 -- and see that day's daily leaderboard. From 2026-12-26
+   the server freezes each day as baseline(next midnight) minus
+   baseline(midnight) in daily_board, so a past day never changes;
+   24/25 Dec are reconstructed once in v120 SQL from the progress
+   ledgers, anchored so 24+25 equals the exact total through the 25th. */
+let dayBoardRows=[],dayBoardDay='';
+function cairoDayOffset(n){let o=cairoParts(Date.now());
+ let d=new Date(Date.UTC(o.year,o.month-1,o.day+n));
+ return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}
+window.paintAdminDayBoard=function(){
+ let el=$q('#adminDayBoard');if(!el||!isAdmin)return;
+ let today=cairoDayKey(),yest=cairoDayOffset(-1);
+ el.innerHTML=`<div class="glass anim-pop" style="padding:18px;margin-top:20px;border:2px solid var(--gold)">
+  <h2 style="margin:0;font-size:20px;font-weight:900">📅 لوحة صدارة يوم معيّن</h2>
+  <p class="dim" style="margin:8px 0 0;font-weight:700;line-height:1.8">اختار اليوم وهجيبلك لوحة الصدارة اليومية بتاعته زي ما كانت — من 12 بالليل لـ12 بالليل بتوقيت مصر. للأدمن بس 🔐</p>
+  <form style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center" onsubmit="event.preventDefault();loadAdminDayBoard()">
+   <input type="date" id="dayBoardDate" min="2026-12-24" max="${today}" value="${dayBoardDay||yest}" required
+     style="flex:1;min-width:170px;margin:0;padding:10px 14px;font-size:16px;font-weight:800" dir="ltr">
+   <select id="dayBoardSubject" style="margin:0;padding:10px 12px;font-size:15px;font-weight:800;border-radius:12px">
+    <option value="all">🌟 كل المواد</option>${DATA.map(x=>`<option value="${x.id}">${x.icon} ${x.ar}</option>`).join('')}
+   </select>
+   <button class="pressable" style="background:var(--gold);color:#2e2203;border-radius:12px;padding:10px 22px;font-weight:900">🏆 هات الصدارة</button>
+  </form>
+  <div id="dayBoardOut" style="margin-top:12px"></div>
+ </div>`};
+window.loadAdminDayBoard=async function(){
+ let out=$q('#dayBoardOut'),dateEl=$q('#dayBoardDate'),subEl=$q('#dayBoardSubject');
+ if(!out||!dateEl||!isAdmin)return;
+ let day=dateEl.value,subject=subEl?subEl.value:'all';
+ if(!day){out.innerHTML='<p class="dim" style="font-weight:800">اختار يوم الأول 📅</p>';return}
+ dayBoardDay=day;
+ out.innerHTML='<p class="dim" style="font-weight:800">بنجيب صدارة اليوم ده… ⏳</p>';
+ let tok=localStorage.getItem('onyx_admin_token'),res=null;
+ try{res=await rpc('onyx_daily_board',{p_aid:adminId(user),p_token:tok,p_day:day,p_subject:subject},15000)}catch(e){}
+ if(!res||res.err||!res.v){
+  out.innerHTML=`<p style="font-weight:800;color:var(--bad);line-height:1.8">⚠️ ${res&&!res.err?'جلسة الأدمن منتهية — سجّل خروج ودخول مرة واحدة وجرّب تاني.':'السيرفر ما ردّش، أو ملف supabase-v120.sql لسه ما اتشغّلش في Supabase (مرة واحدة بس).'}</p>`;return}
+ let rows=(res.v.rows||[]).filter(r=>r&&r.name);
+ dayBoardRows=rows;
+ let positive=rows.filter(r=>(+r.pts||0)>0);
+ let note=res.v.source==='reconstructed'
+  ?'اليوم ده قبل نظام أساس نص الليل، فاتركّب من دفتر نقط كل حساب — ومجموع 24+25 ديسمبر = المجموع الكلي المضبوط لحد آخر يوم 25، مفيش نقطة ضايعة ولا زيادة.'
+  :res.v.source==='today'?'دي صدارة النهاردة لحد دلوقتي، وبتتحدث مع كل حل جديد.'
+  :'أرقام اليوم ده متجمدة من أساس نص الليل، ومش هتتغير مهما حصل بعد كده.';
+ out.innerHTML=`<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+   <b style="font-size:17px;font-weight:900">🏆 صدارة يوم <span dir="ltr">${escH(day)}</span>${subject==='all'?'':' — '+escH((DATA.find(x=>x.id===subject)||{}).ar||subject)}</b>
+   ${typeof isPrimary==='function'&&isPrimary()&&positive.length?'<button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);font-weight:900;padding:8px 18px" onclick="printDayBoard()">📄 صدّر أول 10 PDF</button>':''}
+  </div>
+  <div style="margin-top:10px">${positive.length?positive.map((r,i)=>`<div class="lbrow ${sameName(r.name,user)?'me':''}">
+    <b style="font-size:20px;width:38px;text-align:center">${['🥇','🥈','🥉'][i]||(i+1)}</b>
+    ${r.avatar&&/^data:image\//.test(r.avatar)?`<img class="avatarImg" src="${escH(r.avatar)}" alt="">`:'<span style="font-size:28px">👤</span>'}
+    <b>${escH(r.name)}</b>${adminBadge(r.name)}${starTierHtml(+r.pts||0)}
+    <span style="margin-inline-start:auto;font-weight:900">⭐ ${+r.pts||0}</span></div>`).join('')
+   :'<p class="dim" style="font-weight:800">محدش جاب نقط في اليوم ده 💤</p>'}</div>
+  <p class="dim" style="font-size:13px;font-weight:700;margin-top:10px;line-height:1.8">${note}${rows.length>positive.length?` وباقي الحسابات (${rows.length-positive.length}) كانت صفر في اليوم ده.`:''}</p>`};
+window.printDayBoard=function(){
+ /* Edit 79 rule stands: leaderboard export is PRIMARY ADMIN only;
+    reuses the exact top-10 print rows of the live board. */
+ if(!(typeof isPrimary==='function'&&isPrimary()))return alert('تصدير الصدارة للبرايمري أدمن بس 🔒');
+ lbCache=dayBoardRows.filter(r=>(+r.pts||0)>0);printLeaderboardPage()};
+
+
 /* ---------- init ---------- */
 buildHeader();paintChrome();heartbeat();ledgerTick();syncLedger();
 if(user&&lastView&&lastView.view==='home')render();
