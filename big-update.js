@@ -43,62 +43,76 @@ else if(v==='access'){h=card('🔠 خط واختصارات',`<p>حجم الخط:
 else if(v==='settings'){h=card('⚙️ الإعدادات',`<p>👤 الحساب: <b>${esc(user)}</b></p><div style="display:grid;gap:10px"><button class="pill pressable" onclick="toggleTheme()">🌙/☀️ تبديل المظهر</button><button class="pill pressable" onclick="bigView('access')">🔠 حجم الخط والاختصارات</button><button class="pill pressable" onclick="bigNotify()">🔔 تفعيل الإشعارات</button><button class="pill pressable" onclick="bigView('offline')">📴 وضع الأوفلاين</button><button class="pill pressable" onclick="bigView('notes')">📝 ملاحظاتي</button><button class="pill pressable" style="background:#e11d48;color:#fff;font-weight:900" onclick="if(confirm('تسجل خروج؟'))logout()">🚪 تسجيل الخروج</button></div><p class="dim" id="notifyOut">${'Notification' in window?'حالة الإشعارات: '+Notification.permission:'الإشعارات مش مدعومة في المتصفح ده'}</p>`)}
 else if(v==='points'){h=card('🔥 نقاط وسلسلة أيام',`<p style="font-size:24px">⭐ ${points(s)} نقطة</p><p style="font-size:20px">🔥 سلسلة ${streak(b)} يوم — أيام مذاكرتك: ${b.days.length}</p><p class="dim">كل إجابة صح 10 نقاط، محاضرة تخلصها 20، وفي الامتحان كل إجابة صح على حسب صعوبتها: سهل 5، متوسط 10، صعب 20 — وتحدي اليوم بونص.</p>`)}
 app.innerHTML=head(feats.find(f=>f[0]===v)[1]+' '+feats.find(f=>f[0]===v)[2])+h+'</section>';};
-/* Edit 134: certificate decorations (laurel, stars, confetti, ribbon, watermark). Edit 133: many certificate types, NAME ONLY -- no points/streak/
-   answers/lectures/exams/photo/date on the certificate. Wording and
-   colours/shape change with the type Abouda picks in the cert maker. */
+/* Edit 135: certificate decorations redone (Abouda did not like edit 134):
+   no laurel/confetti/watermark/ribbon/diamond divider. New look: ivory paper,
+   deep-navy arch + gold trim, faint geometric lattice, classic double frame.
+   Certificate is for the TOP THREE (1st/2nd/3rd on a podium); a single name
+   still renders (admin account view). NAME ONLY -- no points/streak/answers/
+   lectures/exams/photo/date. Wording/colours change with the type. */
 window.CERT_TYPES={
- daily:{icon:'🌅',label:'الصدارة اليومية',title:'شهادة الصدارة اليومية',accent:'#d97706',accent2:'#f59e0b',bg:'#fffbeb',word:'قد حقق الصدارة في اللوحة اليومية على موقع ONYX، تقديرًا لاجتهاده وتميّزه اليوم 🌅'},
- weekly:{icon:'📅',label:'الصدارة الأسبوعية',title:'شهادة الصدارة الأسبوعية',accent:'#2563eb',accent2:'#7c3aed',bg:'#eff6ff',word:'قد حقق الصدارة في اللوحة الأسبوعية على موقع ONYX، تقديرًا لاستمراره واجتهاده طوال الأسبوع 📅'},
- monthly:{icon:'👑',label:'الصدارة الشهرية',title:'شهادة الصدارة الشهرية',accent:'#047857',accent2:'#0d9488',bg:'#ecfdf5',word:'قد حقق الصدارة في اللوحة الشهرية على موقع ONYX، تقديرًا لتميّزه واستمراره طوال الشهر 👑'},
- subject:{icon:'📚',label:'صدارة مادة',title:'شهادة صدارة مادة',accent:'#be185d',accent2:'#db2777',bg:'#fdf2f8',word:null},
- overall:{icon:'🏆',label:'الصدارة العامة',title:'شهادة الصدارة العامة',accent:'#92400e',accent2:'#c9a227',bg:'#fffdf4',word:'قد حقق الصدارة العامة على موقع ONYX، تقديرًا لاجتهاده وتميّزه بين زملائه 🏆'},
- general:{icon:'🎓',label:'شهادة إنجاز',title:'شهادة إنجاز',accent:'#4c1d95',accent2:'#7c3aed',bg:'#f5f3ff',word:'تقديرًا لاجتهاده وتميّزه في مذاكرة مواد الدفعة على موقع ONYX 🎓'}};
+ daily:{icon:'🌅',label:'الصدارة اليومية',title:'شهادة الصدارة اليومية',accent:'#b45309',accent2:'#d97706',bg:'#fffbeb',word:'قد حقق الصدارة في اللوحة اليومية على موقع ONYX، تقديرًا لاجتهاده وتميّزه اليوم',word3:'قد حققوا المراكز الثلاثة الأولى في اللوحة اليومية على موقع ONYX، تقديرًا لاجتهادهم وتميّزهم اليوم'},
+ weekly:{icon:'📅',label:'الصدارة الأسبوعية',title:'شهادة الصدارة الأسبوعية',accent:'#1d4ed8',accent2:'#2563eb',bg:'#eff6ff',word:'قد حقق الصدارة في اللوحة الأسبوعية على موقع ONYX، تقديرًا لاستمراره واجتهاده طوال الأسبوع',word3:'قد حققوا المراكز الثلاثة الأولى في اللوحة الأسبوعية على موقع ONYX، تقديرًا لاستمرارهم واجتهادهم طوال الأسبوع'},
+ monthly:{icon:'👑',label:'الصدارة الشهرية',title:'شهادة الصدارة الشهرية',accent:'#047857',accent2:'#059669',bg:'#ecfdf5',word:'قد حقق الصدارة في اللوحة الشهرية على موقع ONYX، تقديرًا لتميّزه واستمراره طوال الشهر',word3:'قد حققوا المراكز الثلاثة الأولى في اللوحة الشهرية على موقع ONYX، تقديرًا لتميّزهم واستمرارهم طوال الشهر'},
+ subject:{icon:'📚',label:'صدارة مادة',title:'شهادة صدارة مادة',accent:'#be185d',accent2:'#db2777',bg:'#fdf2f8',word:null,word3:null},
+ overall:{icon:'🏆',label:'الصدارة العامة',title:'شهادة الصدارة العامة',accent:'#92400e',accent2:'#b45309',bg:'#fffdf4',word:'قد حقق الصدارة العامة على موقع ONYX، تقديرًا لاجتهاده وتميّزه بين زملائه',word3:'قد حققوا المراكز الثلاثة الأولى في الصدارة العامة على موقع ONYX، تقديرًا لاجتهادهم وتميّزهم بين زملائهم'},
+ general:{icon:'🎓',label:'شهادة إنجاز',title:'شهادة إنجاز',accent:'#4c1d95',accent2:'#6d28d9',bg:'#f5f3ff',word:'تقديرًا لاجتهاده وتميّزه في مذاكرة مواد الدفعة على موقع ONYX',word3:'تقديرًا لاجتهادهم وتميّزهم في مذاكرة مواد الدفعة على موقع ONYX'}};
 window.certHtml=function(name,opt){opt=opt||{};let t=CERT_TYPES[opt.type]||CERT_TYPES.general;
+ let names=(Array.isArray(name)?name:[name]).map(x=>String(x||'').trim()).filter(Boolean).slice(0,3);
+ let top3=names.length>1;
  let subj=opt.type==='subject'?((DATA.find(x=>x.id===opt.subject)||{}).ar||opt.subject||'المادة'):'';
  let title=opt.type==='subject'?('شهادة صدارة مادة '+subj):t.title;
- let word=opt.type==='subject'?('قد حقق الصدارة في مادة «'+subj+'» على موقع ONYX، تقديرًا لاجتهاده وتميّزه فيها 📚'):t.word;
+ let word=opt.type==='subject'
+   ?(top3?('قد حققوا المراكز الثلاثة الأولى في مادة «'+subj+'» على موقع ONYX، تقديرًا لاجتهادهم وتميّزهم فيها')
+          :('قد حقق الصدارة في مادة «'+subj+'» على موقع ONYX، تقديرًا لاجتهاده وتميّزه فيها'))
+   :(top3?t.word3:t.word);
+ let ranks=[{label:'المركز الأول',cls:'r1'},{label:'المركز الثاني',cls:'r2'},{label:'المركز الثالث',cls:'r3'}];
+ let podium=top3?`<div class="cert-podium">${[1,0,2].filter(i=>names[i]).map(i=>`<div class="cert-place ${ranks[i].cls}"><div class="cert-medal">${i+1}</div><div class="cert-rank">${ranks[i].label}</div><div class="cert-place-name">${esc(names[i])}</div><div class="cert-step">${i+1}</div></div>`).join('')}</div>`
+   :`<h2 class="cert-name">${esc(names[0]||'')}</h2>`;
 return `<style>
-#certBox{position:relative;overflow:hidden;box-sizing:border-box;aspect-ratio:297/210;max-width:980px;margin:auto;border-radius:18px;text-align:center;color:#1e1b4b;
- background:radial-gradient(ellipse at 15% 0%,${t.accent2}33,transparent 55%),radial-gradient(ellipse at 85% 100%,${t.accent}40,transparent 55%),linear-gradient(135deg,#fff,${t.bg} 55%,#fff);
- border:3px solid ${t.accent};box-shadow:0 24px 60px rgba(30,27,75,.35),inset 0 0 0 6px #fff,inset 0 0 0 8px ${t.accent}99;
- padding:clamp(18px,4.5%,44px) clamp(16px,5%,56px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.6%,16px);
+#certBox{position:relative;overflow:hidden;box-sizing:border-box;aspect-ratio:297/210;max-width:980px;margin:auto;border-radius:14px;text-align:center;color:#172554;
+ background:linear-gradient(180deg,#fffdf7 0%,${t.bg} 58%,#fffaf0 100%);
+ border:2px solid #b45309;box-shadow:0 24px 60px rgba(23,37,84,.35),inset 0 0 0 5px #fffdf7,inset 0 0 0 7px ${t.accent}88;
+ padding:clamp(14px,3.4%,32px) clamp(16px,5%,54px) clamp(12px,2.6%,26px);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(5px,1.4%,13px);
  -webkit-print-color-adjust:exact;print-color-adjust:exact}
-#certBox *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#certBox *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
 #certBox>*{position:relative;z-index:1}
-#certBox .cert-cap{font-size:clamp(40px,6vw,64px);line-height:1;margin:0}
-#certBox .corner{position:absolute;width:64px;height:64px;border:4px solid ${t.accent2};opacity:.85;pointer-events:none}
-#certBox .c1{top:12px;inset-inline-start:12px;border-inline-end:0;border-bottom:0;border-start-start-radius:14px}
-#certBox .c2{top:12px;inset-inline-end:12px;border-inline-start:0;border-bottom:0;border-start-end-radius:14px}
-#certBox .c3{bottom:12px;inset-inline-start:12px;border-inline-end:0;border-top:0;border-end-start-radius:14px}
-#certBox .c4{bottom:12px;inset-inline-end:12px;border-inline-start:0;border-top:0;border-end-end-radius:14px}
-#certBox .cert-brand{font-weight:900;letter-spacing:.35em;color:${t.accent2};font-size:clamp(12px,2vw,17px)}
-#certBox .cert-title{margin:0;font-size:clamp(30px,6vw,58px);font-weight:900;line-height:1.2;color:${t.accent}}
-#certBox .cert-sub{margin:0;color:#44403c;font-weight:700;font-size:clamp(14px,2.4vw,21px);line-height:1.7;max-width:820px}
-#certBox .cert-name{margin:0;font-size:clamp(30px,5.6vw,56px);font-weight:900;color:#1e1b4b;
- border-bottom:3px solid;border-image:linear-gradient(90deg,transparent,${t.accent},transparent) 1;padding:0 clamp(18px,6%,64px) 8px}
-#certBox .cert-foot{width:100%;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:2px;color:#57534e;font-weight:700;font-size:clamp(11px,1.8vw,15px)}
-#certBox .seal{position:relative;width:clamp(72px,11vw,104px);height:clamp(72px,11vw,104px);flex:none;border-radius:50%;
- background:radial-gradient(circle at 35% 30%,#fde68a,${t.accent} 55%,#78350f);border:3px dashed rgba(255,253,244,.9);
- box-shadow:0 10px 24px rgba(146,64,14,.45),inset 0 0 0 5px rgba(146,64,14,.35);
- display:grid;place-items:center;color:#fffdf4;font-weight:900;text-align:center;line-height:1.1}
+#certBox .cert-bg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#certBox .cert-brand{font-weight:900;letter-spacing:.38em;color:#fde68a;font-size:clamp(11px,1.9vw,16px)}
+#certBox .cert-medallion{width:clamp(58px,8.5vw,84px);height:clamp(58px,8.5vw,84px);border-radius:50%;display:grid;place-items:center;
+ font-size:clamp(30px,4.6vw,46px);line-height:1;background:radial-gradient(circle at 35% 28%,#fffbeb,#fde68a 58%,#d97706);
+ border:3px solid #b45309;box-shadow:0 0 0 4px #fffdf7,0 0 0 6px ${t.accent}99,0 12px 26px rgba(146,64,14,.35)}
+#certBox .cert-title{margin:0;font-size:clamp(28px,5.4vw,52px);font-weight:900;line-height:1.25;color:#172554}
+#certBox .cert-rule{width:min(520px,72%);height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#b45309 22%,${t.accent2} 50%,#b45309 78%,transparent)}
+#certBox .cert-sub{margin:0;color:#44403c;font-weight:700;font-size:clamp(13px,2.2vw,20px);line-height:1.7;max-width:840px}
+#certBox .cert-name{margin:0;font-size:clamp(30px,5.6vw,56px);font-weight:900;color:#172554;overflow-wrap:anywhere;
+ border-bottom:3px solid;border-image:linear-gradient(90deg,transparent,#b45309,transparent) 1;padding:0 clamp(18px,6%,64px) 8px}
+#certBox .cert-podium{display:grid;grid-template-columns:1fr 1.18fr 1fr;align-items:end;gap:clamp(8px,2%,20px);width:min(860px,94%)}
+#certBox .cert-place{display:flex;flex-direction:column;align-items:center;gap:4px;padding:clamp(10px,2%,18px) 10px 0;border-radius:16px 16px 0 0;
+ background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,251,235,.75));border:2px solid #d6c48a;border-bottom:0;box-shadow:0 -8px 24px rgba(146,64,14,.12)}
+#certBox .cert-place.r1{border-color:#b45309;background:linear-gradient(180deg,#fffbeb,#fef3c7);box-shadow:0 -10px 30px rgba(180,83,9,.28)}
+#certBox .cert-medal{width:clamp(42px,6vw,58px);height:clamp(42px,6vw,58px);border-radius:50%;display:grid;place-items:center;
+ color:#fffdf7;font-weight:900;font-size:clamp(20px,3vw,30px);border:3px solid #fffdf7;box-shadow:0 6px 16px rgba(23,37,84,.28)}
+#certBox .r1 .cert-medal{background:radial-gradient(circle at 35% 30%,#f59e0b,#92400e)}
+#certBox .r2 .cert-medal{background:radial-gradient(circle at 35% 30%,#cbd5e1,#64748b)}
+#certBox .r3 .cert-medal{background:radial-gradient(circle at 35% 30%,#d97706,#7c2d12)}
+#certBox .cert-rank{font-weight:900;color:${t.accent};font-size:clamp(13px,2vw,19px)}
+#certBox .cert-place.r1 .cert-rank{color:#92400e;font-size:clamp(15px,2.4vw,23px)}
+#certBox .cert-place-name{font-weight:900;color:#172554;font-size:clamp(16px,2.7vw,27px);line-height:1.45;overflow-wrap:anywhere;min-height:1.45em}
+#certBox .cert-place.r1 .cert-place-name{font-size:clamp(19px,3.3vw,34px)}
+#certBox .cert-step{width:100%;margin-top:6px;padding:5px 0 7px;font-weight:900;font-size:clamp(16px,2.6vw,26px);color:#fffdf7;border-radius:8px 8px 0 0}
+#certBox .r1 .cert-step{background:linear-gradient(180deg,#d97706,#92400e);padding-top:14px}
+#certBox .r2 .cert-step{background:linear-gradient(180deg,#94a3b8,#64748b);padding-top:9px}
+#certBox .r3 .cert-step{background:linear-gradient(180deg,#b45309,#7c2d12)}
+#certBox .cert-foot{width:100%;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:auto;color:#e7e5e4;font-weight:700;font-size:clamp(11px,1.8vw,15px)}
+#certBox .seal{position:relative;width:clamp(66px,10vw,96px);height:clamp(66px,10vw,96px);flex:none;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#fde68a,#b45309 58%,#78350f);border:3px solid rgba(255,253,244,.92);
+ box-shadow:0 10px 24px rgba(146,64,14,.42),inset 0 0 0 5px rgba(120,53,15,.35);
+ display:grid;place-items:center;color:#fffdf4;font-weight:900;text-align:center;line-height:1.15}
 #certBox .seal small{display:block;font-size:9px;letter-spacing:.25em}
-#certBox .seal::before,#certBox .seal::after{content:'';position:absolute;bottom:-26px;width:22px;height:38px;z-index:-1;
- background:linear-gradient(${t.accent2},${t.accent});clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
-#certBox .seal::before{inset-inline-start:12px;transform:rotate(14deg)}
-#certBox .seal::after{inset-inline-end:12px;transform:rotate(-14deg)}
-
-#certBox .cert-deco{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
-#certBox .cert-watermark{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(220px,42vw,430px);opacity:.07;z-index:0;pointer-events:none;line-height:1}
-#certBox .cert-divider{display:flex;align-items:center;gap:12px;width:min(560px,78%);color:${t.accent2};font-size:20px;line-height:1}
-#certBox .cert-divider::before,#certBox .cert-divider::after{content:'';flex:1;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,${t.accent2},${t.accent},transparent)}
-#certBox .cert-ribbon{position:relative;color:#fffdf4;font-weight:900;font-size:clamp(13px,2vw,18px);padding:7px 34px;border-radius:999px;background:linear-gradient(90deg,${t.accent},${t.accent2},${t.accent});box-shadow:0 8px 20px ${t.accent}55}
-#certBox .cert-ribbon::before,#certBox .cert-ribbon::after{content:'';position:absolute;top:50%;width:34px;height:18px;background:${t.accent};z-index:-1}
-#certBox .cert-ribbon::before{inset-inline-start:-26px;clip-path:polygon(0 0,100% 18%,100% 82%,0 100%,22% 50%)}
-#certBox .cert-ribbon::after{inset-inline-end:-26px;clip-path:polygon(0 18%,100% 0,78% 50%,100% 100%,0 82%)}
-#certBox .cert-name{background:linear-gradient(90deg,${t.accent},#1e1b4b 45%,${t.accent2});-webkit-background-clip:text;background-clip:text;color:transparent}
-#certBox .corner::after{content:'✦';position:absolute;font-size:22px;color:${t.accent2};line-height:1}
-#certBox .c1::after{top:-13px;inset-inline-start:-8px}#certBox .c2::after{top:-13px;inset-inline-end:-8px}
-#certBox .c3::after{bottom:-13px;inset-inline-start:-8px}#certBox .c4::after{bottom:-13px;inset-inline-end:-8px}
+#certBox .seal::before,#certBox .seal::after{content:'';position:absolute;bottom:-24px;width:20px;height:36px;z-index:-1;
+ background:linear-gradient(#172554,#1e3a8a);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+#certBox .seal::before{inset-inline-start:12px;transform:rotate(13deg)}
+#certBox .seal::after{inset-inline-end:12px;transform:rotate(-13deg)}
 @media print{
  @page{size:A4 landscape;margin:0}
  body:not(.print-cert) #certBox{display:none!important}
@@ -107,30 +121,33 @@ return `<style>
  body.print-cert #certBox{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:0;box-shadow:none;margin:0}
 }
 </style><div id="certBox">
-<span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
-<svg class="cert-deco" viewBox="0 0 1000 707" preserveAspectRatio="none" aria-hidden="true">
-<defs><linearGradient id="certGold" x1="0" x2="1"><stop offset="0" stop-color="${t.accent}"/><stop offset=".5" stop-color="${t.accent2}"/><stop offset="1" stop-color="${t.accent}"/></linearGradient></defs>
-<g fill="none" stroke="url(#certGold)" stroke-width="5" opacity=".55">
-<path d="M70 610 Q35 430 78 250"/><path d="M930 610 Q965 430 922 250"/></g>
-<g fill="${t.accent2}" opacity=".75">
-${[0,1,2,3,4,5,6,7].map(i=>`<ellipse cx="${62+i%2*22}" cy="${585-i*46}" rx="26" ry="11" transform="rotate(${-38-i*4} ${62+i%2*22} ${585-i*46})"/><ellipse cx="${938-i%2*22}" cy="${585-i*46}" rx="26" ry="11" transform="rotate(${38+i*4} ${938-i%2*22} ${585-i*46})"/>`).join('')}
-</g>
-<g fill="${t.accent}" opacity=".5">
-${[[150,90],[850,90],[120,620],[880,620],[500,52],[250,58],[750,58],[205,650],[795,650]].map((p,i)=>`<text x="${p[0]}" y="${p[1]}" font-size="${i%2?26:36}" text-anchor="middle">✦</text>`).join('')}
-</g>
-<g opacity=".55">${[[180,140,'#f59e0b'],[820,140,'#db2777'],[150,520,'#2563eb'],[850,520,'#059669'],[330,72,'#7c3aed'],[670,72,'#d97706'],[300,640,'#db2777'],[700,640,'#2563eb']].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="7" fill="${p[2]}"/>`).join('')}</g>
-<g fill="none" stroke="${t.accent2}" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round" opacity=".65"><rect x="26" y="26" width="948" height="655" rx="16"/></g>
-</svg><div class="cert-watermark" aria-hidden="true">${t.icon}</div>
+<svg class="cert-bg" viewBox="0 0 1000 707" preserveAspectRatio="none" aria-hidden="true">
+<defs>
+<pattern id="certLattice" width="72" height="72" patternUnits="userSpaceOnUse">
+<g fill="none" stroke="${t.accent}" stroke-width="1.4" opacity=".16">
+<path d="M36 4 L44 28 L68 36 L44 44 L36 68 L28 44 L4 36 L28 28 Z"/>
+<circle cx="36" cy="36" r="7"/></g></pattern>
+<linearGradient id="certArch" x1="0" x2="1"><stop offset="0" stop-color="#172554"/><stop offset=".5" stop-color="#1e3a8a"/><stop offset="1" stop-color="#172554"/></linearGradient>
+</defs>
+<rect width="1000" height="707" fill="url(#certLattice)"/>
+<path d="M0 0 H1000 V86 Q500 168 0 86 Z" fill="url(#certArch)"/>
+<path d="M0 92 Q500 174 1000 92" fill="none" stroke="#d97706" stroke-width="5"/>
+<path d="M0 707 V621 Q500 539 1000 621 V707 Z" fill="url(#certArch)" opacity=".94"/>
+<path d="M0 615 Q500 533 1000 615" fill="none" stroke="#d97706" stroke-width="5"/>
+<g fill="none" stroke="#b45309" stroke-width="3" opacity=".9">
+<path d="M18 150 V557 M982 150 V557"/>
+<path d="M18 150 h44 M18 557 h44 M982 150 h-44 M982 557 h-44"/></g>
+<g fill="#d97706"><circle cx="500" cy="104" r="6"/><circle cx="120" cy="72" r="4"/><circle cx="880" cy="72" r="4"/><circle cx="500" cy="603" r="6"/></g>
+</svg>
 <div class="cert-brand" dir="ltr">ONYX • HIMIT</div>
-<div class="cert-cap" aria-hidden="true">${t.icon}</div>
-<div class="cert-ribbon">✦ ${esc(t.label)} ✦</div>
+<div class="cert-medallion" aria-hidden="true">${t.icon}</div>
 <h2 class="cert-title">${esc(title)}</h2>
-<p class="cert-sub">تشهد <b>ONYX</b> بأن الطالب/ة</p>
-<h2 class="cert-name">${esc(name)}</h2>
-<div class="cert-divider" aria-hidden="true">✦ ◆ ✦</div>
+<div class="cert-rule" aria-hidden="true"></div>
+<p class="cert-sub">${top3?'تشهد <b>ONYX</b> بأن أبطال الصدارة هم':'تشهد <b>ONYX</b> بأن الطالب/ة'}</p>
+${podium}
 <p class="cert-sub">${esc(word)}</p>
 <div class="cert-foot"><span></span>
-<span class="seal"><span>ONYX<small>★ HIMIT ★</small></span></span>
+<span class="seal"><span>ONYX<small>HIMIT</small></span></span>
 <span dir="ltr">Prepared by<br><b>Team: ONYX</b></span></div>
 </div>${isAdmin&&adminId(user)==='elsamahy'
  ?`<button class="submit pressable" onclick="printCert()">🖨️ اطبع الشهادة / احفظها PDF</button>
