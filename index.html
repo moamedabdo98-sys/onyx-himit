@@ -596,14 +596,12 @@ navRestoring=false;if(lastView)lastView.scroll=st.scroll||0;
 requestAnimationFrame(()=>scrollTo(0,st.scroll||0));setTimeout(()=>scrollTo(0,st.scroll||0),350)}
 function goHome(){if(!user)return;navStack=[];lastView=null;pendingQScroll=null;render()}
 async function login(){let n=$('#n').value.trim(),p=$('#p').value,newAcct=false;if(!n||p.length<6)return alert('اكتب الاسم وكلمة سر 6 حروف أو أرقام على الأقل');
-let aid=adminId(n),ownerReset=document.querySelector('#ownerReset')?.checked;
-if(ownerReset&&!aid)return alert('الاختيار ده للأدمن بس');
+let aid=adminId(n);
 if(aid){let rr=await rpc('onyx_admin_login',{p_aid:aid,p_password:p});
 if(!rr.err){if(!rr.v||rr.v.status!=='ok')return alert('كلمة سر الأدمن غلط');localStorage.setItem('onyx_admin_token',rr.v.token)}
 else if(await hash('onyx-admin:'+aid+':'+p)!==ADMINS[aid])return alert('كلمة سر الأدمن غلط');
 user=n;isAdmin=true;sessionStorage.setItem('onyx_admin',aid);localStorage.setItem('onyx_admin_id',aid);
-if(ownerReset){writeProgress(n,{done:{},ans:{},pick:{},pos:{}},{allowShrink:true});allowShrinkSave=true;shrinkGen++;sbSaveProgress()}
-else{applyServerProgress(n,null);await pullAdminProgress();lastSync=Date.now()}}
+applyServerProgress(n,null);await pullAdminProgress();lastSync=Date.now()}
 else{isAdmin=false;sessionStorage.removeItem('onyx_admin');let h=await hash(p),isNew=false;
 let rr=await rpc('onyx_login',{p_name:n,p_password:p});
 if(!rr.err&&rr.v){if(rr.v.status==='cancelled')return alert('كلمة سرك اتلغت، استخدم كود الاسترجاع من الفريق');
@@ -701,12 +699,9 @@ if(!user){app.innerHTML=`<section class="login anim-rise"><div class="anim-float
 <p class="dim rel" style="margin-top:8px">كل مواد الكلية في مكان واحد: 73 محاضرة ووحدة بتلخيصاتها، 1101 سؤال بنك + 611 سؤال تدريب مختلف، 162 سؤال كود 💻، و461 صف «لو شفت افتكر».</p>
 <form class="glass anim-pop" style="animation-delay:.1s" onsubmit="event.preventDefault();login()"><label>اسمك</label>
 <p class="dim" style="font-size:14px;margin:4px 0 0">أول مرة؟ اكتب اسمك واختار كلمة سر لحسابك الخاص. بعد كده ادخل بنفس الاسم وكلمة السر، وتقدمك هيتحفظ ومحدش يدخل حسابك غيرك.</p>
-<input id="n" placeholder="اكتب اسمك هنا…" oninput="ownerBox.style.display=adminId(this.value)?'block':'none'"><label style="margin-top:16px">كلمة السر 🔐</label>
+<input id="n" placeholder="اكتب اسمك هنا…"><label style="margin-top:16px">كلمة السر 🔐</label>
 <div style="position:relative"><input id="p" type="password" placeholder="6 حروف أو أرقام على الأقل…" style="padding-inline-start:48px">
 <button type="button" class="pressable" style="position:absolute;inset-inline-start:6px;top:50%;transform:translateY(-38%);height:40px;width:40px;border-radius:50%" onclick="p.type=p.type==='password'?'text':'password';this.textContent=p.type==='password'?'👁️':'🙈'">👁️</button></div>
-<div id="ownerBox" style="display:none;margin-top:16px;border:2px dashed var(--gold);border-radius:16px;padding:14px;background:rgba(201,162,39,.1);text-align:start">
-<label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="ownerReset" style="width:auto;margin-top:4px" onchange="submitBtn.textContent=this.checked?'صفّر وسجّل من جديد 🗑️🚀':'يلا نبدأ 🚀'"><span>🛠️ أنا صاحب الموقع — صفّر حسابي وسجّلني من أول وجديد</span></label>
-<p class="dim" style="font-size:14px;margin:8px 0 0">علّم هنا واكتب اسمك وكلمة سر جديدة ودوس «يلا نبدأ»: الحساب القديم بالاسم ده هيتمسح بتقدمه، وهيتعمل حساب جديد من الصفر في نفس الخطوة.</p></div>
 <button class="submit pressable" id="submitBtn">يلا نبدأ 🚀</button>
 <div class="row" style="flex-wrap:wrap;margin-top:12px;font-size:14px"><button type="button" style="text-decoration:underline;color:var(--dim)" onclick="recover()">معاك كود استرجاع من الفريق؟</button>
 <button type="button" style="color:var(--good);font-weight:700;text-decoration:underline" onclick="wa('MjAxMDYwOTU5MjMx')">نسيت كلمة السر؟ كلّم Eng. El-Halawany${adminBadge('El-Halawany')} واتساب 💬</button></div></form>
@@ -2239,7 +2234,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=110;
+ const ONYX_BUILD=111;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
