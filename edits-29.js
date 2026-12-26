@@ -434,6 +434,17 @@ window.paintChrome=function(){origPaintChrome();buildHeader();ensureClock();
  paintOnlineDots();
 };
 
+/* Edit 112: visitor access is study-only. Visitors may browse subjects
+   and solve bank/training/exam questions, use flashcards/plan/pomodoro/
+   search/notes, and see a limited profile/account. Leaderboard, rooms,
+   friends/chat, challenges, notifications, voice questions, certificates
+   and points/stars displays are students-only (group already was). */
+function isVisitorAccount(){return !!user&&accountTypeOf(user)!=='student'}
+const VISITOR_BLOCKED_VIEWS=new Set(['leaderboard','daily','voice','friends','notifications','friendchat','room','roomchat','friend','points','cert']);
+function visitorLocked(){navEnter('big-visitor-locked');paintChrome();
+ app.innerHTML=head('👀 وضع الزائر')+card('🔒 دي للطلاب بس',
+ `<p style="font-weight:800;line-height:1.9">انت داخل كزائر، فتقدر تشوف المواد وتحل بنك الأسئلة والتدريبات والامتحانات وتجرّب الموقع. الصدارة والغرف والأصدقاء والتحديات والتنبيهات والأسئلة الصوتية والنقط والنجوم دي للطلاب بس.</p>
+  <button class="submit pressable" onclick="goHome()">🏠 ارجع للمواد</button>`)+'</section>';scrollTo(0,0)}
 /* ---------- side drawer ---------- */
 function drawerHtml(){
  let[s,b]=user?B():[{},{}];
@@ -441,21 +452,21 @@ function drawerHtml(){
  return `<div id="onyxDrawerBg" onclick="closeDrawer()"></div><aside id="onyxDrawer" aria-label="القائمة الجانبية">
   <div style="display:flex;align-items:center;gap:14px">${user?avatarHtml('avatarImg'):''}
    <div><b style="font-size:19px">${user?escH(user):'أهلًا بيك 👋'}</b>${user?adminBadge(user):''}
-   ${user?`<div class="dim" style="font-size:13px;font-weight:800">⭐ ${totalPoints(s)} نقطة${starTierHtml(totalPoints(s))}</div>`:''}</div>
+   ${user?(isVisitorAccount()?`<div class="dim" style="font-size:13px;font-weight:800">👀 حساب زائر</div>`:`<div class="dim" style="font-size:13px;font-weight:800">⭐ ${totalPoints(s)} نقطة${starTierHtml(totalPoints(s))}</div>`):''}</div>
    <button class="pressable" style="margin-inline-start:auto;font-size:22px;background:transparent;border:0;color:inherit;cursor:pointer" onclick="closeDrawer()" aria-label="إغلاق">✕</button></div>
   ${item('🏠','الرئيسية','goHome()')}
   ${item('📝','الامتحانات','showExams()')}
   <div class="dhead">🚀 مركز ONYX</div>
   ${item('🚀','مركز ONYX كله','showBigHub()')}
-  ${item('🏆','لوحة الصدارة','bigView(\'leaderboard\')')}
-  ${item('🎯','تحدي اليوم','bigView(\'daily\')')}
+  ${isVisitorAccount()?'':item('🏆','لوحة الصدارة','bigView(\'leaderboard\')')}
+  ${isVisitorAccount()?'':item('🎯','تحدي اليوم','bigView(\'daily\')')}
   ${item('🃏','فلاش كاردز','bigView(\'flash\')')}
   ${item('🗓️','خطة مذاكرة','bigView(\'plan\')')}
   ${item('🍅','بومودورو','bigView(\'pomo\')')}
-  ${item('🎙️','أسئلة صوتية','bigView(\'voice\')')}
-  <div class="dhead">👥 الأصدقاء</div>
+  ${isVisitorAccount()?'':item('🎙️','أسئلة صوتية','bigView(\'voice\')')}
+  ${isVisitorAccount()?'':`<div class="dhead">👥 الأصدقاء</div>
   ${item('👥','الأصدقاء والغرف والتحديات','bigView(\'friends\')')}
-  ${user?`<button class="ditem pressable" onclick="closeDrawer();bigView('notifications')"><span class="di">🔔</span>التنبيهات<span id="notifBadge" class="notifBadge${notifCount?' on':''}">${notifCount||''}</span></button>`:''}
+  ${user?`<button class="ditem pressable" onclick="closeDrawer();bigView('notifications')"><span class="di">🔔</span>التنبيهات<span id="notifBadge" class="notifBadge${notifCount?' on':''}">${notifCount||''}</span></button>`:''}`}
   <div class="dhead">👤 حسابي</div>
   ${item('👤','ملفي وإنجازاتي','bigView(\'profile\')')}
   ${item('🖼️','الصورة الشخصية وإعدادات الحساب','bigView(\'account\')')}
@@ -954,10 +965,11 @@ function renderProfile(){
    done,units:x.units.length,ex:ex.length,exAvg,pts:subjPoints(s,x.id)}});
  app.innerHTML=head('👤 ملفي وإنجازاتي')+
  card('👤 حسابي',`<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">${avatarHtml('avatarBig')}
-   <div><h2 style="margin:0">${escH(user)}${adminBadge(user)}${starTierHtml(totalPoints(s))}</h2>
-   <p style="font-size:19px;margin:8px 0">⭐ <b>${totalPoints(s)}</b> نقطة • 🔥 سلسلة <b>${streak}</b> يوم • 📅 أيام مذاكرة <b>${days.length}</b></p>
+   <div><h2 style="margin:0">${escH(user)}${adminBadge(user)}${isVisitorAccount()?'':starTierHtml(totalPoints(s))}</h2>
+   ${isVisitorAccount()?`<p style="font-size:19px;margin:8px 0">👀 حساب زائر • 🔥 سلسلة <b>${streak}</b> يوم • 📅 أيام مذاكرة <b>${days.length}</b></p>`
+   :`<p style="font-size:19px;margin:8px 0">⭐ <b>${totalPoints(s)}</b> نقطة • 🔥 سلسلة <b>${streak}</b> يوم • 📅 أيام مذاكرة <b>${days.length}</b></p>
    ${onyxBreakdownHtml(statsBreakdown(s))}
-   <p class="dim" style="font-weight:800">${totalPoints(s)>=1000?'🏆 أسطورة ONYX':totalPoints(s)>=500?'🥇 نجم الدفعة':totalPoints(s)>=200?'🥈 ماشي صح يا بطل':'🌱 البداية دايمًا صعبة، كمل وهتوصل'}</p>
+   <p class="dim" style="font-weight:800">${totalPoints(s)>=1000?'🏆 أسطورة ONYX':totalPoints(s)>=500?'🥇 نجم الدفعة':totalPoints(s)>=200?'🥈 ماشي صح يا بطل':'🌱 البداية دايمًا صعبة، كمل وهتوصل'}</p>`}
    <button class="pill pressable" onclick="bigView('account')">🖼️ غيّر صورتك وإعدادات حسابك</button>
    ${exportPdfBtn('ملفي وإنجازاتي - ONYX','صدّر ملفي PDF')}</div></div>
   <div class="statgrid">
@@ -971,14 +983,14 @@ function renderProfile(){
  card('📊 إحصائياتي في كل مادة',rows.map(r=>`
   <div class="planDay" style="border-color:${r.x.hue}">
    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
-    <b style="font-size:18px">${r.x.icon} ${r.x.ar}</b><b>⭐ ${r.pts} نقطة</b></div>
+    <b style="font-size:18px">${r.x.icon} ${r.x.ar}</b>${isVisitorAccount()?'':`<b>⭐ ${r.pts} نقطة</b>`}</div>
    <div class="progress" style="margin:10px 0"><i style="width:${r.total?Math.round(r.ans/r.total*100):0}%;background:linear-gradient(90deg,${r.x.hue},var(--gold))"></i></div>
    <p class="dim" style="font-weight:800;margin:0">📝 حليت ${r.ans} من ${r.total} • ✅ صح ${r.right} (${r.acc}%) •
     🎓 محاضرات ${r.done}/${r.units} • 📄 امتحانات ${r.ex}${r.exAvg!==null?' • متوسط '+r.exAvg+'%':''}</p>
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
     <button class="pill pressable" onclick="curTab='bank';subject('${r.x.id}')">🏦 بنك الأسئلة</button>
     <button class="pill pressable" onclick="curTab='exams';subject('${r.x.id}')">📝 امتحن المادة</button>
-    <button class="pill pressable" onclick="lbSet('s','${r.x.id}')">🏆 صدارة المادة</button>
+    ${isVisitorAccount()?'':`<button class="pill pressable" onclick="lbSet('s','${r.x.id}')">🏆 صدارة المادة</button>`}
    </div></div>`).join(''))+
  (exams.length?card('🕘 آخر امتحاناتك',exams.slice(-5).reverse().map(e=>`<p>📄 <b>${escH((DATA.find(x=>x.id===e.subject)||{}).ar||e.subject)}</b> — ${e.score}/${e.total} (${e.pct}%)</p>`).join('')):'')+
  '</section>';scrollTo(0,0);
@@ -992,7 +1004,7 @@ function renderAccount(){
     <input type="file" accept="image/*" style="display:none" onchange="pickAvatar(this)"></label>
    <button class="pill pressable" onclick="removeAvatar()">🗑️ شيل الصورة</button>
    <p style="font-weight:900;margin:18px 0 0">🎭 أو اختار أفاتار جاهز — 15 من كل نوع:</p>${avatarPickerHtml(false)}
-   <p class="dim">الصورة أو الأفاتار بيتحفظ مع حسابك ويظهر في القائمة وملفك والصدارة والشهادة.</p></div>`)+
+   <p class="dim">${isVisitorAccount()?'الصورة أو الأفاتار بيتحفظ مع حسابك ويظهر في القائمة وملفك.':'الصورة أو الأفاتار بيتحفظ مع حسابك ويظهر في القائمة وملفك والصدارة والشهادة.'}</p></div>`)+
  card('🔐 أمان الحساب والجهاز',
   `<p>👤 الاسم الفريد: <b>${escH(user)}</b></p>
    <p>📱 حسابات الجهاز ده: <b>${accs.length} من 2</b>${accs.length?' — '+accs.map(escH).join('، '):''}</p>
@@ -1009,11 +1021,11 @@ function renderSettings(){
    <button class="ditem pressable" onclick="toggleTheme()"><span class="di">🌙</span>الوضع الليلي / النهاري</button>
    <button class="ditem pressable" onclick="showSearch()"><span class="di">🔍</span>بحث في المنهج</button>
    <button class="ditem pressable" onclick="bigView('access')"><span class="di">🔠</span>حجم الخط والاختصارات</button>
-   <button class="ditem pressable" onclick="bigNotify()"><span class="di">🔔</span>تفعيل الإشعارات</button>
+   ${isVisitorAccount()?'':`<button class="ditem pressable" onclick="bigNotify()"><span class="di">🔔</span>تفعيل الإشعارات</button>`}
    <button class="ditem pressable" onclick="bigView('offline')"><span class="di">📴</span>وضع الأوفلاين</button>
    <button class="ditem pressable" onclick="bigView('notes')"><span class="di">📝</span>ملاحظاتي</button>
    <button class="ditem pressable" style="background:#e11d48;color:#fff" onclick="askLogout()"><span class="di">🚪</span>تسجيل الخروج</button>
-  </div>`)+card('⭐ جدول قيم النجوم',starTableHtml()+`<div style="margin-top:12px">${exportPdfBtn('جدول قيم النجوم - ONYX','صدّر جدول النجوم PDF','card')}</div>`)+'</section>';scrollTo(0,0);
+  </div>`)+(isVisitorAccount()?'':card('⭐ جدول قيم النجوم',starTableHtml()+`<div style="margin-top:12px">${exportPdfBtn('جدول قيم النجوم - ONYX','صدّر جدول النجوم PDF','card')}</div>`))+'</section>';scrollTo(0,0);
 }
 /* ---------- friend requests: send / accept / reject (edit 49) ----------
    Central via onyx_friend_* RPCs (v49 SQL). Pre-SQL/offline fallback:
@@ -1043,7 +1055,7 @@ function showChatToast(name,n){let old=$q('#onyxToast');if(old)old.remove();
  t.textContent='💬 رسالة جديدة من '+name+(n>1?' ('+n+')':'')+' — دوس عشان تفتح الشات';
  t.onclick=()=>{t.remove();openFriendChat(name)};document.body.appendChild(t);
  setTimeout(()=>{if(t.parentNode)t.remove()},8000)}
-async function refreshNotifications(){if(!user)return;try{
+async function refreshNotifications(){if(!user||isVisitorAccount())return;try{
  let r=await rpc('onyx_friend_unread',friendAuth(),8000);
  if(!r.err&&r.v&&typeof r.v==='object'){let nu={};
   Object.keys(r.v).forEach(k=>{let n=+r.v[k]||0;if(n>0)nu[k]=n});
@@ -1102,7 +1114,7 @@ window.paintAdminStudentFriend=async function(name){
   `<button class="pill pressable" data-friend-accept="${escH(name)}" style="background:var(--goodbg);color:var(--good);font-weight:900;padding:10px 22px">✅ اقبل طلب الصداقة</button>
    <button class="pill pressable" data-friend-reject="${escH(name)}" style="background:var(--badbg);color:var(--bad);font-weight:900;padding:10px 22px">❌ ارفض</button>`;
  else el.innerHTML=`<button class="pill pressable" data-friend-add="${escH(name)}" style="background:var(--gold);color:#2e2203;font-weight:900;padding:10px 22px">🤝 ابعت طلب صداقة</button>`};
-async function sendFriendRequest(to){
+async function sendFriendRequest(to){if(isVisitorAccount())return null; /* Edit 112 */
  let r=await rpc('onyx_friend_send',friendAuth({p_to:to}),10000);
  if(!r.err&&r.v){let st=r.v.status||r.v;
   if(st==='ok')alert('اتبعت طلب الصداقة لـ«'+(r.v.name||to)+'» 🤝');
@@ -1323,7 +1335,7 @@ window.myQuizAnswer=function(i){if(!myQuiz||myQuiz.answered)return;myQuiz.answer
  $q('#myFb').innerHTML=`<p style="font-weight:900;color:${ok?'var(--good)':'#e11d48'}">${ok?'✅ صح يا بطل!':'❌ الصح: '+escH(String(q.answer))}</p>
  <p class="dim">${escH(q.explain||'')}</p>
  <button class="pill pressable" onclick="myQuiz.i++;myQuizRender()">${myQuiz.i+1>=myQuiz.qs.length?'شوف النتيجة 🎉':'التالي ←'}</button>`};
-window.bigFriendStart=function(code){navEnter('big-friend');paintChrome();
+window.bigFriendStart=function(code){if(isVisitorAccount())return visitorLocked();navEnter('big-friend');paintChrome();
  myQuizStart('⚔️ تحدي '+code,seededSample(code,10),code,'friend-'+code)};
 /* ---------- own pomodoro (stop works) ---------- */
 let pomoTimer=null,pomoSecs=25*60;
@@ -1344,6 +1356,7 @@ function renderPomo(){navEnter('big-pomo');paintChrome();
 
 window.bigView=function(v){
  if(!user)return;closeDrawer();lastBigView=v;
+ if(isVisitorAccount()&&VISITOR_BLOCKED_VIEWS.has(v))return visitorLocked();
  if(v==='leaderboard')return renderLeaderboard();
  if(v==='flash')return renderFlash();
  if(v==='profile')return renderProfile();
@@ -1360,6 +1373,16 @@ window.bigView=function(v){
  if(v==='voice'){navEnter('big-voice');paintChrome();myQuizStart('🎙️ أسئلة صوتية',seededSample('voice-'+Date.now(),10));setTimeout(()=>bigSpeak(),350);return}
  return origBigView(v);
 };
+/* Edit 112: filtered ONYX centre for visitors (study tools only, no
+   points/streak header); students keep the original hub untouched. */
+const origShowBigHub=window.showBigHub;
+window.showBigHub=function(){
+ if(!isVisitorAccount())return origShowBigHub();
+ closeDrawer();navEnter('big');paintChrome();
+ let feats=[['flash','🃏','فلاش كاردز'],['plan','🗓️','خطة مذاكرة'],['pomo','🍅','بومودورو'],
+  ['search','🔍','بحث فوري'],['profile','👤','ملفي وإنجازاتي'],['account','🖼️','الصورة الشخصية وإعدادات الحساب'],
+  ['notes','📝','ملاحظاتي'],['offline','📴','وضع أوفلاين'],['access','🔠','خط واختصارات'],['settings','⚙️','الإعدادات']];
+ app.innerHTML=head('🚀 مركز ONYX')+`<p class="dim" style="font-weight:800">👀 وضع الزائر: أدوات المذاكرة بس — الصدارة والغرف والأصدقاء والتحديات والتنبيهات والأسئلة الصوتية للطلاب.</p><div class="grid">${feats.map(f=>`<button class="glass subj shine pressable" onclick="bigView('${f[0]}')"><span style="font-size:34px">${f[1]}</span><b style="display:block;margin-top:8px">${f[2]}</b></button>`).join('')}</div></section>`;scrollTo(0,0)};
 
 /* ---------- study rooms: max 10 members + chat (edit 44);
    edit 55: max 3 rooms per user (create+join), creator/primary delete,
@@ -1508,7 +1531,7 @@ function normRoomName(n){return String(n||'').trim().toLowerCase()
  .replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')
  .replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[ـًٌٍَُِّْٰ]/g,'')
  .replace(/\s+/g,' ')}
-window.createRoom=async function(){
+window.createRoom=async function(){if(isVisitorAccount())return visitorLocked();
  /* Edit 50: creating takes a NAME and mints a random code; joining an
     existing room is by CODE ONLY (below), so knowing/guessing a room
     name no longer lets anyone in. */
@@ -1521,7 +1544,7 @@ window.createRoom=async function(){
  do{code='ROOM-'+Math.floor(100000+Math.random()*900000)}
  while(b0.rooms.some(r=>r.code===code)||(b0.deletedRooms||{})[code]);
  return joinRoomByCode(name,code,false,true)};
-window.bigRoom=async function(){
+window.bigRoom=async function(){if(isVisitorAccount())return visitorLocked();
  /* Edit 50: room entry by code only, straight into the room chat. */
  let code=($q('#roomName')||{}).value?.trim().toUpperCase();
  if(!code)return alert('اكتب كود الغرفة ✍️');
