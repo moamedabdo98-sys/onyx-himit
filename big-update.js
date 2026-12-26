@@ -43,7 +43,7 @@ else if(v==='access'){h=card('🔠 خط واختصارات',`<p>حجم الخط:
 else if(v==='settings'){h=card('⚙️ الإعدادات',`<p>👤 الحساب: <b>${esc(user)}</b></p><div style="display:grid;gap:10px"><button class="pill pressable" onclick="toggleTheme()">🌙/☀️ تبديل المظهر</button><button class="pill pressable" onclick="bigView('access')">🔠 حجم الخط والاختصارات</button><button class="pill pressable" onclick="bigNotify()">🔔 تفعيل الإشعارات</button><button class="pill pressable" onclick="bigView('offline')">📴 وضع الأوفلاين</button><button class="pill pressable" onclick="bigView('notes')">📝 ملاحظاتي</button><button class="pill pressable" style="background:#e11d48;color:#fff;font-weight:900" onclick="if(confirm('تسجل خروج؟'))logout()">🚪 تسجيل الخروج</button></div><p class="dim" id="notifyOut">${'Notification' in window?'حالة الإشعارات: '+Notification.permission:'الإشعارات مش مدعومة في المتصفح ده'}</p>`)}
 else if(v==='points'){h=card('🔥 نقاط وسلسلة أيام',`<p style="font-size:24px">⭐ ${points(s)} نقطة</p><p style="font-size:20px">🔥 سلسلة ${streak(b)} يوم — أيام مذاكرتك: ${b.days.length}</p><p class="dim">كل إجابة صح 10 نقاط، محاضرة تخلصها 20، وفي الامتحان كل إجابة صح على حسب صعوبتها: سهل 5، متوسط 10، صعب 20 — وتحدي اليوم بونص.</p>`)}
 app.innerHTML=head(feats.find(f=>f[0]===v)[1]+' '+feats.find(f=>f[0]===v)[2])+h+'</section>';};
-/* Edit 138: cert content compressed so word line stays on ivory and footer (date right / Prepared by left) is never clipped (screenshot: dark word text on navy arch, footer cut off).
+/* Edit 139: removed strong shuriken lattice background pattern from certificate (Abouda). Edit 138: cert content compressed so word line stays on ivory and footer (date right / Prepared by left) is never clipped (screenshot: dark word text on navy arch, footer cut off).
    Edit 137: manual certificate date bottom-right, opposite Prepared by.
    Edit 136: ONE certificate per student per rank -- 1st, 2nd and 3rd are
    three separate certificates for EVERY type (Abouda corrected edit 135's
@@ -109,13 +109,8 @@ return `<style>
 </style><div id="certBox">
 <svg class="cert-bg" viewBox="0 0 1000 707" preserveAspectRatio="none" aria-hidden="true">
 <defs>
-<pattern id="certLattice" width="72" height="72" patternUnits="userSpaceOnUse">
-<g fill="none" stroke="${t.accent}" stroke-width="1.4" opacity=".16">
-<path d="M36 4 L44 28 L68 36 L44 44 L36 68 L28 44 L4 36 L28 28 Z"/>
-<circle cx="36" cy="36" r="7"/></g></pattern>
 <linearGradient id="certArch" x1="0" x2="1"><stop offset="0" stop-color="#172554"/><stop offset=".5" stop-color="#1e3a8a"/><stop offset="1" stop-color="#172554"/></linearGradient>
 </defs>
-<rect width="1000" height="707" fill="url(#certLattice)"/>
 <path d="M0 0 H1000 V58 Q500 118 0 58 Z" fill="url(#certArch)"/>
 <path d="M0 64 Q500 124 1000 64" fill="none" stroke="#d97706" stroke-width="5"/>
 <path d="M0 707 V648 Q500 588 1000 648 V707 Z" fill="url(#certArch)" opacity=".94"/>
