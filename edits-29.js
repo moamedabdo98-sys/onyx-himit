@@ -464,7 +464,7 @@ const VISITOR_BLOCKED_VIEWS=new Set(['leaderboard','daily','voice','friends','no
 function visitorLocked(){navEnter('big-visitor-locked');paintChrome();
  app.innerHTML=head('👀 وضع الزائر')+card('🔒 دي للطلاب بس',
  `<p style="font-weight:800;line-height:1.9">انت داخل كزائر، فتقدر تشوف المواد وتحل بنك الأسئلة والتدريبات والامتحانات وتجرّب الموقع. الصدارة والغرف والأصدقاء والتحديات والتنبيهات والأسئلة الصوتية والنقط والنجوم دي للطلاب بس.</p>
-  <button class="submit pressable" onclick="goHome()">🏠 ارجع للمواد</button>`)+'</section>';scrollTo(0,0)}
+  <button class="submit pressable" onclick="goHome()">🏠 ارجع للمواد</button>`)+'</section>';}
 /* ---------- side drawer ---------- */
 function drawerHtml(){
  let[s,b]=user?B():[{},{}];
@@ -953,7 +953,7 @@ function renderLeaderboard(){
   <p class="dim">النقاط بتتحسب من إجاباتك الصح والمحاضرات والامتحانات في كل مادة لوحدها. والفترات (يومية/أسبوعية/شهرية) بتتحسب بتوقيت مصر الثابت للكل — اليومية بتبدأ 12 بالليل بتوقيت مصر مهما كان توقيت جهازك 🕛. وجنب اسمك نجمة مستواك: كل 200 نقطة لون جديد، و2000 ذهبية برّاقة، وفوقها النجوم بتتجمع (جدول الألوان كله في الإعدادات ⚙️).</p>`)+
  card('👥 صدارة الغرف — متوسط نقاط الأعضاء',
   `<div id="roomLbRows"><p class="dim">بنجيب ترتيب الغرف…</p></div>
-   <p class="dim">نقاط الغرفة = مجموع نقاط كل أعضائها ÷ عددهم، عشان الغرفة الصغيرة الشاطرة تنافس الكبيرة بعدل ⚖️</p>`)+'</section>';scrollTo(0,0);
+   <p class="dim">نقاط الغرفة = مجموع نقاط كل أعضائها ÷ عددهم، عشان الغرفة الصغيرة الشاطرة تنافس الكبيرة بعدل ⚖️</p>`)+'</section>';
  if(isAdmin&&window.paintAdminDayBoard)paintAdminDayBoard();
  roomLeaderboardRows().then(rows=>{roomLbCache=rows;
   roomLbPage=Math.max(0,Math.min(Math.max(0,Math.ceil(rows.length/LB_PAGE)-1),roomLbPage));paintRoomLbRows()});
@@ -991,7 +991,7 @@ function renderFlash(){
      <button class="pill pressable" style="background:var(--goodbg);color:var(--good);font-weight:900" onclick="flashKnow(true)">✅ عارفها</button>
      <button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900" onclick="flashKnow(false)">🔁 هراجعها</button>
      ${exportPdfBtn('فلاش كاردز - ONYX','صدّر الفلاش كاردز PDF','card')}
-    </div><p class="dim" style="font-weight:800;margin-top:12px">✅ عارفها / 🔁 هراجعها دي علامات لتنظيم مراجعتك بس — مفيش عليها أي نقط ⭐</p>`:'<p class="dim">مفيش كروت في المادة دي.</p>')+'</section>';scrollTo(0,0);
+    </div><p class="dim" style="font-weight:800;margin-top:12px">✅ عارفها / 🔁 هراجعها دي علامات لتنظيم مراجعتك بس — مفيش عليها أي نقط ⭐</p>`:'<p class="dim">مفيش كروت في المادة دي.</p>')+'</section>';
 }
 function renderProfile(){
  navEnter('big-profile');paintChrome();let[s,b]=B();
@@ -1034,7 +1034,7 @@ function renderProfile(){
     ${isVisitorAccount()?'':`<button class="pill pressable" onclick="lbSet('s','${r.x.id}')">🏆 صدارة المادة</button>`}
    </div></div>`).join(''))+
  (exams.length?card('🕘 آخر امتحاناتك',exams.slice(-5).reverse().map(e=>`<p>📄 <b>${escH((DATA.find(x=>x.id===e.subject)||{}).ar||e.subject)}</b> — ${e.score}/${e.total} (${e.pct}%)</p>`).join('')):'')+
- '</section>';scrollTo(0,0);
+ '</section>';
 }
 function renderAccount(){
  navEnter('big-account');paintChrome();let accs=deviceAccounts();
@@ -1051,7 +1051,7 @@ function renderAccount(){
    <p>📱 حسابات الجهاز ده: <b>${accs.length} من 2</b>${accs.length?' — '+accs.map(escH).join('، '):''}</p>
    <p class="dim">كل جهاز يقدر يعمل حسابين بس، عشان محدش يعمل حسابات وهمية بمجرد لينك الموقع.</p>
    <button class="pill pressable" onclick="bigView('settings')">⚙️ باقي الإعدادات</button>
-   <button class="pill pressable" style="background:#e11d48;color:#fff;font-weight:900" onclick="askLogout()">🚪 تسجيل الخروج</button>`)+'</section>';scrollTo(0,0);
+   <button class="pill pressable" style="background:#e11d48;color:#fff;font-weight:900" onclick="askLogout()">🚪 تسجيل الخروج</button>`)+'</section>';
 }
 function renderSettings(){
  navEnter('big-settings');paintChrome();let[,b]=B();
@@ -1066,7 +1066,7 @@ function renderSettings(){
    <button class="ditem pressable" onclick="bigView('offline')"><span class="di">📴</span>وضع الأوفلاين</button>
    <button class="ditem pressable" onclick="bigView('notes')"><span class="di">📝</span>ملاحظاتي</button>
    <button class="ditem pressable" style="background:#e11d48;color:#fff" onclick="askLogout()"><span class="di">🚪</span>تسجيل الخروج</button>
-  </div>`)+(isVisitorAccount()?'':card('⭐ جدول قيم النجوم',starTableHtml()+`<div style="margin-top:12px">${exportPdfBtn('جدول قيم النجوم - ONYX','صدّر جدول النجوم PDF','card')}</div>`))+'</section>';scrollTo(0,0);
+  </div>`)+(isVisitorAccount()?'':card('⭐ جدول قيم النجوم',starTableHtml()+`<div style="margin-top:12px">${exportPdfBtn('جدول قيم النجوم - ONYX','صدّر جدول النجوم PDF','card')}</div>`))+'</section>';
 }
 /* ---------- friend requests: send / accept / reject (edit 49) ----------
    Central via onyx_friend_* RPCs (v49 SQL). Pre-SQL/offline fallback:
@@ -1176,7 +1176,7 @@ function renderNotifications(){
   card('💬 رسائل جديدة','<div id="notifMsgBox"><p class="dim">بنجيب رسائلك…</p></div>')+
   card('🔔 طلبات الصداقة',`<div id="notifBox"><p class="dim">بنجيب تنبيهاتك…</p></div>
    <button class="pill pressable" onclick="bigView('notifications')">🔄 حدّث التنبيهات</button>
-   <button class="pill pressable" onclick="bigView('friends')">👥 الأصدقاء والغرف</button>`)+'</section>';scrollTo(0,0);
+   <button class="pill pressable" onclick="bigView('friends')">👥 الأصدقاء والغرف</button>`)+'</section>';
  refreshNotifications().then(()=>{let mb=$q('#notifMsgBox');if(!mb)return;
   let names=Object.keys(dmUnread);
   mb.innerHTML=names.length?names.map(n=>friendRow({name:n},
@@ -1225,7 +1225,7 @@ function renderFriends(){
    <button class="submit pressable" onclick="friendSend()">🤝 ابعت الطلب</button>`)+
   card('⚔️ تحدي صديق','<p class="dim" style="font-weight:800">نفس الأسئلة ليك ولصاحبك بالكود، وكل واحد باسمه الفريد وحسابه الخاص.</p><button class="submit pressable" onclick="bigView(\'friend\')">⚔️ اعمل أو ادخل تحدي</button>')+
   card('👥 غرفة مذاكرة','<p class="dim" style="font-weight:800">اعمل غرفة وشارك الكود مع صحابك وذاكروا مع بعض.</p><button class="submit pressable" onclick="bigView(\'room\')">👥 افتح الغرف</button>')+
-  card('🏆 صدارة الأصدقاء','<button class="submit pressable" onclick="bigView(\'leaderboard\')">🏆 شوف الصدارة</button>')+'</section>';scrollTo(0,0);
+  card('🏆 صدارة الأصدقاء','<button class="submit pressable" onclick="bigView(\'leaderboard\')">🏆 شوف الصدارة</button>')+'</section>';
  friendData().then(d=>{let el=$q('#friendReqBox');if(!el)return;
   let inc=d.incoming||[],out=d.outgoing||[],fr=d.friends||[];
   el.innerHTML=
@@ -1265,7 +1265,7 @@ function renderFriendChat(){
     <button class="pill pressable" onclick="bigView('friends')">→ الأصدقاء</button>
     <button class="pill pressable" onclick="loadFriendChat(true)">🔄 حدّث الشات</button>
    </div>`)+'</section>';
- scrollTo(0,0);loadFriendChat(true);
+ loadFriendChat(true);
  clearInterval(dmTimer);
  dmTimer=setInterval(()=>{if(!$q('#dmBox')){clearInterval(dmTimer);return}loadFriendChat(false)},5000)}
 window.loadFriendChat=async function(first){
@@ -1335,7 +1335,7 @@ function renderPlan(){
     <button class="pill pressable" onclick="curTab='exams';subject('${x.id}')">📝 امتحن المادة</button>
     <button class="pill pressable" onclick="flashSet('${x.id}')">🃏 فلاش كاردز المادة</button>
     ${exportPdfBtn('خطة مذاكرة - ONYX','صدّر الخطة PDF')}</div>`
-  :'<p class="dim" style="font-weight:800">اختار المادة وتاريخ الامتحان، والخطة هتتوزع على الأيام بجداول وروابط لكل محاضرة.</p>'}`)+'</section>';scrollTo(0,0);
+  :'<p class="dim" style="font-weight:800">اختار المادة وتاريخ الامتحان، والخطة هتتوزع على الأيام بجداول وروابط لكل محاضرة.</p>'}`)+'</section>';
 }
 window.bigPlan2=function(){let sub=$q('#planSub2').value,date=$q('#planDate2').value;
  if(!date)return alert('اختار تاريخ الامتحان الأول 📅');
@@ -1370,7 +1370,7 @@ window.myQuizRender=function(){let q=myQuiz.qs[myQuiz.i];
  `<p dir="${qDir(q.q)}" style="font-size:19px;font-weight:800">${escH(q.q)}</p>
   <div id="voiceCtl"></div>
   <div class="list" style="margin-top:12px">${q.options.map((o,i)=>`<button class="card pressable" dir="${qDir(o)}" style="text-align:start" onclick="myQuizAnswer(${i})">${escH(String(o))}</button>`).join('')}</div>
-  <div id="myFb"></div>`)+'</section>';scrollTo(0,0);injectVoiceControls(true)};
+  <div id="myFb"></div>`)+'</section>';injectVoiceControls(true)};
 window.myQuizAnswer=function(i){if(!myQuiz||myQuiz.answered)return;myQuiz.answered=true;$$q('#app .list button').forEach(b=>{b.disabled=true;b.style.opacity=.65});
  let q=myQuiz.qs[myQuiz.i],ok=String(q.options[i])===String(q.answer);if(ok)myQuiz.score++;
  $q('#myFb').innerHTML=`<p style="font-weight:900;color:${ok?'var(--good)':'#e11d48'}">${ok?'✅ صح يا بطل!':'❌ الصح: '+escH(String(q.answer))}</p>
@@ -1393,7 +1393,7 @@ function renderPomo(){navEnter('big-pomo');paintChrome();
   <button class="pill pressable" onclick="myPomo(25)">25 دقيقة</button>
   <button class="pill pressable" onclick="myPomo(50)">50 دقيقة</button>
   <button class="pill pressable" onclick="myPomo(5)">راحة 5</button>
-  <button class="pill pressable" onclick="myPomoStop()">⏸️ وقف</button></div>`)+'</section>';scrollTo(0,0);myPomoTick()}
+  <button class="pill pressable" onclick="myPomoStop()">⏸️ وقف</button></div>`)+'</section>';myPomoTick()}
 
 window.bigView=function(v){
  if(!user)return;closeDrawer();lastBigView=v;
@@ -1423,7 +1423,7 @@ window.showBigHub=function(){
  let feats=[['flash','🃏','فلاش كاردز'],['plan','🗓️','خطة مذاكرة'],['pomo','🍅','بومودورو'],
   ['search','🔍','بحث فوري'],['profile','👤','ملفي وإنجازاتي'],['account','🖼️','الصورة الشخصية وإعدادات الحساب'],
   ['notes','📝','ملاحظاتي'],['offline','📴','وضع أوفلاين'],['access','🔠','خط واختصارات'],['settings','⚙️','الإعدادات']];
- app.innerHTML=head('🚀 مركز ONYX')+`<p class="dim" style="font-weight:800">👀 وضع الزائر: أدوات المذاكرة بس — الصدارة والغرف والأصدقاء والتحديات والتنبيهات والأسئلة الصوتية للطلاب.</p><div class="grid">${feats.map(f=>`<button class="glass subj shine pressable" onclick="bigView('${f[0]}')"><span style="font-size:34px">${f[1]}</span><b style="display:block;margin-top:8px">${f[2]}</b></button>`).join('')}</div></section>`;scrollTo(0,0)};
+ app.innerHTML=head('🚀 مركز ONYX')+`<p class="dim" style="font-weight:800">👀 وضع الزائر: أدوات المذاكرة بس — الصدارة والغرف والأصدقاء والتحديات والتنبيهات والأسئلة الصوتية للطلاب.</p><div class="grid">${feats.map(f=>`<button class="glass subj shine pressable" onclick="bigView('${f[0]}')"><span style="font-size:34px">${f[1]}</span><b style="display:block;margin-top:8px">${f[2]}</b></button>`).join('')}</div></section>`;};
 
 /* ---------- study rooms: max 10 members + chat (edit 44);
    edit 55: max 3 rooms per user (create+join), creator/primary delete,
@@ -1776,7 +1776,7 @@ function renderRooms(){
      ${canDeleteRoom(r)?`<button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900;padding:10px 20px" onclick="deleteRoom('${r.code}')">🗑️ امسح الغرفة</button>`:''}
     </div>
    </div>`).join('')||'<p class="dim">لسه مفيش غرف — اعمل أول غرفة وشارك اسمها مع صحابك 👥</p>'}</div>`)+'</section>';
- scrollTo(0,0)}
+ }
 window.openRoomChat=function(code){primaryViewRoom=null;chatCode=code;chatLastId=0;chatCentral=true;roomReply=null;bigView('roomchat')};
 /* Edit 61: WhatsApp-style reply — quote a specific earlier message.
    The quoted snapshot (reply_name/reply_msg) travels with the new
@@ -1940,7 +1940,7 @@ function renderRoomChat(){
     ${canManageRoom(r)?`<button class="pill pressable" style="font-weight:900" onclick="roomSettings('${r.code}')">⚙️ إعدادات الغرفة</button>`:''}
     ${canDeleteRoom(r)?`<button class="pill pressable" style="background:var(--badbg);color:var(--bad);font-weight:900" onclick="deleteRoom('${r.code}')">🗑️ امسح الغرفة</button>`:''}
    </div>`)+'</section>';
- scrollTo(0,0);loadRoomChat(true);syncRoomMembers(true).then(()=>paintRoomMembers());
+ loadRoomChat(true);syncRoomMembers(true).then(()=>paintRoomMembers());
  clearInterval(chatTimer);
  chatTimer=setInterval(()=>{if(!$q('#chatBox')){clearInterval(chatTimer);return}loadRoomChat(false);syncRoomMembers().then(()=>paintRoomMembers())},5000)}
 async function loadRoomChat(first){

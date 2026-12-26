@@ -712,7 +712,7 @@ function showVisitorRating(){if(visitorRatingOpen||document.getElementById('visi
   close();doLogout()};
  document.body.appendChild(w);paint()}
 
-function render(){adminOpen=false;navEnter('home');paintChrome();scrollTo(0,0);
+function render(){adminOpen=false;navEnter('home');paintChrome();
 if(!user){app.innerHTML=`<section class="login anim-rise"><div class="anim-floaty" style="font-size:60px">🎓</div><h1 class="grad">أهلًا بيك 👋</h1>
 <p class="dim rel" style="margin-top:8px">كل مواد الكلية في مكان واحد: 73 محاضرة ووحدة بتلخيصاتها، 1101 سؤال بنك + 611 سؤال تدريب مختلف، 162 سؤال كود 💻، و461 صف «لو شفت افتكر».</p>
 <form class="glass anim-pop" style="animation-delay:.1s" onsubmit="event.preventDefault();login()"><label>اسمك</label>
@@ -748,7 +748,7 @@ function showSearch(){adminOpen=false;navEnter('search');paintChrome();app.inner
 <h1 style="font-size:24px;font-weight:900">🔍 ابحث في المنهج كله</h1><p class="dim">فصل، سؤال، كلمة مفتاحية…</p>
 <input id="sq" autofocus placeholder="اكتب كلمة البحث…" oninput="doSearch(this.value)" style="background:var(--surface);box-shadow:var(--shadow)">
 <div id="sr" class="list" style="margin-top:16px"></div>
-<div class="chips" style="justify-content:flex-start">${['مقاومة','AI','تباديل','TPS','مشتقة','RAM','ChatGPT','توازي','while','دايود'].map(w=>`<button class="pill pressable" onclick="sq.value='${w}';doSearch('${w}')">${w}</button>`).join('')}</div></section>`;scrollTo(0,0);if(navRestoring&&window.__sq){sq.value=window.__sq;doSearch(window.__sq)}}
+<div class="chips" style="justify-content:flex-start">${['مقاومة','AI','تباديل','TPS','مشتقة','RAM','ChatGPT','توازي','while','دايود'].map(w=>`<button class="pill pressable" onclick="sq.value='${w}';doSearch('${w}')">${w}</button>`).join('')}</div></section>`;if(navRestoring&&window.__sq){sq.value=window.__sq;doSearch(window.__sq)}}
 function doSearch(q){if(lastView&&lastView.view==='search')lastView.searchQ=q;q=q.trim().toLowerCase();if(q.length<2)return sr.innerHTML='';let r=[];
 DATA.forEach(x=>x.units.forEach((u,i)=>{if(JSON.stringify(u).toLowerCase().includes(q))r.push({x,label:title(u),detail:x.ar,fn:`curTab='lectures';openUnit=${i};subject('${x.id}')`})}));
 CODEQ.forEach((c,i)=>{if(JSON.stringify(c).toLowerCase().includes(q)){let x=DATA.find(v=>v.id===c.subject);r.push({x,label:c.q,detail:'💻 '+c.unit,fn:`curTab='code';subject('${c.subject}')`})}});
@@ -849,7 +849,7 @@ async function bulkResetUsers(){
  for(let u of targets)await resetOne(u);
  selUsers.clear();bulkConfirm='';bulkBusy=false;adminCode='';adminPanel();
 }
-async function adminPanel(){adminOpen=true;navEnter('admin');paintChrome();scrollTo(0,0);
+async function adminPanel(){adminOpen=true;navEnter('admin');paintChrome();
 let back=`<button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-weight:900" onclick="goBack()">→ رجوع</button>
 <h1 style="margin:16px 0 0;font-size:30px;font-weight:900">🛠️ لوحة الإدارة</h1>`;
 if(!adminGuard()){app.innerHTML=`<section class="anim-rise" style="max-width:672px;margin:auto;padding-top:24px">${back}
@@ -964,7 +964,7 @@ function streakFromDays(days){let set=new Set(days||[]),n=0,d=new Date();
 let certNames=[];
 async function showCertMaker(){
  if(!isPrimary())return alert('الشهادات للبرايمري أدمن بس 🔒');
- adminOpen=true;navEnter('cert-maker');paintChrome();scrollTo(0,0);
+ adminOpen=true;navEnter('cert-maker');paintChrome();
  app.innerHTML=`<section class="anim-rise" style="max-width:672px;margin:auto;padding-top:24px">
  <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-weight:900" onclick="goBack()">→ رجوع</button>
  <h1 style="margin:16px 0 0;font-size:30px;font-weight:900">🎓 اعمل شهادة إنجاز</h1>
@@ -988,7 +988,7 @@ async function showCertMaker(){
 function adminStudent(i){adminStudentName(adminUsers[i])}
 async function adminStudentName(u,from){
  if(!isPrimary())return alert('عرض حساب الطالب وطباعة شهادته للبرايمري أدمن بس 🔒');
- if(!u)return;adminOpen=true;navEnter('admin-student',u);paintChrome();scrollTo(0,0);
+ if(!u)return;adminOpen=true;navEnter('admin-student',u);paintChrome();
  app.innerHTML=`<section class="anim-rise" style="max-width:900px;margin:auto;padding-top:24px">
  <button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);padding:8px 16px;font-weight:900" onclick="${from==='cert'?'showCertMaker()':'adminPanel()'}">→ رجوع</button>
  <div class="glass" style="padding:24px;margin-top:20px;text-align:center;font-weight:900">⏳ بجيب حساب «${esc(u)}»…</div></section>`;
@@ -1540,7 +1540,7 @@ return `<nav dir="ltr" aria-label="صفحات الأسئلة" style="display:fle
 function gotoPage(tab,id,pg){if(tab==='bank')bankPage=pg;else if(tab==='training')trainPage=pg;else codePage=pg;
 let s=store(),k=id+':'+tab+':'+(tab==='bank'?bankFilter:tab==='training'?trainMode:codeSheet?'sheet':'all');
 s.pos[k]={...(s.pos[k]||{}),page:pg,at:Date.now()};save(s);subject(id);
-let el=document.getElementById('qlist');if(el)el.scrollIntoView({block:'start'})}
+}
 function goQuestion(el,tab,id,total){let nav=el.closest('nav'),inp=nav?nav.querySelector('.qjump'):null;if(!inp)return;
 let raw=String(inp.value||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim(),n=parseInt(raw,10);
 if(!raw||!Number.isFinite(n)||n<1||n>total){inp.classList.remove('anim-shake');void inp.offsetWidth;inp.classList.add('anim-shake');inp.style.outline='2px solid #e11d48';inp.focus();inp.select();return}
@@ -1864,7 +1864,7 @@ ${doneQ?`<span class="pill">نتيجتك في البنك: ${rightQ}/${doneQ} ⭐
 <div style="margin-top:12px"><button class="pill pressable" style="background:var(--gold);color:#2e2203;font-weight:900" onclick="exportSectionPdf('${x.ar} - '+(TABS.find(t=>t[0]===curTab)||[])[1]+' - ONYX')">📄 صدّر القسم ده PDF</button></div>
 <div class="anim-rise" style="margin-top:20px">${body}</div></section>`;
 if(pendingQScroll===id+':'+curTab){pendingQScroll=null;let pos=s.pos[id+':'+curTab+':'+(curTab==='bank'?bankFilter:trainMode)],el=pos&&document.getElementById('q-'+id+'q'+pos.j);
-if(el){el.scrollIntoView({block:'center'});el.style.outline='3px solid var(--gold)'}else scrollTo(0,0)}else scrollTo(0,0)}
+if(el){el.scrollIntoView({block:'center'});el.style.outline='3px solid var(--gold)'}}}
 let matchSel=null;function matchPick(b){if(b.disabled)return;if(!matchSel){matchSel=b;b.style.outline='3px solid var(--accent)';return}
 if(matchSel===b){b.style.outline='';matchSel=null;return}
 if(matchSel.dataset.i===b.dataset.i){[matchSel,b].forEach(v=>{v.disabled=true;v.style.background='var(--goodbg)';v.style.color='var(--good)';v.innerHTML+=' ✅'});matchmsg.innerHTML='<div class="anim-pop" style="margin-top:12px;padding:16px;border-radius:16px;background:var(--goodbg);color:var(--good);font-weight:900">🎉 وصّلت صح!</div>'}
@@ -2047,7 +2047,7 @@ function exRender(){if(!EX)return;let x=DATA.find(v=>v.id===EX.subject),q=EX.qs[
    :`<button class="pill pressable" style="background:var(--good);color:#fff;font-weight:900" onclick="exSubmit()">🏁 سلّم الامتحان</button>`}
  </div>
  <button class="submit pressable" style="margin-top:14px" onclick="exSubmit()">🏁 تسليم الامتحان (<bdi dir="ltr">${answered} / ${n}</bdi> متجاوب)</button>
- </section>`;scrollTo(0,0);exTick()}
+ </section>`;exTick()}
 function exGo(i){exCaptureOpen();EX.idx=Math.max(0,Math.min(EX.qs.length-1,i));exSaveDraft();exRender()}
 function exCaptureOpen(){let t=document.getElementById('exOpen');if(t&&EX&&t.value.trim()&&!(EX.cfg.instant&&EX.answers[EX.idx]!==undefined))EX.answers[EX.idx]=t.value}
 function exSaveOpen(){exCaptureOpen();exSaveDraft();exRender()}
@@ -2109,7 +2109,7 @@ function exResult(ex,r){let x=DATA.find(v=>v.id===ex.subject);
   ${!ok?`<p style="margin:4px 0;font-weight:800;color:var(--good)">✔️ الصح: ${esc(q.ans)}</p>`:''}
   ${q.ex?`<p class="dim" style="margin:6px 0">💡 ${qRich(q.ex)}</p>`:''}
   <span class="badge" style="background:${x.soft};color:${x.hue}">${esc(q.unit||'')}</span></article>`}).join('')}</div>
- </section>`;scrollTo(0,0)}
+ </section>`;}
 function showExams(){adminOpen=false;navEnter('exams');paintChrome();let s=store(),hist=s.exams||[];
  app.innerHTML=`<section class="anim-rise" style="padding-top:20px">
  <button class="pressable" style="font-weight:800;color:var(--accent)" onclick="goBack()">→ رجوع</button>
@@ -2124,7 +2124,7 @@ function showExams(){adminOpen=false;navEnter('exams');paintChrome();let s=store
   </button></div>`}).join('')}</div>
  ${hist.length?`<div class="glass" style="padding:18px;margin-top:20px"><h3 style="margin-top:0;font-weight:900">🏆 آخر امتحاناتك</h3>
   <div class="list">${hist.slice(0,8).map(e=>{let x=DATA.find(v=>v.id===e.subject)||{};return `<div class="tile" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between"><span><b>${x.icon||''} ${esc(x.ar||e.subject)}</b> — ${esc(e.label)}<br><span class="dim" style="font-size:13px">${new Date(e.at).toLocaleString('ar-EG')}</span></span><b>${e.score}/${e.total} (${e.pct}%)</b></div>`}).join('')}</div></div>`:''}
- </section>`;scrollTo(0,0);startEnc()}
+ </section>`;startEnc()}
 
 /* ===== 🌐 ترجمة داخل الموقع ===== */
 const TR_DICT={program:'برنامج',programming:'برمجة',computer:'كمبيوتر/حاسب',code:'كود',variable:'متغير',constant:'ثابت',value:'قيمة',type:'نوع',data:'بيانات',input:'إدخال/مدخلات',output:'إخراج/مخرجات',function:'دالة',method:'دالة/طريقة',return:'يرجع/قيمة راجعة',parameter:'باراميتر (مدخل للدالة)',argument:'قيمة بتتبعت للدالة',call:'استدعاء',header:'رأس/تعريف الدالة',signature:'توقيع الدالة (اسمها وباراميتراتها)',loop:'حلقة تكرار',condition:'شرط',statement:'جملة/أمر',expression:'تعبير',operator:'عامل/معامل',precedence:'أولوية التنفيذ',increment:'زيادة بواحد',decrement:'نقصان بواحد',array:'مصفوفة',index:'فهرس/رقم العنصر',element:'عنصر',length:'طول/عدد العناصر',string:'نص',character:'حرف',integer:'عدد صحيح',double:'عدد عشري',float:'عدد عشري',decimal:'عدد عشري دقيق',boolean:'قيمة صح/غلط',true:'صح',false:'غلط',error:'خطأ',syntax:'صياغة/قواعد الكتابة',logic:'منطق',algorithm:'خوارزمية',flowchart:'مخطط انسيابي',pseudocode:'كود وهمي للتصميم',compiler:'مترجم البرنامج',execute:'ينفّذ',execution:'تنفيذ',iteration:'تكرار/لفة واحدة',declare:'يعرّف/يعلن',initialize:'يعطي قيمة أولية',assign:'يسند قيمة',conversion:'تحويل',explicit:'صريح/يدوي',implicit:'ضمني/تلقائي',cast:'تحويل نوع صريح',keyword:'كلمة محجوزة',class:'كلاس/فئة',object:'كائن',memory:'ذاكرة',storage:'تخزين',keyword:'كلمة محجوزة',switch:'اختيار بين حالات',case:'حالة',default:'الافتراضي',break:'يوقف/يخرج',continue:'يكمل اللفة اللي بعدها',nested:'متداخل',sequential:'متتابع/واحد ورا التاني',selection:'اختيار',repetition:'تكرار',counter:'عدّاد',sum:'مجموع',average:'متوسط',result:'نتيجة',print:'يطبع',read:'يقرأ',enter:'يدخل',limit:'حد',goal:'هدف',identify:'حدّد',list:'اذكر/قائمة',happen:'يحدث',following:'التالي',correct:'صحيح',choose:'اختر',answer:'إجابة',question:'سؤال',which:'أيّ',what:'ما/ماذا',when:'متى/عندما',where:'أين',why:'لماذا',how:'كيف',difference:'فرق',between:'بين',used:'يُستخدم',use:'يستخدم',role:'دور',store:'يخزّن',stores:'يخزّن',perform:'ينفّذ/يقوم بـ',define:'يعرّف',whole:'صحيحة (أعداد)',number:'عدد/رقم',numbers:'أعداد',text:'نص',precision:'دقة',size:'حجم',support:'يدعم',negative:'سالب',positive:'موجب',equal:'يساوي',greater:'أكبر',less:'أصغر',than:'من',both:'الاثنان',either:'أي واحد منهما',only:'فقط',each:'كل',must:'لازم/يجب',unique:'فريد/مختلف',optional:'اختياري',recommended:'يُنصح به',block:'كتلة كود',braces:'أقواس معقوفة',parentheses:'أقواس',change:'يغيّر',normal:'الطبيعي',order:'ترتيب',addition:'جمع',multiplication:'ضرب',subtraction:'طرح',division:'قسمة',remainder:'باقي القسمة',logical:'منطقي',relational:'علائقي/مقارنة',arithmetic:'حسابي',system:'نظام',information:'معلومات',management:'إدارة',database:'قاعدة بيانات',network:'شبكة',hardware:'أجزاء مادية',software:'برمجيات',user:'مستخدم',customer:'عميل',business:'أعمال/تجارة',process:'عملية',decision:'قرار',support:'دعم',transaction:'معاملة',processing:'معالجة',report:'تقرير',security:'أمان/حماية',access:'وصول',control:'تحكم',level:'مستوى',strategic:'استراتيجي',operational:'تشغيلي',tactical:'تكتيكي',knowledge:'معرفة',quality:'جودة',accurate:'دقيق',complete:'كامل',relevant:'ذو صلة',timely:'في وقته',component:'مكوّن',device:'جهاز',storage:'تخزين',primary:'أساسي/رئيسي',secondary:'ثانوي',cache:'ذاكرة مخبأة سريعة',processor:'معالج',circuit:'دائرة كهربية',voltage:'جهد كهربي',current:'تيار كهربي',resistance:'مقاومة',resistor:'مقاومة (مكوّن)',power:'قدرة/طاقة',series:'على التوالي',parallel:'على التوازي',diode:'دايود',transistor:'ترانزستور',amplifier:'مكبّر',gain:'كسب/تضخيم',frequency:'تردد',signal:'إشارة',wave:'موجة',gate:'بوابة منطقية',binary:'ثنائي (0 و1)',decimal:'عشري',hexadecimal:'ست عشري',octal:'ثماني',bit:'بت (0 أو 1)',byte:'بايت (8 بت)',operating:'تشغيل',application:'تطبيق',internet:'إنترنت',website:'موقع',server:'خادم',client:'عميل/مستخدم',file:'ملف',folder:'مجلد',search:'بحث',artificial:'اصطناعي',intelligence:'ذكاء',machine:'آلة',learning:'تعلم',robot:'روبوت',cyber:'سيبراني/إلكتروني',virus:'فيروس',threat:'تهديد',attack:'هجوم',password:'كلمة سر',privacy:'خصوصية',future:'مستقبل',job:'وظيفة',career:'مهنة',skill:'مهارة',development:'تطوير',design:'تصميم',analysis:'تحليل',structure:'هيكل/تركيب',model:'نموذج',equation:'معادلة',function:'دالة',derivative:'مشتقة',integral:'تكامل',limit:'نهاية/حد',slope:'ميل',graph:'رسم بياني',matrix:'مصفوفة رياضية',vector:'متجه',probability:'احتمال',permutation:'تبديل',combination:'توفيق/اختيار',set:'مجموعة',element:'عنصر',subset:'مجموعة جزئية',union:'اتحاد',intersection:'تقاطع',proof:'برهان',induction:'استقراء رياضي',sequence:'متتالية',series:'متسلسلة',sum:'مجموع',term:'حد (في متتالية)',ratio:'نسبة',angle:'زاوية',triangle:'مثلث',circle:'دائرة',radius:'نصف القطر',area:'مساحة',volume:'حجم',speed:'سرعة',velocity:'سرعة متجهة',force:'قوة',energy:'طاقة',mass:'كتلة',temperature:'درجة حرارة',pressure:'ضغط',charge:'شحنة',electron:'إلكترون',proton:'بروتون',atom:'ذرة',molecule:'جزيء',cell:'خلية',disease:'مرض',patient:'مريض',surgery:'جراحة',medicine:'طب/دواء',health:'صحة',treatment:'علاج',diagnosis:'تشخيص',benefit:'فائدة',advantage:'ميزة',disadvantage:'عيب',challenge:'تحدي',solution:'حل',problem:'مشكلة',example:'مثال',feature:'خاصية/ميزة',application:'تطبيق/استخدام',limitation:'قيد/حد',accuracy:'دقة',efficient:'فعّال/كفء',fast:'سريع',slow:'بطيء',large:'كبير',small:'صغير',important:'مهم',common:'شائع',different:'مختلف',same:'نفس',similar:'مشابه',main:'رئيسي',general:'عام',specific:'محدد',available:'متاح',required:'مطلوب',possible:'ممكن',impossible:'مستحيل',increase:'يزيد',decrease:'يقل',improve:'يحسّن',reduce:'يقلل',provide:'يوفر/يقدم',include:'يشمل',contain:'يحتوي',allow:'يسمح',prevent:'يمنع',protect:'يحمي',create:'ينشئ',develop:'يطوّر',produce:'ينتج',generate:'يولّد',collect:'يجمع',analyze:'يحلّل',monitor:'يراقب',detect:'يكتشف',replace:'يستبدل',environment:'بيئة',society:'مجتمع',education:'تعليم',industry:'صناعة',agriculture:'زراعة',transportation:'نقل/مواصلات',communication:'تواصل/اتصال',language:'لغة',grammar:'قواعد لغة',vocabulary:'مفردات',sentence:'جملة',paragraph:'فقرة',essay:'مقال',report:'تقرير',technical:'تقني',writing:'كتابة',noun:'اسم',verb:'فعل',adverb:'حال/ظرف',adjective:'صفة',article:'أداة تعريف/تنكير',tense:'زمن الفعل',present:'مضارع/حاضر',past:'ماضي',future:'مستقبل',perfect:'تام',continuous:'مستمر',simple:'بسيط',plural:'جمع',singular:'مفرد',subject:'فاعل/مادة',object:'مفعول/كائن',preposition:'حرف جر',pronoun:'ضمير',meaning:'معنى',translate:'ترجم',translation:'ترجمة',definition:'تعريف',explain:'اشرح',describe:'صف',compare:'قارن',discuss:'ناقش',mention:'اذكر',state:'اذكر/حالة',give:'أعطِ/اذكر',write:'اكتب',calculate:'احسب',find:'أوجد',determine:'حدّد',prove:'برهن',solve:'حل',draw:'ارسم',label:'سمِّ/عنوان',complete:'أكمل/كامل',fill:'املأ',match:'وصّل/طابِق',arrange:'رتّب',order:'ترتيب/رتّب',first:'الأول',second:'الثاني',last:'الأخير',next:'التالي',previous:'السابق',above:'فوق/أعلى',below:'تحت/أسفل',inside:'داخل',outside:'خارج',through:'خلال/عبر',during:'أثناء',before:'قبل',after:'بعد',until:'حتى',while:'بينما/أثناء',because:'لأن',therefore:'لذلك',however:'لكن/ومع ذلك',although:'رغم أن',if:'إذا',unless:'ما لم',whether:'سواء/هل',according:'طبقًا لـ',based:'قائم على',related:'مرتبط بـ',responsible:'مسؤول عن',capable:'قادر على',able:'قادر',unable:'غير قادر',necessary:'ضروري',essential:'أساسي/ضروري',effective:'فعّال',successful:'ناجح',popular:'مشهور/شائع',modern:'حديث',traditional:'تقليدي',digital:'رقمي',electronic:'إلكتروني',automatic:'تلقائي',manual:'يدوي',remote:'عن بُعد',online:'على الإنترنت',virtual:'افتراضي',real:'حقيقي',actual:'فعلي',total:'إجمالي',average:'متوسط',maximum:'أقصى/أكبر قيمة',minimum:'أدنى/أصغر قيمة',initial:'أولي/ابتدائي',final:'نهائي',current:'حالي/تيار',previous:'سابق',certain:'معين/أكيد',particular:'معين/خاص',various:'متنوع',several:'عدة',many:'كثير',much:'كثير',few:'قليل',less:'أقل',more:'أكثر',most:'الأكثر/معظم',least:'الأقل',all:'كل',any:'أي',some:'بعض',none:'لا شيء',every:'كل واحد',other:'آخر',another:'آخر/واحد تاني',own:'خاص/ملك',single:'واحد/مفرد',double:'مزدوج/ضعف',half:'نصف',quarter:'ربع',percentage:'نسبة مئوية',rate:'معدل',amount:'كمية/مبلغ',cost:'تكلفة',price:'سعر',profit:'ربح',loss:'خسارة',income:'دخل',salary:'مرتب',employee:'موظف',manager:'مدير',company:'شركة',organization:'منظمة/مؤسسة',department:'قسم/إدارة',team:'فريق',project:'مشروع',plan:'خطة',goal:'هدف',target:'هدف/مستهدف',strategy:'استراتيجية',policy:'سياسة',rule:'قاعدة',law:'قانون',right:'حق/صح/يمين',wrong:'غلط',correct:'صحيح',incorrect:'غير صحيح',valid:'صالح/صحيح',invalid:'غير صالح',legal:'قانوني',illegal:'غير قانوني',safe:'آمن',dangerous:'خطر',risk:'مخاطرة/خطر',damage:'ضرر/تلف',harm:'أذى',effect:'تأثير',impact:'أثر/تأثير قوي',cause:'سبب',reason:'سبب',result:'نتيجة',consequence:'عاقبة/نتيجة',factor:'عامل',source:'مصدر',resource:'مورد',tool:'أداة',method:'طريقة',technique:'تقنية/أسلوب',approach:'منهج/طريقة تناول',process:'عملية',procedure:'إجراء',step:'خطوة',stage:'مرحلة',phase:'مرحلة/طور',period:'فترة',duration:'مدة',moment:'لحظة',recently:'مؤخرًا',currently:'حاليًا',usually:'عادةً',often:'غالبًا',sometimes:'أحيانًا',always:'دائمًا',never:'أبدًا',rarely:'نادرًا',already:'بالفعل',still:'لسه/ما زال',yet:'لسه/حتى الآن',just:'فقط/لسه حالًا',almost:'تقريبًا',exactly:'بالظبط',approximately:'تقريبًا',mainly:'أساسًا',especially:'خصوصًا',particularly:'بالتحديد',generally:'عمومًا',normally:'عادةً/طبيعيًا',actually:'في الحقيقة',really:'فعلًا',probably:'غالبًا/محتمل',certainly:'بالتأكيد',definitely:'أكيد',maybe:'يمكن/ربما',perhaps:'ربما'};
@@ -2269,7 +2269,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=122;
+ const ONYX_BUILD=123;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -2299,4 +2299,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=122"></script><script src="gen-questions.js?v=122"></script><script src="edits-29.js?v=122"></script></body></html>
+</script><script src="big-update.js?v=123"></script><script src="gen-questions.js?v=123"></script><script src="edits-29.js?v=123"></script></body></html>
