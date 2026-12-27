@@ -207,7 +207,7 @@ window.addEventListener('error',function(){setTimeout(function(){var a=document.
 setTimeout(function(){var a=document.getElementById('app');if(a&&!a.dataset.rendered){try{if(typeof render==='function'){render();a.dataset.rendered='1';return}}catch(e){}fallback()}},4000);
 window.__onyxMarkRendered=function(){var a=document.getElementById('app');if(a)a.dataset.rendered='1'}})();
 </script>
-<script src="data.js?v=139"></script><script src="code-data.js?v=139"></script><script src="extra-data.js?v=139"></script>
+<script src="data.js?v=140"></script><script src="code-data.js?v=140"></script><script src="extra-data.js?v=140"></script>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 seal.innerHTML=`<svg class="seal anim-seal" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="35%" cy="30%"><stop offset="0" stop-color="#f2dc8a"/><stop offset=".55" stop-color="#c9a227"/><stop offset="1" stop-color="#8a6d14"/></radialGradient><path id="tp" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs><circle cx="50" cy="50" r="48" fill="url(#g)" stroke="#fff8e1" stroke-width="2"/><circle cx="50" cy="50" r="44.5" fill="none" stroke="rgba(90,68,8,.65)" stroke-dasharray="2.5"/><circle cx="50" cy="50" r="29" fill="rgba(138,109,20,.35)" stroke="rgba(255,248,225,.85)" stroke-width="1.4"/><text font-family="Georgia" font-size="10.5" font-weight="800" letter-spacing="2.2" fill="#4a3806"><textPath href="#tp">ABDELRAHMAN ELSAMAHY ★ AE ★</textPath></text><text x="50" y="60" text-anchor="middle" font-family="Georgia" font-size="27" font-weight="900" fill="#fff8e1">AE</text></svg>`;
@@ -1804,6 +1804,22 @@ body=`<div class="glass" style="display:flex;flex-wrap:wrap;gap:16px;align-items
 <text x="44" y="50" text-anchor="middle" font-size="18" font-weight="900" fill="${x.hue}">${pct}%</text></svg>
 <div><h3 style="font-weight:900;margin:0">🗺️ خريطة ${x.ar}</h3><p class="dim">خلصت ${done} من ${x.units.length} محاضرة</p>
 ${next>=0?`<button class="pressable" style="background:${x.hue};color:#fff;border-radius:12px;padding:10px 16px;font-weight:900" onclick="curTab='lectures';openUnit=${next};subject('${id}')">▶️ اللي عليك دلوقتي: ${esc(title(x.units[next]))}</button>`:'<b style="color:var(--good)">خلصت المادة كلها 🏆</b>'}</div></div>
+${id==='is'?`<article class="glass" style="margin-top:16px;padding:20px;border:2px solid ${x.hue}">
+<h3 style="font-weight:900;margin:0;color:${x.hue}">🎁 مسار المصطلحات والسيناريوهات — مفاجأة نظم المعلومات</h3>
+<p class="dim" style="font-weight:700">المادة نظرية، فامشِ كده: افهم المصطلح، شوفه في سيناريو، قارنه بغيره، وبعدين اختبر نفسك. كل محطة بتوديك لتدريبها على طول 👇</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+<button class="tile pressable" onclick="curTab='training';trainMode='terms';trainPage=0;subject('${id}')"><b>📖 1) المصطلحات</b><br><span class="dim">تعريف المصطلح والمقصود بيه</span></button>
+<button class="tile pressable" onclick="curTab='training';trainMode='scenario';trainPage=0;subject('${id}')"><b>🎬 2) السيناريوهات</b><br><span class="dim">مواقف جامعة وبنك ومتجر ومطعم</span></button>
+<button class="tile pressable" onclick="curTab='training';trainMode='reverse';trainPage=0;subject('${id}')"><b>🔄 3) عكسي وقارن</b><br><span class="dim">ERP ولا CRM؟ MIS ولا GIS؟</span></button>
+<button class="tile pressable" onclick="curTab='triggers';subject('${id}')"><b>👀 4) لو شفت افتكر</b><br><span class="dim">كلمات مفتاحية توصلك للإجابة</span></button>
+<button class="tile pressable" onclick="curTab='exams';subject('${id}')"><b>📝 5) امتحان</b><br><span class="dim">اختبر نفسك بوقت أو من غير</span></button>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:14px;text-align:right">
+${[['#7c5cff','1) مدخل وأدوار نظم المعلومات','Data / Information / Decision',0],['#f59e0b','2) استراتيجية الأعمال','Porter / Value Chain / BPR',0],['#06b6d4','3) CBIS','People + Technology + Data + Processes',1],['#22c55e','4) IT: أجهزة وبرمجيات وشبكات','ALU / OS / Topology / LAN-WAN',2],['#ec4899','5) قواعد البيانات','DBMS / Primary Key / SQL',3],['#f97316','6) ERP وCRM وSCM','أقسام / عملاء / توريد',4],['#3b82f6','7) التجارة الإلكترونية','B2C / B2B / C2C',5],['#a855f7','8) ذكاء الأعمال والتحليلات','BI / Data Mining / DSS',6],['#ef4444','9) أخلاقيات وخصوصية وأمن','Privacy / Threats / Protection',7],['#14b8a6','10) MIS وLIS وGIS وتطوير النظم','تقارير / مكتبة / خريطة / SDLC',8]].map(a=>`<button class="tile pressable" style="border-top:6px solid ${a[0]}" onclick="curTab='lectures';openUnit=${a[3]};subject('${id}')"><b style="color:${a[0]}">${a[1]}</b><br><span class="dim" dir="ltr">${a[2]}</span></button>`).join('')}
+</div><div style="margin-top:14px;padding:14px;border-radius:14px;background:var(--surface2);text-align:center;font-weight:900;line-height:2">
+<span class="darkpill">Data بيانات خام</span> ← معالجة ← <span class="darkpill">Information معلومات</span> ← فهم وخبرة ← <span class="darkpill">Knowledge معرفة</span> ← <span class="darkpill">Decision قرار ✅</span><br>
+<span class="darkpill">People</span> + <span class="darkpill">Technology</span> + <span class="darkpill">Data</span> + <span class="darkpill">Processes</span> = <span class="darkpill">CBIS</span> &nbsp;•&nbsp; <span class="darkpill">ERP أقسام</span> 🤝 <span class="darkpill">CRM عملاء</span> 🤝 <span class="darkpill">SCM توريد</span>
+</div></article>`:''}
 <div class="timeline" style="margin-top:16px">${x.units.map((u,i)=>{let isDone=s.done[id+i],isNext=i===next;return `<div class="tnode maprow" role="button" tabindex="0" aria-label="افتح محاضرة ${esc(title(u))}" onclick="curTab='lectures';openUnit=${i};subject('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();curTab='lectures';openUnit=${i};subject('${id}')}">
 <span class="node" style="${isDone?'background:var(--good);color:#fff;border-color:var(--good)':isNext?`background:${x.hue};color:#fff;box-shadow:0 0 0 5px ${x.soft}`:''}">${isDone?'✓':isNext?'▶':i+1}</span>
 <article class="glass" style="flex:1;padding:16px;${isNext?`box-shadow:0 0 0 2.5px ${x.hue}`:''}"><b>${esc(title(u))}</b>
@@ -1819,9 +1835,30 @@ ${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</
 ${id==='is'?`<article class="card"><h3 style="font-weight:900">CBIS وهرم النظم</h3><div class="tblwrap"><table><tr><th>المستوى</th><th>النظام</th><th>مثال</th></tr>
 <tr><td>تشغيلي</td><td>TPS</td><td>تسجيل مبيعات</td></tr><tr><td>إداري</td><td>MIS / DSS</td><td>تقارير ودعم قرار</td></tr>
 <tr><td>استراتيجي</td><td>ESS</td><td>قرارات الإدارة العليا</td></tr><tr><td>تكامل</td><td>ERP / CRM / SCM</td><td>موارد / عملاء / توريد</td></tr></table></div></article>`:''}
+${id==='is'?`<article class="card"><h3 style="font-weight:900">🔗 ربط بصري: المصطلحات ماشية إزاي مع بعض؟</h3>
+<div style="text-align:center;font-weight:900;line-height:2.2;padding:8px">
+<span class="darkpill">Input</span> ← <span class="darkpill">Processing</span> ← <span class="darkpill">Output</span> ← <span class="darkpill">Feedback</span><br>
+<span class="darkpill">Database</span> ← يديرها ← <span class="darkpill">DBMS</span> ← تسألها بـ ← <span class="darkpill">SQL / Query</span><br>
+<span class="darkpill">TPS معاملات يومية</span> ← تقارير ← <span class="darkpill">MIS</span> ← تحليل بدائل ← <span class="darkpill">DSS / BI</span> ← قرار استراتيجي ← <span class="darkpill">ESS</span>
+</div></article>
+<article class="card"><h3 style="font-weight:900">🎯 أنظمة المؤسسة: مين بيعمل إيه؟</h3><div class="tblwrap"><table><tr><th>النظام</th><th>المقصود بيه</th><th>كلمة مفتاحية</th></tr>
+<tr><td>ERP</td><td>تكامل أقسام المؤسسة في نظام واحد</td><td>integration / أقسام</td></tr>
+<tr><td>CRM</td><td>علاقة العملاء ورضاهم وولاؤهم</td><td>customer / loyalty</td></tr>
+<tr><td>SCM</td><td>سلسلة التوريد من المورد للعميل</td><td>supplier / supply chain</td></tr></table></div></article>
+<article class="card"><h3 style="font-weight:900">🗂️ أنواع نظم بتتلخبط: الفرق في سطر</h3><div class="tblwrap"><table><tr><th>النظام</th><th>بيخدم مين؟</th><th>مثال</th></tr>
+<tr><td>MIS</td><td>المديرين بتقارير دورية</td><td>تقرير مبيعات شهري</td></tr>
+<tr><td>DSS</td><td>قرارات غير روتينية بتحليل بدائل</td><td>ماذا لو رفعنا السعر؟</td></tr>
+<tr><td>GIS</td><td>بيانات مكانية على خريطة</td><td>أفضل موقع لمستشفى</td></tr>
+<tr><td>LIS</td><td>المكتبة: فهرسة واستعارة</td><td>استعارة كتاب وإرجاعه</td></tr>
+<tr><td>TPS</td><td>معاملات يومية روتينية</td><td>تسجيل عملية بيع</td></tr></table></div></article>
+<article class="card"><h3 style="font-weight:900">🛒 نماذج التجارة الإلكترونية</h3><div class="tblwrap"><table><tr><th>النموذج</th><th>بين مين ومين؟</th><th>مثال</th></tr>
+<tr><td>B2C</td><td>شركة ← عميل</td><td>متجر إلكتروني يبيع لك</td></tr>
+<tr><td>B2B</td><td>شركة ← شركة</td><td>مورد يبيع لمتجر بالجملة</td></tr>
+<tr><td>C2C</td><td>عميل ← عميل</td><td>بيع مستعمل بين أفراد</td></tr>
+<tr><td>C2B</td><td>عميل ← شركة</td><td>فريلانسر يعرض خدمته لشركة</td></tr></table></div></article>`:''}
 ${id==='physics'?`<article class="card"><h3 style="font-weight:900">دوائر وقوانين</h3><div class="tblwrap"><table><tr><th></th><th>توالي Series</th><th>توازي Parallel</th></tr>
 <tr><td>التيار</td><td>ثابت</td><td>بيتقسم</td></tr><tr><td>الجهد</td><td>بيتقسم</td><td>ثابت</td></tr><tr><td>المقاومة الكلية</td><td>R=R1+R2</td><td>1/R=1/R1+1/R2</td></tr></table></div><p>مثلث أوم: <bdi>V = I × R</bdi></p></article>`:''}</div>`}
-else if(curTab==='training'){let tq=trainQ(x),groups=[['all','🌈 الكل',null],['scenario','🎬 سيناريو وتطبيق',['scenario','application','numeric-application','application-calc']],['fill','✏️ أكمل والغريب',['fill-blank','odd-one-out']],['tf','🕵️ صح/غلط واكتشف الخطأ',['true-false','spot-error']],['reverse','🔄 عكسي وقارن',['reverse','compare']],['match','🔗 وصّل',null],['recall','🙈 افتكر بنفسك',null]];
+else if(curTab==='training'){let tq=trainQ(x),groups=[['all','🌈 الكل',null],['scenario','🎬 سيناريو وتطبيق',['scenario','application','numeric-application','application-calc']],['fill','✏️ أكمل والغريب',['fill-blank','odd-one-out']],['tf','🕵️ صح/غلط واكتشف الخطأ',['true-false','spot-error']],['terms','📖 مصطلحات وتعريفات',['definition','reverse','difference','why','short-answer','give-example']],['reverse','🔄 عكسي وقارن',['reverse','compare']],['match','🔗 وصّل',null],['recall','🙈 افتكر بنفسك',null]];
 let grp=groups.find(g=>g[0]===trainMode)||groups[0],filtered=grp[2]?tq.filter(o=>grp[2].includes(o.q.type)):tq;
 body=`<div style="border-radius:18px;padding:16px;background:${x.soft}"><b style="color:${x.hue}">🏋️ تدريبات ${x.ar} — ${tq.length} سؤال تدريب</b><p class="dim">أسئلة تدريب مختلفة تمامًا عن بنك الأسئلة في الصياغة والنوع: سيناريو، أكمل، الغريب، اكتشف الخطأ، عكسي، قارن وتطبيق.</p>
 ${code?`<button class="pressable" style="width:100%;background:#0d1526;color:#fff;border-radius:16px;padding:12px;font-weight:900" onclick="curTab='code';subject('${id}')">💻 أسئلة أكواد: Output وتعديل وكتابة وتصليح</button>`:''}</div>
@@ -2300,7 +2337,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=139;
+ const ONYX_BUILD=140;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -2339,4 +2376,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=139"></script><script src="gen-questions.js?v=139"></script><script src="edits-29.js?v=139"></script></body></html>
+</script><script src="big-update.js?v=140"></script><script src="gen-questions.js?v=140"></script><script src="is-questions.js?v=140"></script><script src="edits-29.js?v=140"></script></body></html>
