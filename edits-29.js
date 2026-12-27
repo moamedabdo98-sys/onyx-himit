@@ -106,6 +106,7 @@ body.print-lb *,body.print-cert *{animation:none!important;transition:none!impor
 .chatReactBtn:hover{transform:scale(1.2)}
 .onyxStars{display:inline-flex;gap:1px;align-items:center;vertical-align:middle;margin-inline-start:6px;font-size:20px;line-height:1}
 .onyxStar{filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+.onyxTitle{display:inline-flex;align-items:center;gap:4px;margin-inline-start:6px;padding:2px 9px;border-radius:999px;border:1.5px solid var(--gold);background:linear-gradient(135deg,rgba(255,215,0,.28),rgba(201,162,39,.12));color:inherit;font-size:12.5px;font-weight:900;line-height:1.5;vertical-align:middle;white-space:nowrap;box-shadow:0 0 10px rgba(255,183,0,.35)}
 .onyxStarGold{color:#ffd700;text-shadow:0 0 6px #ffd700,0 0 14px rgba(255,183,0,.95),0 0 24px rgba(255,140,0,.65);animation:onyxGoldShine 1.6s ease-in-out infinite alternate}
 @keyframes onyxGoldShine{from{filter:brightness(1) drop-shadow(0 0 3px #ffd700)}to{filter:brightness(1.45) drop-shadow(0 0 10px #ffb700)}}
 .starTable{width:100%;border-collapse:collapse;margin-top:10px;overflow:hidden;border-radius:14px}
@@ -146,7 +147,16 @@ function starTierList(pts){pts=Math.max(0,Math.floor(+pts||0));let out=[],gold=M
  for(let i=0;i<gold;i++)out.push({pts:2000,name:'ذهبية برّاقة',color:'#ffd700',gold:true});
  let t=Math.floor(rem/200);if(t>0){let x=STAR_TIERS[t-1];out.push({pts:x[0],name:x[1],color:x[2]})}
  return out}
-function starTierHtml(pts){let list=starTierList(pts);if(!list.length)return'';
+/* Edit 144: surprise titles. At 10000 points (five shiny gold stars)
+   the stars turn into a title, then a new title every 10000 up to
+   100000; above that the highest title stays. Deliberately NO titles
+   table anywhere on the site -- reaching one is the surprise. */
+const ONYX_TITLES=[[10000,'فارس الأونيكس','⚔️'],[20000,'حارس العرش','🛡️'],[30000,'سيد الظلال','🌑'],[40000,'أمير النجوم','✨'],[50000,'ملك الأونيكس','👑'],[60000,'إمبراطور المعرفة','📚'],[70000,'أسطورة الدفعة','🔥'],[80000,'حكيم الأونيكس','🔮'],[90000,'تاج الأونيكس','👑'],[100000,'الأونيكس الأعظم','💎']];
+function onyxTitleFor(pts){pts=Math.max(0,Math.floor(+pts||0));let t=null;
+ for(let x of ONYX_TITLES)if(pts>=x[0])t=x;return t}
+function starTierHtml(pts){let title=onyxTitleFor(pts);
+ if(title)return `<span class="onyxTitle" role="img" aria-label="لقب ${title[1]}" title="لقب ${title[1]}">${title[2]} ${title[1]}</span>`;
+ let list=starTierList(pts);if(!list.length)return'';
  let label=list.map(x=>'نجمة '+x.name+' ('+x.pts+')').join(' + ');
  return `<span class="onyxStars" role="img" aria-label="${label}" title="${label}">${list.map(x=>x.gold?'<span class="onyxStar onyxStarGold">★</span>':`<span class="onyxStar" style="color:${x.color}">★</span>`).join('')}</span>`}
 function starTableHtml(){let rows=STAR_TIERS.map(x=>`<tr><td><span class="onyxStar" style="color:${x[2]};font-size:24px">★</span></td><td>${x[1]}</td><td>${x[0]} نقطة</td></tr>`).join('')
@@ -154,7 +164,7 @@ function starTableHtml(){let rows=STAR_TIERS.map(x=>`<tr><td><span class="onyxSt
  return `<p class="dim" style="font-weight:800">كل 200 نقطة نجمة بلون جديد جنب اسمك، وعند 2000 بتبقى <b>ذهبية برّاقة</b>. فوق 2000 النجوم بتتجمع: 2200 = ذهبية برّاقة + برونزية، 2400 = ذهبية + فضية، 4000 = ذهبيتين برّاقتين، وهكذا.</p>
  <table class="starTable"><thead><tr><th>النجمة</th><th>اسمها</th><th>من كام نقطة</th></tr></thead><tbody>${rows}</tbody></table>
  <p class="dim" style="font-weight:800;margin-top:10px">أمثلة للتجميع: 2200 ${starTierHtml(2200)} • 3000 ${starTierHtml(3000)} • 4000 ${starTierHtml(4000)} • 4200 ${starTierHtml(4200)}</p>`}
-window.onyxStarTierHtml=starTierHtml;window.onyxStarTierList=starTierList;
+window.onyxStarTierHtml=starTierHtml;window.onyxStarTierList=starTierList;window.onyxTitleFor=onyxTitleFor;
 /* Edit 128: rooms get shields with swords instead of stars. A room's
    points are its members' average; the shield colour changes every
    1000 average points, 10000 = shiny gold, and above 10000 a second
@@ -948,7 +958,7 @@ window.openPublicProfile=function(name){
     <p class="dim" style="text-align:center;font-weight:800">⏳ بجيب الإحصائيات…</p></div>`:''}
  </section>`;
  w.addEventListener('click',e=>{if(e.target===w)closePublicProfile()});
- document.body.appendChild(w);
+ document.body.appendChild(w);if(campaign)markGroupCampaignSeen();
  if(primary)loadPublicFullStats(r)};
 async function loadPublicFullStats(r){
  let st=null,atok=localStorage.getItem('onyx_admin_token');
@@ -2263,6 +2273,30 @@ setInterval(()=>{repairInline();fixCounts()},1500);
    can ignore it by accident. The header «جروب الموقع» button stays
    available afterwards. */
 const GROUP_ANNOUNCE_URL='https://chat.whatsapp.com/C1mz9OdpvAK0SptvzmiHF0';
+/* Edit 144: one-day encore of the group announcement. On 2026-12-28
+   (Africa/Cairo, i.e. from midnight tonight) every student who enters
+   sees it once more with the new wording -- even if they saw the
+   original -- then never again. Seen state is its own progress flag
+   (syncs across devices) plus a per-account device list, marked the
+   moment it is shown so it truly appears once. A page already open
+   before midnight is not interrupted: it shows on the next entry
+   (reload or login) that day. */
+const GROUP_CAMPAIGN_DATE='2026-12-28';
+function cairoDateKey(){try{let p={};new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).forEach(x=>p[x.type]=x.value);
+ return p.year+'-'+p.month+'-'+p.day}catch(e){return ''}}
+function groupCampaignActive(){return cairoDateKey()===GROUP_CAMPAIGN_DATE}
+function groupCampaignDeviceSeen(){try{let a=JSON.parse(localStorage.getItem('onyx_group_announce_20261228_seen')||'[]');
+ return Array.isArray(a)&&a.includes(groupAnnounceWho())}catch(e){return false}}
+function groupCampaignSeen(){if(!user||accountTypeOf(user)!=='student')return true;
+ try{let[,b]=B();if(b.groupAnnounce20261228Seen)return true}catch(e){}
+ return groupCampaignDeviceSeen()}
+function markGroupCampaignSeen(){try{let a=JSON.parse(localStorage.getItem('onyx_group_announce_20261228_seen')||'[]');
+  if(!Array.isArray(a))a=[];let who=groupAnnounceWho();
+  if(who&&!a.includes(who)){a.push(who);localStorage.setItem('onyx_group_announce_20261228_seen',JSON.stringify(a))}}catch(e){}
+ try{if(user){let[s,b]=B();let changed=false;
+  if(!b.groupAnnounce20261228Seen){b.groupAnnounce20261228Seen=Date.now();changed=true}
+  if(!b.groupAnnounceSeen){b.groupAnnounceSeen=Date.now();changed=true}
+  if(changed)save(s)}}catch(e){}}
 function groupAnnounceWho(){return user?(adminId(user)||String(user).trim().toLowerCase()):null}
 function groupAnnounceDeviceSeen(){try{let a=JSON.parse(localStorage.getItem('onyx_group_announce_seen')||'[]');
  return Array.isArray(a)&&a.includes(groupAnnounceWho())}catch(e){return false}}
@@ -2273,11 +2307,13 @@ function markGroupAnnounceSeen(){try{let a=JSON.parse(localStorage.getItem('onyx
   if(!Array.isArray(a))a=[];let who=groupAnnounceWho();
   if(who&&!a.includes(who)){a.push(who);localStorage.setItem('onyx_group_announce_seen',JSON.stringify(a))}}catch(e){}
  try{if(user){let[s,b]=B();if(!b.groupAnnounceSeen){b.groupAnnounceSeen=Date.now();save(s)}}}catch(e){}}
-window.closeGroupAnnounce=function(){markGroupAnnounceSeen();
- let w=$q('#groupAnnounce');if(w)w.remove();
+window.closeGroupAnnounce=function(){let w=$q('#groupAnnounce');
+ if(w&&w.dataset.campaign)markGroupCampaignSeen();else markGroupAnnounceSeen();
+ if(w)w.remove();
  document.documentElement.style.overflow='';document.body.style.overflow=''};
-function showGroupAnnounce(){if(!user||accountTypeOf(user)!=='student'||$q('#groupAnnounce')||groupAnnounceSeen())return;
- let w=document.createElement('div');w.id='groupAnnounce';
+function showGroupAnnounce(campaign){if(!user||accountTypeOf(user)!=='student'||$q('#groupAnnounce'))return;
+ if(campaign?!groupCampaignActive()||groupCampaignSeen():groupAnnounceSeen())return;
+ let w=document.createElement('div');w.id='groupAnnounce';if(campaign)w.dataset.campaign='1';
  w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
  w.setAttribute('aria-label','إعلان جروب موقع الدفعة على واتساب');
  w.style.cssText='position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,5,20,.68);backdrop-filter:blur(4px)';
@@ -2285,11 +2321,13 @@ function showGroupAnnounce(){if(!user||accountTypeOf(user)!=='student'||$q('#gro
   <div style="width:84px;height:84px;margin:auto;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 12px 32px rgba(37,211,102,.45)">
    <svg viewBox="0 0 24 24" aria-hidden="true" style="width:48px;height:48px;fill:#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg>
   </div>
-  <h2 style="margin:16px 0 8px;font-size:25px;font-weight:900;line-height:1.5">📢 جروب موقع الدفعة على واتساب</h2>
+  ${campaign?`<h2 style="margin:16px 0 8px;font-size:25px;font-weight:900;line-height:1.5">🏆 ادخل جروب الموقع واستلم شهادتك!</h2>
+  <p style="margin:0;font-size:17px;font-weight:800;line-height:1.9">مكافآت وتحديات وشهادات للأبطال، وتدريبات وملخصات أول بأول.<br>ادخل دلوقتي، فايتك كتير! 🔥</p>`
+  :`<h2 style="margin:16px 0 8px;font-size:25px;font-weight:900;line-height:1.5">📢 جروب موقع الدفعة على واتساب</h2>
   <p style="margin:0;font-size:17px;font-weight:800;line-height:1.9">كل جديد عن ONYX، التحديثات، الصدارة، والمسابقات هيوصلك أول بأول. ادخل الجروب وخليك دايمًا في الصورة 🔥</p>
-  <p style="margin:16px 0 0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--gold) 16%,var(--surface));border:2px dashed var(--gold);font-weight:900;line-height:1.85">⚠️ الدخول للجروب من الموقع فقط — من الزرار اللي تحت أو زرار «جروب الموقع» فوق.</p>
+  <p style="margin:16px 0 0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--gold) 16%,var(--surface));border:2px dashed var(--gold);font-weight:900;line-height:1.85">⚠️ الدخول للجروب من الموقع فقط — من الزرار اللي تحت أو زرار «جروب الموقع» فوق.</p>`}
   <a class="pressable" href="${GROUP_ANNOUNCE_URL}" target="_blank" rel="noopener" onclick="closeGroupAnnounce()"
-     style="display:block;margin-top:20px;padding:15px;border-radius:14px;background:#25d366;color:#07351c;font-size:19px;font-weight:900;text-decoration:none;box-shadow:0 10px 26px rgba(37,211,102,.4)">ادخل الجروب من هنا 💬</a>
+     style="display:block;margin-top:20px;padding:15px;border-radius:14px;background:#25d366;color:#07351c;font-size:19px;font-weight:900;text-decoration:none;box-shadow:0 10px 26px rgba(37,211,102,.4)">${campaign?'ادخل الجروب':'ادخل الجروب من هنا 💬'}</a>
   <button type="button" class="pill pressable" style="margin-top:14px;padding:12px 30px;font-weight:900" onclick="closeGroupAnnounce()">تمام، فهمت ✅</button>
   <p class="dim" style="margin:12px 0 0;font-size:13.5px;font-weight:700">الإعلان ده بيظهر مرة واحدة بس — وبعدها تقدر تدخل الجروب في أي وقت من زرار «جروب الموقع» اللي فوق.</p>
  </section>`;
@@ -2300,12 +2338,23 @@ function showGroupAnnounce(){if(!user||accountTypeOf(user)!=='student'||$q('#gro
    Someone already logged in on load waits a few seconds so the initial
    progress pull can bring the seen flag from another device first. */
 let groupAnnounceReadyAt=user?Date.now()+4000:0,groupAnnounceWasUser=!!user;
+/* Edit 144: entering during the campaign day (page load or login)
+   makes this session eligible for the one-day encore; a page left
+   open across midnight waits for the next entry instead. */
+let groupCampaignEligible=groupCampaignActive();
 let groupAnnounceTimer=setInterval(()=>{
- if($q('#groupAnnounce')){clearInterval(groupAnnounceTimer);return}
+ if($q('#groupAnnounce'))return;
  if(!user){groupAnnounceWasUser=false;return}
- if(!groupAnnounceWasUser){groupAnnounceWasUser=true;groupAnnounceReadyAt=Date.now()+700}
+ if(!groupAnnounceWasUser){groupAnnounceWasUser=true;groupAnnounceReadyAt=Date.now()+700;
+  if(groupCampaignActive())groupCampaignEligible=true}
  if(Date.now()<groupAnnounceReadyAt)return;
  if($q('#avatarStep'))return; /* new registration: avatar step first */
+ if(groupCampaignActive()){
+  if(groupCampaignEligible&&!groupCampaignSeen())showGroupAnnounce(true);
+  return}
+ if(cairoDateKey()<GROUP_CAMPAIGN_DATE){
+  if(!groupAnnounceSeen())showGroupAnnounce();
+  return} /* keep watching: midnight may arrive, next entry shows it */
  if(groupAnnounceSeen()){markGroupAnnounceSeen();clearInterval(groupAnnounceTimer);return}
  clearInterval(groupAnnounceTimer);showGroupAnnounce()},500);
 
