@@ -746,8 +746,8 @@ window.lbSet=function(k,v){if(k==='s')lbSubject=v;else lbPeriod=v;lbPage=0;bigVi
    Africa/Cairo (Egypt) time -- never the device timezone. A device set
    to another zone used to start its "day" at a different instant than
    the rest of the cohort (after Cairo midnight the daily board still
-   showed yesterday's points). Daily = 00:00 Cairo, weekly = Monday
-   00:00 Cairo, monthly = 1st 00:00 Cairo, DST-aware via Intl. Ledger
+   showed yesterday's points). Daily = 00:00 Cairo, weekly = Friday
+   00:00 Cairo to Friday, monthly = 25th 00:00 Cairo each month (edit 149), DST-aware via Intl. Ledger
    entries carry epoch timestamps and the server gets this same instant
    as p_from, so local and central rankings cut at the identical
    moment for every student. No SQL change needed. */
@@ -770,10 +770,13 @@ function cairoMidnight(y,m,d){
  return hi}
 function periodStart(p){let o=cairoParts(Date.now());
  if(p==='daily')return cairoMidnight(o.year,o.month,o.day);
- if(p==='weekly'){let dow=(new Date(Date.UTC(o.year,o.month-1,o.day)).getUTCDay()+6)%7;
-  let mon=new Date(Date.UTC(o.year,o.month-1,o.day-dow));
-  return cairoMidnight(mon.getUTCFullYear(),mon.getUTCMonth()+1,mon.getUTCDate())}
- return cairoMidnight(o.year,o.month,1)}
+ if(p==='weekly'){let dow=(new Date(Date.UTC(o.year,o.month-1,o.day)).getUTCDay()+2)%7; /* Edit 149: Friday 00:00 Cairo to Friday */
+  let fri=new Date(Date.UTC(o.year,o.month-1,o.day-dow));
+  return cairoMidnight(fri.getUTCFullYear(),fri.getUTCMonth()+1,fri.getUTCDate())}
+ /* Edit 149: monthly renews on the 25th 00:00 Cairo each month */
+ if(o.day>=25)return cairoMidnight(o.year,o.month,25);
+ let prev=new Date(Date.UTC(o.year,o.month-2,25));
+ return cairoMidnight(prev.getUTCFullYear(),prev.getUTCMonth()+1,25)}
 /* Edit 35: internal localStorage keys (onyx_code_draft_<n> code drafts etc.)
    are not students, and known test accounts never appear in rankings. */
 const LB_INTERNAL=new Set(['user','users','token','admin_token','feedback','reset_codes','user_dates','pinned_msgs','dismissed_build','device_accounts','presence','theme','build','group_announce_seen']);
@@ -1034,7 +1037,7 @@ function renderLeaderboard(){
  `<div class="seg">${[['all','🌟 الكل'],...DATA.map(x=>[x.id,x.icon+' '+x.ar])].map(([id,l])=>`<button class="${lbSubject===id?'on':''}" onclick="lbSet('s','${id}')">${l}</button>`).join('')}</div>
   <div class="seg">${[['daily','📅 يومية'],['weekly','🗓️ أسبوعية'],['monthly','🌙 شهرية']].map(([id,l])=>`<button class="${lbPeriod===id?'on':''}" onclick="lbSet('p','${id}')">${l}</button>`).join('')}</div>
   <div id="lbRows"><p class="dim">بنجيب الترتيب…</p></div>
-  <p class="dim">النقاط بتتحسب من إجاباتك الصح والمحاضرات والامتحانات في كل مادة لوحدها. والفترات (يومية/أسبوعية/شهرية) بتتحسب بتوقيت مصر الثابت للكل — اليومية بتبدأ 12 بالليل بتوقيت مصر مهما كان توقيت جهازك 🕛. وجنب اسمك نجمة مستواك: كل 200 نقطة لون جديد، و2000 ذهبية برّاقة، وفوقها النجوم بتتجمع (جدول الألوان كله في الإعدادات ⚙️).</p>`)+
+  <p class="dim">النقاط بتتحسب من إجاباتك الصح والمحاضرات والامتحانات في كل مادة لوحدها. والفترات (يومية/أسبوعية/شهرية) بتتحسب بتوقيت مصر الثابت للكل — اليومية بتبدأ 12 بالليل، والأسبوعية من الجمعة 12 بالليل للجمعة، والشهرية بتتجدد يوم 25 من كل شهر 12 بالليل — كلها بتوقيت مصر مهما كان توقيت جهازك 🕛. وجنب اسمك نجمة مستواك: كل 200 نقطة لون جديد، و2000 ذهبية برّاقة، وفوقها النجوم بتتجمع (جدول الألوان كله في الإعدادات ⚙️).</p>`)+
  card('👥 صدارة الغرف — متوسط نقاط الأعضاء',
   `${typeof isPrimary==='function'&&isPrimary()?`<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="pill pressable" style="background:var(--surface);box-shadow:var(--shadow);font-weight:900;padding:10px 22px" onclick="printRoomLeaderboardPage()">📄 صدّر صدارة الغرف PDF</button></div>`:''}
    <div id="roomLbRows"><p class="dim">بنجيب ترتيب الغرف…</p></div>
