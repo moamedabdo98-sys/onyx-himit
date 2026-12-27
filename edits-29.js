@@ -976,7 +976,10 @@ window.openPublicProfile=function(name){
     <p class="dim" style="text-align:center;font-weight:800">⏳ بجيب الإحصائيات…</p></div>`:''}
  </section>`;
  w.addEventListener('click',e=>{if(e.target===w)closePublicProfile()});
- document.body.appendChild(w);if(campaign)markGroupCampaignSeen();
+ document.body.appendChild(w);
+ /* Edit 153: a stray `if(campaign)` here (campaign only exists inside
+    showGroupAnnounce) threw ReferenceError before loadPublicFullStats
+    ever ran, so the modal sat on «بجيب الإحصائيات…» forever. */
  if(primary)loadPublicFullStats(r)};
 async function loadPublicFullStats(r){
  /* Edit 151: paint instantly from the leaderboard row (it already
@@ -987,7 +990,8 @@ async function loadPublicFullStats(r){
   right:r.right!=null?r.right:null,ansN:r.solved||0,
   doneN:r.done_n!=null?r.done_n:null,exams:r.exams_n!=null?r.exams_n:null,
   bonus:r.bonus!=null?r.bonus:null,days:r.days||[]};
- paintPublicFullStats(r,st);
+ try{paintPublicFullStats(r,st)}catch(e){let el=$q('#publicFullStats');
+  if(el)el.innerHTML='<h3 style="margin:0 0 10px;text-align:center">👑 إحصائيات كاملة — ليك انت بس</h3><p class="dim" style="text-align:center;font-weight:800">⭐ '+(st.pts||0)+' نقطة — التفاصيل مش متاحة دلوقتي، جرّب تفتح الملف تاني.</p>'}
  let atok=localStorage.getItem('onyx_admin_token');
  if(atok){try{let rr=await rpc('onyx_admin_student_account',{p_aid:'elsamahy',p_token:atok,p_name:r.name},6000);
   if(!rr.err&&rr.v&&$q('#publicProfile'))paintPublicFullStats(r,rr.v)}catch(e){}}}
@@ -1002,7 +1006,7 @@ function paintPublicFullStats(r,st){
    ${stat('📝 '+(st.exams==null?'—':st.exams),'امتحان')}
    ${stat('🔥 '+(typeof streakFromDays==='function'?streakFromDays(st.days):0),'يوم سلسلة')}
   </div>
-  ${window.onyxBreakdownHtml?onyxBreakdownHtml(st):''}
+  ${(()=>{try{return window.onyxBreakdownHtml?onyxBreakdownHtml(st):''}catch(e){return ''}})()}
   ${st.right==null?'<p class="dim" style="font-weight:800;text-align:center">تفاصيل أكتر هتظهر بعد تشغيل ملف SQL الجديد مرة واحدة.</p>':''}
   <button class="pill pressable" style="display:block;margin:16px auto 0;background:var(--gold);color:#2e2203;padding:12px 26px;font-weight:900"
    onclick="closePublicProfile();adminStudentName('${escH(r.name).replace(/'/g,"\\'")}')">👁️ عرض الحساب والشهادة</button>`}

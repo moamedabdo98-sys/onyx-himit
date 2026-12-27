@@ -395,3 +395,6 @@ Prepared by Team: ONYX. التعديلات تتم من خلال reem.
 - Ambient canvas 18 points @ ~11fps (was 36 @ 25fps); no header backdrop-blur on mobile; Tajawal 500 dropped.
 - Logo/institute images resized to display size (index.html 464KB -> 391KB raw, 210KB -> 154KB gzip).
 - No SQL. Points/data untouched.
+
+## التعديل 153 (2026-12-28)
+إصلاح تعليق ملف الطالب من لوحة الصدارة على «بجيب الإحصائيات…»: سطر شارد `if(campaign)` في `openPublicProfile` (campaign موجودة بس جوه showGroupAnnounce) كان بيرمي ReferenceError قبل ما loadPublicFullStats تشتغل أصلًا، فالإحصائيات ما كانتش بتترسم أبدًا رغم إصلاح 151. اتشال السطر، واتحطت حماية try/catch حوالين رسم الإحصائيات وتفصيلة النقط عشان الملف ما يعلقش على تحميل أبدًا. مفيش SQL جديد — آخر ملف v149 واتشغّل خلاص.
