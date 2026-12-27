@@ -2277,9 +2277,13 @@ if(origBigAnswer){window.bigAnswer=function(i){origBigAnswer(i);
    b.removeAttribute('onclick');b.onclick=()=>{window.__quizAdvance&&window.__quizAdvance()}}})},0)}}
 
 /* ---------- question counts text ---------- */
+let __countsCache=null;
 function fixCounts(){try{
- let bank=DATA.reduce((a,x)=>a+allQ(x).length,0),train=DATA.reduce((a,x)=>a+trainQ(x).length,0),
-     code=(typeof CODEQ!=='undefined'?CODEQ.length:0),total=bank+train+code;
+ /* Edit 152: counts are static once data scripts load; computing allQ/
+    trainQ for every subject every 1.5s was a main-thread tax. Cache once. */
+ if(!__countsCache){let bank=DATA.reduce((a,x)=>a+allQ(x).length,0),train=DATA.reduce((a,x)=>a+trainQ(x).length,0),
+     code=(typeof CODEQ!=='undefined'?CODEQ.length:0);__countsCache={bank,train,code,total:bank+train+code}}
+ let {bank,train,code,total}=__countsCache;
  let walker=document.createTreeWalker(document.getElementById('app'),NodeFilter.SHOW_TEXT);
  let nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
  nodes.forEach(n=>{let t=n.nodeValue;
@@ -2288,7 +2292,12 @@ function fixCounts(){try{
      .replace(/سؤال بنك \+/, 'سؤال بنك +').replace(/بنك \+/,'بنك +');
    if(!/المجموع/.test(n.nodeValue))n.nodeValue+=' • المجموع '+total+' سؤال 🎯'}});
 }catch(e){}}
-setInterval(()=>{repairInline();fixCounts()},1500);
+/* Edit 152: was a 1.5s interval scanning every button + text node in
+   #app forever. Now runs only when the app DOM actually changes,
+   debounced, and never while the tab is hidden. */
+(function(){let t=0;const run=()=>{if(document.hidden)return;repairInline();fixCounts()};
+ const obs=new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>{obs.disconnect();try{run()}finally{obs.observe(document.getElementById('app'),{childList:true,subtree:true})}},120)});
+ obs.observe(document.getElementById('app'),{childList:true,subtree:true});run()})();
 
 
 /* ---------- Edit 92: one-time WhatsApp group announcement ----------

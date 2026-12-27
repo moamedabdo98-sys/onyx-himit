@@ -388,3 +388,10 @@ Prepared by Team: ONYX. التعديلات تتم من خلال reem.
 
 ## التعديل 151 (2026-12-28)
 تخفيف الصدارة وملف الطالب بعد بلاغ عبودة إن الموقع تقيل وملف زياد واقف على «بجيب الإحصائيات…» وبيعرض 7370: (1) الصدارة ما بقتش تستنى المزامنة قبل ما تجيب الترتيب، وبتترسم فورًا من الكاش لو موجود وبعدين تتحدث وراها، وصدارة الغرف وبيانات الأصدقاء بييجوا بعدها مش معاها. (2) ملف الطالب بقى يعرض الإحصائيات فورًا من صف الصدارة نفسه (الإجمالي والصح والمحاضرات والامتحانات والبونص والسلسلة موجودين فيه أصلًا) والسيرفر بيحدّث وراه بس، فمفيش وقفة تحميل. (3) الرقم الكبير في الملف بقى إجمالي النقط (زياد 8780) مع سطر «في الفترة دي» لو مختلف، بدل رقم الفترة بس. مفيش SQL جديد.
+
+## Edit 152 — performance (2026-12-28)
+- Service worker is now cache-first for the shell + versioned static files (was network-first: every repeat visit re-downloaded ~640KB gzip). version.txt always network; ?v=<build> navigation network-first (update flow).
+- fixCounts/repairInline: MutationObserver-debounced instead of a 1.5s full-DOM scan; question counts cached once.
+- Ambient canvas 18 points @ ~11fps (was 36 @ 25fps); no header backdrop-blur on mobile; Tajawal 500 dropped.
+- Logo/institute images resized to display size (index.html 464KB -> 391KB raw, 210KB -> 154KB gzip).
+- No SQL. Points/data untouched.
