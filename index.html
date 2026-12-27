@@ -207,7 +207,7 @@ window.addEventListener('error',function(){setTimeout(function(){var a=document.
 setTimeout(function(){var a=document.getElementById('app');if(a&&!a.dataset.rendered){try{if(typeof render==='function'){render();a.dataset.rendered='1';return}}catch(e){}fallback()}},4000);
 window.__onyxMarkRendered=function(){var a=document.getElementById('app');if(a)a.dataset.rendered='1'}})();
 </script>
-<script src="data.js?v=140"></script><script src="code-data.js?v=140"></script><script src="extra-data.js?v=140"></script>
+<script src="data.js?v=141"></script><script src="code-data.js?v=141"></script><script src="extra-data.js?v=141"></script>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 seal.innerHTML=`<svg class="seal anim-seal" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="35%" cy="30%"><stop offset="0" stop-color="#f2dc8a"/><stop offset=".55" stop-color="#c9a227"/><stop offset="1" stop-color="#8a6d14"/></radialGradient><path id="tp" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs><circle cx="50" cy="50" r="48" fill="url(#g)" stroke="#fff8e1" stroke-width="2"/><circle cx="50" cy="50" r="44.5" fill="none" stroke="rgba(90,68,8,.65)" stroke-dasharray="2.5"/><circle cx="50" cy="50" r="29" fill="rgba(138,109,20,.35)" stroke="rgba(255,248,225,.85)" stroke-width="1.4"/><text font-family="Georgia" font-size="10.5" font-weight="800" letter-spacing="2.2" fill="#4a3806"><textPath href="#tp">ABDELRAHMAN ELSAMAHY ★ AE ★</textPath></text><text x="50" y="60" text-anchor="middle" font-family="Georgia" font-size="27" font-weight="900" fill="#fff8e1">AE</text></svg>`;
@@ -1583,32 +1583,50 @@ function mindWrap(t,maxChars,maxLines){
  if(cur)lines.push(cur);
  if(lines.length>maxLines){lines=lines.slice(0,maxLines);lines[maxLines-1]=lines[maxLines-1].replace(/…?$/,'…')}
  return lines}
-function mindMap(x,center,pts){
+function mindMap(x,center,pts,seed){
  pts=(pts||[]).filter(Boolean).slice(0,8);if(!pts.length)return'';
+ const shapes=[['tree','🌳 خريطة شجرة'],['star','⭐ خريطة نجمة'],['cloud','☁️ خريطة سحابة'],['flower','🌸 خريطة وردة'],['sun','☀️ خريطة شمس'],['orbit','🪐 خريطة مدار']];
+ let hash=0;const seedTxt=String(seed==null?center:seed);for(let i=0;i<seedTxt.length;i++)hash=(hash*31+seedTxt.charCodeAt(i))>>>0;
+ const shape=shapes[hash%shapes.length],kind=shape[0];
  const pal=[x.hue,'#c9a227','#0ea5a4','#ec4899','#3b82f6','#f97316','#8b5cf6','#22c55e'];
  const left=pts.filter((_,i)=>i%2===0),right=pts.filter((_,i)=>i%2===1);
- const rows=Math.max(left.length,right.length),W=980,H=150+rows*96,CX=W/2;
- /* Leaf boxes end at x=370 (left) and start at x=610 (right): the
-    240px channel between them is where every branch travels. */
- const geom=(side,row)=>{const w=360,h=80,lx=side<0?10:W-10-w,ly=132+row*96;
+ const rows=Math.max(left.length,right.length),W=980,H=170+rows*96,CX=W/2;
+ const geom=(side,row)=>{const w=360,h=80,lx=side<0?10:W-10-w,ly=150+row*96;
   return{w,h,lx,ly,cy:ly+h/2,ex:side<0?lx+w:lx}};
  const branch=(side,row,ci)=>{
   const{cy,ex}=geom(side,row),col=pal[ci%pal.length];
-  const sx=CX+side*120,sy=84;
-  return `<path d="M ${sx} ${sy} C ${CX+side*70} ${sy+40}, ${ex-side*55} ${cy}, ${ex} ${cy}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+  const sx=CX+side*120,sy=96;
+  const dash=kind==='star'?' stroke-dasharray="2 10"':kind==='orbit'?' stroke-dasharray="12 8"':'';
+  const wave=kind==='cloud'?`M ${sx} ${sy} C ${CX+side*40} ${sy+55}, ${CX+side*95} ${cy-45}, ${ex-side*70} ${cy+18} S ${ex-side*25} ${cy-14}, ${ex} ${cy}`
+   :`M ${sx} ${sy} C ${CX+side*70} ${sy+42}, ${ex-side*55} ${cy}, ${ex} ${cy}`;
+  return `<path d="${wave}" fill="none" stroke="${col}" stroke-width="${kind==='tree'?7:5}" stroke-linecap="round" opacity=".88"${dash}/>
   <circle cx="${ex}" cy="${cy}" r="6" fill="${col}"/>`};
+ const starPts=(cx,cy,r1,r2,n)=>{let a=[];for(let i=0;i<n*2;i++){const r=i%2?r2:r1,t=Math.PI*i/n-Math.PI/2;a.push((cx+r*Math.cos(t)).toFixed(1)+','+(cy+r*Math.sin(t)).toFixed(1))}return a.join(' ')};
+ const leafBg=(lx,ly,w,h,col)=>{
+  const cx=lx+w/2,cy=ly+h/2;
+  if(kind==='cloud')return `<g fill="var(--surface2)" stroke="${col}" stroke-width="2.5"><ellipse cx="${lx+70}" cy="${cy+8}" rx="62" ry="34"/><ellipse cx="${lx+145}" cy="${cy-8}" rx="78" ry="42"/><ellipse cx="${lx+235}" cy="${cy+6}" rx="82" ry="38"/><ellipse cx="${lx+305}" cy="${cy+10}" rx="58" ry="32"/><rect x="${lx+28}" y="${cy-18}" width="${w-56}" height="52" rx="24" stroke="none"/></g>`;
+  if(kind==='star')return `<polygon points="${starPts(cx,cy,196,150,12)}" fill="var(--surface2)" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/><rect x="${lx+18}" y="${ly+8}" width="${w-36}" height="${h-16}" rx="18" style="fill:var(--surface)" opacity=".88"/>`;
+  if(kind==='flower')return `<g fill="${col}" opacity=".28">${[0,60,120,180,240,300].map(a=>`<ellipse cx="${cx+150*Math.cos(a*Math.PI/180)}" cy="${cy+34*Math.sin(a*Math.PI/180)}" rx="52" ry="24" transform="rotate(${a} ${cx+150*Math.cos(a*Math.PI/180)} ${cy+34*Math.sin(a*Math.PI/180)})"/>`).join('')}</g><rect x="${lx}" y="${ly}" width="${w}" height="${h}" rx="34" style="fill:var(--surface2)" stroke="${col}" stroke-width="2.5"/>`;
+  if(kind==='sun')return `<g stroke="${col}" stroke-width="5" stroke-linecap="round" opacity=".75">${[0,45,90,135,180,225,270,315].map(a=>`<line x1="${cx+168*Math.cos(a*Math.PI/180)}" y1="${cy+34*Math.sin(a*Math.PI/180)}" x2="${cx+196*Math.cos(a*Math.PI/180)}" y2="${cy+48*Math.sin(a*Math.PI/180)}"/>`).join('')}</g><rect x="${lx}" y="${ly}" width="${w}" height="${h}" rx="40" style="fill:var(--surface2)" stroke="${col}" stroke-width="2.5"/>`;
+  if(kind==='orbit')return `<ellipse cx="${cx}" cy="${cy}" rx="196" ry="52" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="10 8" transform="rotate(-7 ${cx} ${cy})"/><circle cx="${lx+w-8}" cy="${ly+8}" r="9" fill="${col}"/><rect x="${lx}" y="${ly}" width="${w}" height="${h}" rx="40" style="fill:var(--surface2)" stroke="${col}" stroke-width="2.5"/>`;
+  return `<path d="M ${lx+34} ${ly+h} q 8 -26 -6 -44 M ${lx+w-34} ${ly+h} q -8 -26 6 -44" fill="none" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round"/><rect x="${lx}" y="${ly}" width="${w}" height="${h}" rx="26" style="fill:var(--surface2)" stroke="${col}" stroke-width="2.5"/><text x="${lx+24}" y="${ly+24}" font-size="18">🍃</text>`};
  const leaf=(t,side,row,ci)=>{
   const{w,h,lx,ly,cy}=geom(side,row),col=pal[ci%pal.length];
   const lines=mindWrap(t,40,3),ty=cy-(lines.length-1)*10+5;
-  return `<rect x="${lx}" y="${ly}" width="${w}" height="${h}" rx="18" style="fill:var(--surface2)" stroke="${col}" stroke-width="2.5"/>
-  <text x="${lx+w/2}" y="${ty}" text-anchor="middle" font-size="15.5" font-weight="700" style="fill:var(--text);direction:rtl">${lines.map((l,j)=>`<tspan x="${lx+w/2}" dy="${j?20:0}">${esc(l)}</tspan>`).join('')}</text>`};
- const rootLines=mindWrap(center,36,2);
- return `<div class="mindmap" role="img" aria-label="خريطة ذهنية: ${esc(center)}"><svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+  return leafBg(lx,ly,w,h,col)+
+  `<text x="${lx+w/2}" y="${ty}" text-anchor="middle" font-size="15.5" font-weight="700" style="fill:var(--text);direction:rtl">${lines.map((l,j)=>`<tspan x="${lx+w/2}" dy="${j?20:0}">${esc(l)}</tspan>`).join('')}</text>`};
+ const rootLines=mindWrap(center,34,2),rootText=`<text x="${CX}" y="${72-(rootLines.length-1)*11+6}" text-anchor="middle" font-size="19" font-weight="900" fill="#fff" style="direction:rtl">${rootLines.map((l,j)=>`<tspan x="${CX}" dy="${j?22:0}">${esc(l)}</tspan>`).join('')}</text>`;
+ let root='';
+ if(kind==='star')root=`<polygon points="${starPts(CX,72,205,132,12)}" fill="${x.hue}" stroke="#c9a227" stroke-width="3" stroke-linejoin="round"/>`;
+ else if(kind==='cloud')root=`<g fill="${x.hue}" stroke="#c9a227" stroke-width="3"><ellipse cx="${CX-105}" cy="82" rx="92" ry="42"/><ellipse cx="${CX}" cy="58" rx="118" ry="54"/><ellipse cx="${CX+108}" cy="82" rx="92" ry="42"/></g>`;
+ else if(kind==='flower')root=`<g fill="${x.hue}" opacity=".9">${[0,45,90,135,180,225,270,315].map(a=>`<ellipse cx="${CX+128*Math.cos(a*Math.PI/180)}" cy="${72+42*Math.sin(a*Math.PI/180)}" rx="72" ry="34" transform="rotate(${a} ${CX+128*Math.cos(a*Math.PI/180)} ${72+42*Math.sin(a*Math.PI/180)})"/>`).join('')}</g><ellipse cx="${CX}" cy="72" rx="168" ry="48" fill="${x.hue}" stroke="#c9a227" stroke-width="3"/>`;
+ else if(kind==='sun')root=`<g stroke="#f59e0b" stroke-width="8" stroke-linecap="round">${[0,30,60,90,120,150,180,210,240,270,300,330].map(a=>`<line x1="${CX+178*Math.cos(a*Math.PI/180)}" y1="${72+50*Math.sin(a*Math.PI/180)}" x2="${CX+214*Math.cos(a*Math.PI/180)}" y2="${72+66*Math.sin(a*Math.PI/180)}"/>`).join('')}</g><ellipse cx="${CX}" cy="72" rx="172" ry="50" fill="${x.hue}" stroke="#c9a227" stroke-width="3"/>`;
+ else if(kind==='orbit')root=`<ellipse cx="${CX}" cy="72" rx="228" ry="68" fill="none" stroke="#c9a227" stroke-width="4" stroke-dasharray="12 9" transform="rotate(-8 ${CX} 72)"/><circle cx="${CX+205}" cy="34" r="13" fill="#ec4899"/><ellipse cx="${CX}" cy="72" rx="172" ry="50" fill="${x.hue}" stroke="#c9a227" stroke-width="3"/>`;
+ else root=`<path d="M ${CX-18} 112 q 4 34 -12 52 M ${CX+18} 112 q -4 34 12 52 M ${CX} 112 v52" fill="none" stroke="#8a5a2b" stroke-width="11" stroke-linecap="round"/><ellipse cx="${CX}" cy="72" rx="185" ry="50" fill="${x.hue}"/><ellipse cx="${CX}" cy="72" rx="185" ry="50" fill="none" stroke="#22c55e" stroke-width="4"/><text x="${CX-150}" y="38" font-size="24">🍃</text><text x="${CX+126}" y="38" font-size="24">🍃</text>`;
+ return `<div style="text-align:center;margin:4px 0 2px"><span class="badge" style="background:${x.soft};color:${x.hue};font-size:13px">${shape[1]}</span></div><div class="mindmap" role="img" aria-label="خريطة ذهنية ${shape[1]}: ${esc(center)}"><svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
  ${left.map((t,i)=>branch(-1,i,i*2)).join('')}${right.map((t,i)=>branch(1,i,i*2+1)).join('')}
  ${left.map((t,i)=>leaf(t,-1,i,i*2)).join('')}${right.map((t,i)=>leaf(t,1,i,i*2+1)).join('')}
- <ellipse cx="${CX}" cy="58" rx="185" ry="46" fill="${x.hue}"/>
- <ellipse cx="${CX}" cy="58" rx="185" ry="46" fill="none" stroke="#c9a227" stroke-width="3"/>
- <text x="${CX}" y="${58-(rootLines.length-1)*11+6}" text-anchor="middle" font-size="19" font-weight="900" fill="#fff" style="direction:rtl">${rootLines.map((l,j)=>`<tspan x="${CX}" dy="${j?22:0}">${esc(l)}</tspan>`).join('')}</text>
+ ${root}${rootText}
  </svg></div>
  <details class="mindfull"><summary>🌿 النص الكامل للفروع</summary><ul>${pts.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></details>`}
 function bookDiagram(x,u,i){
@@ -1647,7 +1665,7 @@ function bookTab(x){
  ${forms.length?`<h3>🧮 القوانين في جدول</h3><div class="tblwrap"><table><tr><th style="background:${x.soft};color:${x.hue}">#</th><th style="background:${x.soft};color:${x.hue}">القانون / القاعدة</th></tr>${forms.map((f,j)=>`<tr><td>${j+1}</td><td dir="auto"><b>${esc(typeof f==='string'?f:(f.formula||f.name||JSON.stringify(f)))}</b>${f.notes_ar?' — '+esc(f.notes_ar):''}</td></tr>`).join('')}</table></div>`:''}
  ${codes.length?`<h3>💻 أمثلة كود من الفصل</h3>${codes.map(c=>codeBlock(c,x.id==='cs'?'C++':'C#')).join('')}`:''}
  ${exs.length?`<h3>✅ أمثلة محلولة خطوة خطوة</h3>${exs.map(e=>`<div class="bookcard" style="margin-top:10px"><b>${esc(e.q||e.question||e.title||e.problem||'مثال')}</b><br><b style="color:${x.hue}">الحل:</b> ${esc(e.solution||e.answer||e.explain_ar||'')}</div>`).join('')}`:''}
- ${kps.length?`<h3>🧠 خريطة ذهنية للفصل</h3>${mindMap(x,title(u),kps.slice(0,6))}`:''}
+ ${kps.length?`<h3>🧠 خريطة ذهنية للفصل</h3>${mindMap(x,title(u),kps.slice(0,6),x.id+'-'+i)}`:''}
  ${trigs.length?`<h3>👀 جدول «لو شفت… افتكر» بتاع الفصل</h3><div class="tblwrap"><table><tr><th style="background:${x.soft};color:${x.hue}">لو شفت 👀</th><th style="background:var(--surface2)">افتكر 💡</th></tr>${trigs.map(t=>`<tr><td><b>${esc(trigSee(t))}</b></td><td>${esc(trigRem(t))}</td></tr>`).join('')}</table></div>`:''}
  <div class="bookcard" style="margin-top:18px;background:var(--goodbg);color:var(--good)"><b>🎯 زبدة الفصل لليلة الامتحان:</b> ${esc(bookShort(kps[0]||paras[0]||title(u),220))}</div>
  <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:20px">
@@ -1795,7 +1813,7 @@ ${(u.triggers||[]).length?`<div class="tile" style="margin-top:12px"><b>👀 ل�
 else if(sumMode==='exam')body+=examNight(x);
 else if(sumMode==='qa')body+=x.units.map(u=>`<article class="glass" style="padding:20px"><h3 style="font-weight:900;margin-top:0">${esc(title(u))}</h3>
 ${(u.triggers||[]).map(t=>`<div class="tile" style="margin-top:8px;padding:14px"><b>👀 لو شفت «${esc(trigSee(t))}» — تفتكر إيه؟</b><br><button class="pill pressable" style="background:${x.hue};color:#fff;margin-top:8px" onclick="this.nextElementSibling.style.display='block'">اكشف</button><div style="display:none;margin-top:8px;padding:10px;border-radius:12px;background:var(--goodbg);color:var(--good)">💡 ${esc(trigRem(t))}</div></div>`).join('')||keypts(u).slice(0,4).map(k=>`<div class="tile" style="margin-top:8px;padding:14px"><b>⭐ إيه أهم ما يميز المحاضرة دي؟</b><br><button class="pill pressable" style="background:${x.hue};color:#fff;margin-top:8px" onclick="this.nextElementSibling.style.display='block'">اكشف</button><div style="display:none;margin-top:8px;padding:10px;border-radius:12px;background:var(--goodbg);color:var(--good)">✅ ${esc(k)}</div></div>`).join('')}</article>`).join('');
-else body+=x.units.map(u=>`<article class="glass" style="padding:20px">${mindMap(x,title(u),keypts(u))||`<h3 style="font-weight:900;margin:0">${esc(title(u))}</h3>`}</article>`).join('');
+else body+=x.units.map((u,i)=>`<article class="glass" style="padding:20px">${mindMap(x,title(u),keypts(u),x.id+'-'+i)||`<h3 style="font-weight:900;margin:0">${esc(title(u))}</h3>`}</article>`).join('');
 body+='</div>'}
 else if(curTab==='map'){let pct=x.units.length?Math.round(done/x.units.length*100):0,next=x.units.findIndex((u,i)=>!s.done[id+i]),circ=2*Math.PI*34;
 body=`<div class="glass" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:20px">
@@ -1814,7 +1832,7 @@ ${id==='is'?`<article class="glass" style="margin-top:16px;padding:20px;border:2
 <button class="tile pressable" onclick="curTab='triggers';subject('${id}')"><b>👀 4) لو شفت افتكر</b><br><span class="dim">كلمات مفتاحية توصلك للإجابة</span></button>
 <button class="tile pressable" onclick="curTab='exams';subject('${id}')"><b>📝 5) امتحان</b><br><span class="dim">اختبر نفسك بوقت أو من غير</span></button>
 </div>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:14px;text-align:right">
+<h4 style="margin:16px 0 4px;font-weight:900">🎨 ألوان المادة — كل لون جزء، وكل جزء بيشرح إيه</h4><p class="dim" style="margin:0 0 6px;font-weight:700">اربط اللون بالموضوع في دماغك: دوس على أي لون يوديك لمحاضرته على طول.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:8px;text-align:right">
 ${[['#7c5cff','1) مدخل وأدوار نظم المعلومات','Data / Information / Decision',0],['#f59e0b','2) استراتيجية الأعمال','Porter / Value Chain / BPR',0],['#06b6d4','3) CBIS','People + Technology + Data + Processes',1],['#22c55e','4) IT: أجهزة وبرمجيات وشبكات','ALU / OS / Topology / LAN-WAN',2],['#ec4899','5) قواعد البيانات','DBMS / Primary Key / SQL',3],['#f97316','6) ERP وCRM وSCM','أقسام / عملاء / توريد',4],['#3b82f6','7) التجارة الإلكترونية','B2C / B2B / C2C',5],['#a855f7','8) ذكاء الأعمال والتحليلات','BI / Data Mining / DSS',6],['#ef4444','9) أخلاقيات وخصوصية وأمن','Privacy / Threats / Protection',7],['#14b8a6','10) MIS وLIS وGIS وتطوير النظم','تقارير / مكتبة / خريطة / SDLC',8]].map(a=>`<button class="tile pressable" style="border-top:6px solid ${a[0]}" onclick="curTab='lectures';openUnit=${a[3]};subject('${id}')"><b style="color:${a[0]}">${a[1]}</b><br><span class="dim" dir="ltr">${a[2]}</span></button>`).join('')}
 </div><div style="margin-top:14px;padding:14px;border-radius:14px;background:var(--surface2);text-align:center;font-weight:900;line-height:2">
 <span class="darkpill">Data بيانات خام</span> ← معالجة ← <span class="darkpill">Information معلومات</span> ← فهم وخبرة ← <span class="darkpill">Knowledge معرفة</span> ← <span class="darkpill">Decision قرار ✅</span><br>
@@ -1832,6 +1850,35 @@ else if(curTab==='tables'){let rows=x.units.flatMap(u=>[...(u.formulas||[]).map(
 body=`<p class="dim" style="font-weight:700">جداول واسكيمات ${x.ar} في مكان واحد 🖼️</p><div style="display:grid;gap:16px">
 <article class="card" style="padding:0;overflow:hidden"><h3 style="padding:16px 20px 0;font-weight:900">📊 أهم القواعد والأفكار</h3><div class="tblwrap" style="padding:12px"><table><tr><th style="background:var(--surface2)">الوحدة</th><th style="background:${x.soft};color:${x.hue}">القاعدة / الفكرة</th></tr>
 ${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div></article>
+${id==='is'?`<article class="card"><h3 style="font-weight:900">🌟 أنظمة عامة: Input ← Processing ← Output</h3><div class="tblwrap"><table><tr><th>النظام</th><th>Input المدخلات</th><th>Processing المعالجة</th><th>Output المخرجات</th></tr>
+<tr><td>التكييف</td><td>حرارة الغرفة والحرارة المطلوبة</td><td>التحكم في التبريد</td><td>غرفة مبردة</td></tr>
+<tr><td>الغسالة</td><td>ملابس وماء ومسحوق</td><td>الغسيل والشطف</td><td>ملابس نظيفة</td></tr>
+<tr><td>المصعد</td><td>اختيار الدور</td><td>تحريك المصعد</td><td>الوصول للدور المختار</td></tr>
+<tr><td>فلترة المياه</td><td>ماء متسخ</td><td>إزالة الشوائب</td><td>ماء نظيف</td></tr>
+<tr><td>فرامل السيارة</td><td>الضغط على الدواسة</td><td>تطبيق قوة الكبح</td><td>انخفاض السرعة</td></tr>
+<tr><td>الباب التلقائي</td><td>اكتشاف الحركة</td><td>تشغيل المحرك</td><td>فتح الباب</td></tr></table></div></article>
+<article class="card"><h3 style="font-weight:900">☁️ Data ← Information ← Knowledge بمثالين</h3><div class="tblwrap"><table><tr><th>المرحلة</th><th>مثال الدرجات</th><th>مثال الغياب</th></tr>
+<tr><td>Data بيانات خام</td><td>65، 82، 91، 74، 58</td><td>100 طالب و30 غائبًا</td></tr>
+<tr><td>Information معلومات</td><td>المتوسط = 74</td><td>نسبة الغياب 30%</td></tr>
+<tr><td>Knowledge معرفة</td><td>الأداء مقبول وبعض الطلاب يحتاجون دعمًا</td><td>أعلى من المعتاد 5% فهناك مشكلة تحتاج تحقيقًا</td></tr></table></div>
+<p style="font-weight:800">Data Formats: Numbers • Text • Images • Audio • Video</p></article>
+<article class="card"><h3 style="font-weight:900">⭐ معايير جودة المعلومات العشرة — الكلمة والموقف</h3><div class="tblwrap"><table><tr><th>المعيار</th><th>المقصود بيه</th><th>موقف يوضحه</th></tr>
+<tr><td>Timeliness التوقيت</td><td>متاحة في الوقت المناسب للقرار</td><td>إعلان الجدول بعد بدء الامتحان</td></tr>
+<tr><td>Accuracy الدقة</td><td>صحيحة وخالية من الأخطاء</td><td>عرض 58 بدل الدرجة الحقيقية 85</td></tr>
+<tr><td>Completeness الاكتمال</td><td>تشمل كل اللازم للقرار</td><td>جدول بلا أرقام غرف</td></tr>
+<tr><td>Accessibility سهولة الوصول</td><td>سهلة للمصرح لهم بالصيغة المناسبة</td><td>تعذر فتح صفحة النتائج</td></tr>
+<tr><td>Flexibility المرونة</td><td>تصلح لأغراض مختلفة</td><td>تقرير درجات للمتوسطات والدعم والمقارنة</td></tr>
+<tr><td>Relevance الصلة</td><td>مرتبطة بالمشكلة أو القرار</td><td>رواتب مدرسين عند اختيار مقرر</td></tr>
+<tr><td>Reliability الموثوقية</td><td>من مصادر وطرق جمع موثوقة</td><td>رسالة امتحان من حساب مجهول</td></tr>
+<tr><td>Security الأمان</td><td>محمية من غير المصرح لهم</td><td>رؤية سجلات أكاديمية لغيرك</td></tr>
+<tr><td>Simplicity البساطة</td><td>بسيطة وسهلة الفهم</td><td>أكواد مربكة بلا شرح</td></tr>
+<tr><td>Verifiability قابلية التحقق</td><td>قابلة للفحص والتحقق</td><td>متوسط بلا درجات أصلية للفحص</td></tr></table></div></article>
+<article class="card"><h3 style="font-weight:900">🌳 مكونات CBIS في خمسة أنظمة</h3><div class="tblwrap"><table><tr><th>المكون</th><th>ATM</th><th>المكتبة</th><th>المستشفى</th><th>تسجيل الجامعة</th><th>التسوق الإلكتروني</th></tr>
+<tr><td>People</td><td>عميل وموظف بنك</td><td>أمين مكتبة وطالب</td><td>طبيب وممرضة ومريض</td><td>طالب ومسجل جامعة</td><td>عميل وبائع</td></tr>
+<tr><td>Technology</td><td>ماكينة ATM وبرمجيات بنك</td><td>نظام إدارة مكتبة وحواسيب</td><td>نظام مستشفى وحواسيب</td><td>نظام تسجيل وحواسيب</td><td>موقع أو تطبيق هاتف</td></tr>
+<tr><td>Data</td><td>رقم حساب ورصيد وPIN</td><td>رقم كتاب وطالب وسجلات استعارة</td><td>رقم مريض وسجلات طبية</td><td>رقم طالب وبيانات مقررات</td><td>حساب عميل ومنتجات وطلبات</td></tr>
+<tr><td>Processes</td><td>سحب واستعلام عن الرصيد</td><td>استعارة وإرجاع كتب</td><td>تسجيل مريض وحجز مواعيد</td><td>تسجيل وإضافة وحذف مقررات</td><td>بحث وإنشاء طلب ودفع</td></tr></table></div>
+<p style="font-weight:800">People أول وأهم مكون — أدوارهم: Analyzing، Designing، Developing، Using • Technology = Hardware + Software + Networks • قواعد البيانات: Relational وNoSQL (Document وGraph) • الإجراءات الجيدة: سرعة وتكلفة أقل وموارد أكفأ وتكيف أسهل.</p></article>`:''}
 ${id==='is'?`<article class="card"><h3 style="font-weight:900">CBIS وهرم النظم</h3><div class="tblwrap"><table><tr><th>المستوى</th><th>النظام</th><th>مثال</th></tr>
 <tr><td>تشغيلي</td><td>TPS</td><td>تسجيل مبيعات</td></tr><tr><td>إداري</td><td>MIS / DSS</td><td>تقارير ودعم قرار</td></tr>
 <tr><td>استراتيجي</td><td>ESS</td><td>قرارات الإدارة العليا</td></tr><tr><td>تكامل</td><td>ERP / CRM / SCM</td><td>موارد / عملاء / توريد</td></tr></table></div></article>`:''}
@@ -2337,7 +2384,7 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
    ⚠️ كل تعديل جديد: زوّد ONYX_BUILD هنا وحدّث version.txt لنفس الرقم قبل الرفع. */
 (function(){
  if(location.protocol==='file:')return;
- const ONYX_BUILD=140;
+ const ONYX_BUILD=141;
  let shownFor=0,lastCheck=0;
  function dismissed(){try{return parseInt(localStorage.getItem('onyx_dismissed_build')||'0',10)||0}catch(e){return 0}}
  function show(remote){
@@ -2376,4 +2423,4 @@ render();if(window.__onyxMarkRendered)__onyxMarkRendered();
   setTimeout(()=>{let d=document.createElement('div');d.id='newVer';d.innerHTML='<b>✅ اتحدثت لآخر نسخة — بالتوفيق 🎓</b><button type="button">تمام</button>';
    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},800)}}catch(e){}
 })();
-</script><script src="big-update.js?v=140"></script><script src="gen-questions.js?v=140"></script><script src="is-questions.js?v=140"></script><script src="edits-29.js?v=140"></script></body></html>
+</script><script src="big-update.js?v=141"></script><script src="gen-questions.js?v=141"></script><script src="is-questions.js?v=141"></script><script src="is-week2-questions.js?v=141"></script><script src="edits-29.js?v=141"></script></body></html>
