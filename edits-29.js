@@ -844,7 +844,7 @@ function sessionExpired(){try{syncWarn()}catch(e){}
 async function leaderboardRows(){
  /* Edit 36: pull-merge first, so a fresh phone shows the account's real
     points instead of its empty local copy. */
- try{await syncProgress(true);ledgerTick();await syncLedger()}catch(e){} /* Edit 37: push own progress+ledger before ranking */
+ try{ledgerTick();syncLedger()}catch(e){} /* Edit 151: never block the board on sync; local unsynced points are added in the merge below */
  let from=periodStart(lbPeriod),byName=new Map();
  /* local device accounts first (always correct for this device, incl. admin) */
  localAccountNames().forEach(rawName=>{
@@ -877,8 +877,12 @@ async function leaderboardRows(){
    let cpts=Math.min(cap,Math.max(0,+o.pts||0));
    if(cur&&o.computed!=null&&cur.cap>+o.computed)
      cpts=Math.min(cap,cpts+(cur.cap-+o.computed));
-   if(!cur)byName.set(o.name,{name:o.name,pts:cpts,solved:+o.solved||0,avatar:o.avatar});
-   else{cur.pts=cpts;cur.solved=Math.max(cur.solved||0,+o.solved||0);if(!cur.avatar)cur.avatar=o.avatar}})}catch(e){}
+   let full={computed:o.computed!=null?+o.computed:null,right:o.right!=null?+o.right:null,
+    done_n:o.done_n!=null?+o.done_n:null,exams_n:o.exams_n!=null?+o.exams_n:null,
+    bonus:o.bonus!=null?+o.bonus:null,days:o.days||[]};
+   if(!cur)byName.set(o.name,{name:o.name,pts:cpts,solved:+o.solved||0,avatar:o.avatar,...full});
+   else{cur.pts=cpts;cur.solved=Math.max(cur.solved||0,+o.solved||0);Object.assign(cur,full);
+    if(!cur.avatar)cur.avatar=o.avatar}})}catch(e){}
  return [...byName.values()].sort((a,b)=>b.pts-a.pts||(b.solved||0)-(a.solved||0)||a.name.localeCompare(b.name))}
 /* Edit 45: the same room showed twice -- once as its name (ONYX) and once
    as its code (ROOM-895941, which is exactly the code derived from ONYX):
@@ -964,7 +968,8 @@ window.openPublicProfile=function(name){
   <button type="button" aria-label="اقفل" onclick="closePublicProfile()" style="position:absolute;top:12px;inset-inline-end:12px;background:none;border:0;font-size:22px;cursor:pointer;color:inherit">✕</button>
   ${r.avatar&&/^data:image\//.test(r.avatar)?`<img src="${escH(r.avatar)}" alt="" style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:4px solid var(--gold)">`:'<div style="font-size:84px;line-height:1">👤</div>'}
   <h2 style="margin:12px 0 4px;font-size:26px;font-weight:900">${escH(r.name)}${adminBadge(r.name)}</h2>
-  <div style="font-size:30px;font-weight:900;margin:8px 0 18px">⭐ ${r.pts||0}${starTierHtml(r.pts||0)}</div>
+  <div style="font-size:30px;font-weight:900;margin:8px 0 4px">⭐ ${r.computed!=null?r.computed:(r.pts||0)}${starTierHtml(r.computed!=null?r.computed:(r.pts||0))}</div>
+  <p class="dim" style="font-weight:800;margin:0 0 14px">إجمالي النقط${r.computed!=null&&r.pts!=null&&r.computed!==r.pts?' • في الفترة دي: '+r.pts:''}</p>
   <div id="publicFriendAction">${publicFriendActionHtml(r.name)}</div>
   ${primary?`<div id="publicFullStats" style="margin-top:22px;text-align:start">
     <h3 style="margin:0 0 10px;text-align:center">👑 إحصائيات كاملة — ليك انت بس</h3>
@@ -974,10 +979,19 @@ window.openPublicProfile=function(name){
  document.body.appendChild(w);if(campaign)markGroupCampaignSeen();
  if(primary)loadPublicFullStats(r)};
 async function loadPublicFullStats(r){
- let st=null,atok=localStorage.getItem('onyx_admin_token');
- if(atok){try{let rr=await rpc('onyx_admin_student_account',{p_aid:'elsamahy',p_token:atok,p_name:r.name},15000);
-  if(!rr.err&&rr.v)st=rr.v}catch(e){}}
- if(!st)st={pts:r.pts||0,solved:r.solved||0,right:null,ansN:r.solved||0,doneN:null,exams:null,bonus:null,days:[]};
+ /* Edit 151: paint instantly from the leaderboard row (it already
+    carries computed/right/done_n/exams_n/bonus/days); the admin RPC
+    only refreshes in the background, so the modal never sits on
+    «بجيب الإحصائيات…» waiting for a slow server. */
+ let st={pts:r.computed!=null?r.computed:(r.pts||0),solved:r.solved||0,
+  right:r.right!=null?r.right:null,ansN:r.solved||0,
+  doneN:r.done_n!=null?r.done_n:null,exams:r.exams_n!=null?r.exams_n:null,
+  bonus:r.bonus!=null?r.bonus:null,days:r.days||[]};
+ paintPublicFullStats(r,st);
+ let atok=localStorage.getItem('onyx_admin_token');
+ if(atok){try{let rr=await rpc('onyx_admin_student_account',{p_aid:'elsamahy',p_token:atok,p_name:r.name},6000);
+  if(!rr.err&&rr.v&&$q('#publicProfile'))paintPublicFullStats(r,rr.v)}catch(e){}}}
+function paintPublicFullStats(r,st){
  let el=$q('#publicFullStats');if(!el)return;
  let stat=(n,label)=>`<div class="glass" style="padding:12px;text-align:center"><div style="font-size:22px;font-weight:900">${n}</div><div class="dim" style="font-size:13px;font-weight:700">${label}</div></div>`;
  el.innerHTML=`<h3 style="margin:0 0 10px;text-align:center">👑 إحصائيات كاملة — ليك انت بس</h3>
@@ -1053,11 +1067,13 @@ function renderLeaderboard(){
    <div id="roomLbRows"><p class="dim">بنجيب ترتيب الغرف…</p></div>
    <p class="dim">نقاط الغرفة = مجموع نقاط كل أعضائها ÷ عددهم، عشان الغرفة الصغيرة الشاطرة تنافس الكبيرة بعدل ⚖️ وجنب اسم الغرفة درعها ⚔️: لونه بيتغير كل 1000 نقطة متوسط، و10000 درع ذهبي برّاق وبعدها درع تاني، وعدد السيوف اللي ورا الدرع = عدد أعضاء الغرفة (جدول الدروع كله في الإعدادات ⚙️).</p>`)+'</section>';
  if(isAdmin&&window.paintAdminDayBoard)paintAdminDayBoard();
- roomLeaderboardRows().then(rows=>{roomLbCache=rows;
-  roomLbPage=Math.max(0,Math.min(Math.max(0,Math.ceil(rows.length/LB_PAGE)-1),roomLbPage));paintRoomLbRows()});
- Promise.all([leaderboardRows(),friendData()]).then(([rows,fd])=>{
-  setFriendState(fd);lbCache=rows;
+ if(lbCache.length)paintLbRows(); /* Edit 151: instant paint from cache, refresh behind it */
+ if(roomLbCache.length)paintRoomLbRows();
+ setTimeout(()=>{roomLeaderboardRows().then(rows=>{roomLbCache=rows;
+  roomLbPage=Math.max(0,Math.min(Math.max(0,Math.ceil(rows.length/LB_PAGE)-1),roomLbPage));paintRoomLbRows()})},250);
+ leaderboardRows().then(rows=>{lbCache=rows;
   lbPage=Math.max(0,Math.min(Math.max(0,Math.ceil(rows.length/LB_PAGE)-1),lbPage));paintLbRows()});
+ friendData().then(fd=>{setFriendState(fd);paintLbRows()});
 }
 function buildDeck(){flashDeck=[];
  DATA.filter(x=>flashSub==='all'||x.id===flashSub).forEach(x=>x.units.forEach(u=>(u.triggers||[]).forEach(t=>{
