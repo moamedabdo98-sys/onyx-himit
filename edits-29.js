@@ -2278,23 +2278,24 @@ const GROUP_ANNOUNCE_URL='https://chat.whatsapp.com/C1mz9OdpvAK0SptvzmiHF0';
    sees it once more with the new wording -- even if they saw the
    original -- then never again. Seen state is its own progress flag
    (syncs across devices) plus a per-account device list, marked the
-   moment it is shown so it truly appears once. A page already open
-   before midnight is not interrupted: it shows on the next entry
-   (reload or login) that day. */
+   moment it is shown so it truly appears once. Edit 148: Abouda reported it never appeared -- the eligibility gate
+   excluded any page open across midnight (and any resumed PWA tab)
+   for the whole day. Gate removed, seen keys rotated to v2 so
+   everyone gets it once today, marked on show. */
 const GROUP_CAMPAIGN_DATE='2026-12-28';
 function cairoDateKey(){try{let p={};new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).forEach(x=>p[x.type]=x.value);
  return p.year+'-'+p.month+'-'+p.day}catch(e){return ''}}
 function groupCampaignActive(){return cairoDateKey()===GROUP_CAMPAIGN_DATE}
-function groupCampaignDeviceSeen(){try{let a=JSON.parse(localStorage.getItem('onyx_group_announce_20261228_seen')||'[]');
+function groupCampaignDeviceSeen(){try{let a=JSON.parse(localStorage.getItem('onyx_group_announce_20261228_v2_seen')||'[]');
  return Array.isArray(a)&&a.includes(groupAnnounceWho())}catch(e){return false}}
 function groupCampaignSeen(){if(!user||accountTypeOf(user)!=='student')return true;
- try{let[,b]=B();if(b.groupAnnounce20261228Seen)return true}catch(e){}
+ try{let[,b]=B();if(b.groupAnnounce20261228V2Seen)return true}catch(e){}
  return groupCampaignDeviceSeen()}
-function markGroupCampaignSeen(){try{let a=JSON.parse(localStorage.getItem('onyx_group_announce_20261228_seen')||'[]');
+function markGroupCampaignSeen(){try{let a=JSON.parse(localStorage.getItem('onyx_group_announce_20261228_v2_seen')||'[]');
   if(!Array.isArray(a))a=[];let who=groupAnnounceWho();
-  if(who&&!a.includes(who)){a.push(who);localStorage.setItem('onyx_group_announce_20261228_seen',JSON.stringify(a))}}catch(e){}
+  if(who&&!a.includes(who)){a.push(who);localStorage.setItem('onyx_group_announce_20261228_v2_seen',JSON.stringify(a))}}catch(e){}
  try{if(user){let[s,b]=B();let changed=false;
-  if(!b.groupAnnounce20261228Seen){b.groupAnnounce20261228Seen=Date.now();changed=true}
+  if(!b.groupAnnounce20261228V2Seen){b.groupAnnounce20261228V2Seen=Date.now();changed=true}
   if(!b.groupAnnounceSeen){b.groupAnnounceSeen=Date.now();changed=true}
   if(changed)save(s)}}catch(e){}}
 function groupAnnounceWho(){return user?(adminId(user)||String(user).trim().toLowerCase()):null}
@@ -2316,7 +2317,7 @@ function showGroupAnnounce(campaign){if(!user||accountTypeOf(user)!=='student'||
  let w=document.createElement('div');w.id='groupAnnounce';if(campaign)w.dataset.campaign='1';
  w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
  w.setAttribute('aria-label','إعلان جروب موقع الدفعة على واتساب');
- w.style.cssText='position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,5,20,.68);backdrop-filter:blur(4px)';
+ w.style.cssText='position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,5,20,.68);backdrop-filter:blur(4px)';
  w.innerHTML=`<section class="glass anim-pop" style="max-width:520px;width:100%;padding:28px 24px;max-height:92vh;overflow:auto;text-align:center;border-radius:24px;border:2px solid #25d366">
   <div style="width:84px;height:84px;margin:auto;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 12px 32px rgba(37,211,102,.45)">
    <svg viewBox="0 0 24 24" aria-hidden="true" style="width:48px;height:48px;fill:#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg>
@@ -2333,24 +2334,24 @@ function showGroupAnnounce(campaign){if(!user||accountTypeOf(user)!=='student'||
  </section>`;
  document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';
  document.body.appendChild(w);
+ if(campaign)markGroupCampaignSeen(); /* Edit 148: mark on show, as specified */
  let a=w.querySelector('a');if(a)a.focus({preventScroll:true})}
 /* Wait for login/registration (and the avatar step for new accounts).
    Someone already logged in on load waits a few seconds so the initial
    progress pull can bring the seen flag from another device first. */
-let groupAnnounceReadyAt=user?Date.now()+4000:0,groupAnnounceWasUser=!!user;
+let groupAnnounceReadyAt=user?Date.now()+(groupCampaignActive()?1200:4000):0,groupAnnounceWasUser=!!user;
 /* Edit 144: entering during the campaign day (page load or login)
    makes this session eligible for the one-day encore; a page left
    open across midnight waits for the next entry instead. */
-let groupCampaignEligible=groupCampaignActive();
 let groupAnnounceTimer=setInterval(()=>{
  if($q('#groupAnnounce'))return;
  if(!user){groupAnnounceWasUser=false;return}
  if(!groupAnnounceWasUser){groupAnnounceWasUser=true;groupAnnounceReadyAt=Date.now()+700;
-  if(groupCampaignActive())groupCampaignEligible=true}
+}
  if(Date.now()<groupAnnounceReadyAt)return;
  if($q('#avatarStep'))return; /* new registration: avatar step first */
  if(groupCampaignActive()){
-  if(groupCampaignEligible&&!groupCampaignSeen())showGroupAnnounce(true);
+  if(!groupCampaignSeen())showGroupAnnounce(true); /* Edit 148: no eligibility gate -- a page open across midnight shows it too */
   return}
  if(cairoDateKey()<GROUP_CAMPAIGN_DATE){
   if(!groupAnnounceSeen())showGroupAnnounce();
