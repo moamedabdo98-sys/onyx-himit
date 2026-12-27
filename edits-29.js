@@ -770,13 +770,23 @@ function cairoMidnight(y,m,d){
  return hi}
 function periodStart(p){let o=cairoParts(Date.now());
  if(p==='daily')return cairoMidnight(o.year,o.month,o.day);
+ let start;
  if(p==='weekly'){let dow=(new Date(Date.UTC(o.year,o.month-1,o.day)).getUTCDay()+2)%7; /* Edit 149: Friday 00:00 Cairo to Friday */
   let fri=new Date(Date.UTC(o.year,o.month-1,o.day-dow));
-  return cairoMidnight(fri.getUTCFullYear(),fri.getUTCMonth()+1,fri.getUTCDate())}
- /* Edit 149: monthly renews on the 25th 00:00 Cairo each month */
- if(o.day>=25)return cairoMidnight(o.year,o.month,25);
- let prev=new Date(Date.UTC(o.year,o.month-2,25));
- return cairoMidnight(prev.getUTCFullYear(),prev.getUTCMonth()+1,25)}
+  start=cairoMidnight(fri.getUTCFullYear(),fri.getUTCMonth()+1,fri.getUTCDate())}
+ else{ /* Edit 149: monthly renews on the 25th 00:00 Cairo each month */
+  if(o.day>=25)start=cairoMidnight(o.year,o.month,25);
+  else{let prev=new Date(Date.UTC(o.year,o.month-2,25));
+   start=cairoMidnight(prev.getUTCFullYear(),prev.getUTCMonth()+1,25)}}
+ /* Edit 150: the FIRST weekly/monthly period contains launch day
+    (Thu 2026-12-24). The seeded 25th baseline equalled the 26th
+    baseline for every account (reconstructed Friday daily board was
+    zero), so starting at Fri 25th silently dropped every point earned
+    Thu+Fri (Ziad 1410 of 8780). Starting this first period at launch
+    midnight makes weekly/monthly equal the real total for everyone;
+    from Fri 2027-01-01 / 25 Jan the exact midnight baselines apply. */
+ if(start===cairoMidnight(2026,12,25))return cairoMidnight(2026,12,24);
+ return start}
 /* Edit 35: internal localStorage keys (onyx_code_draft_<n> code drafts etc.)
    are not students, and known test accounts never appear in rankings. */
 const LB_INTERNAL=new Set(['user','users','token','admin_token','feedback','reset_codes','user_dates','pinned_msgs','dismissed_build','device_accounts','presence','theme','build','group_announce_seen']);
