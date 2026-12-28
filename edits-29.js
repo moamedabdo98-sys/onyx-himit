@@ -2,6 +2,16 @@
    Loaded after big-update.js; overrides/wraps globals, never edits data. */
 (function(){
 'use strict';
+/* Edit 155: IS weeks 9+10 cancelled by the doctor (Abouda 2026-12-28):
+   SDLC (week 9, book ch.9) + MIS/LIS/GIS (week 10 lecture) removed.
+   Unit spliced here (after gen/is-questions loaded) so generated-question
+   indices never shift; extraQ filters unit-8 questions and allQ/trainQ
+   keep original progress keys via oi, so saved progress/points for the
+   remaining questions are untouched. */
+try{var __isSub=DATA.find(function(v){return v.id==='is'});
+ if(__isSub){__isSub.units=__isSub.units.filter(function(u){return (u.week||0)<9});
+  if(__isSub.subject_triggers)__isSub.subject_triggers=__isSub.subject_triggers.filter(function(t){return !/\b(GIS|LIS|SDLC)\b/.test(JSON.stringify(t))});}}catch(e){}
+
 const $q=s=>document.querySelector(s), $$q=s=>[...document.querySelectorAll(s)];
 const OWNER_WA='MjAxMDY2NDc3MDYx'; /* encoded, never displayed */
 const escH=s=>String(s??'').replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
