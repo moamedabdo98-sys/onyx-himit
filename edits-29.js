@@ -2476,6 +2476,13 @@ window.printDayBoard=function(){
  lbCache=dayBoardRows.filter(r=>(+r.pts||0)>0);printLeaderboardPage()};
 
 
+/* Edit 157: IS week-9 (SDLC) unit inserted before week 10, so the
+   week-10 done flag moves is8 -> is9 once per device. Points/progress
+   question indices are untouched (generated count/order unchanged). */
+try{if(!localStorage.getItem('onyx_edit157_isunit')){
+  if(typeof s!=='undefined'&&s&&s.done&&s.done.is8&&!s.done.is9){s.done.is9=s.done.is8;delete s.done.is8;if(typeof save==='function')save();}
+  localStorage.setItem('onyx_edit157_isunit','1');}}catch(e){}
+
 /* ---------- init ---------- */
 buildHeader();paintChrome();heartbeat();ledgerTick();syncLedger();
 if(user&&lastView&&lastView.view==='home')render();

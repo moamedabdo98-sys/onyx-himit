@@ -31,6 +31,14 @@
      progress indices do not shift. */
   function cap(s, n) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
   function title(u) { return (u && (u.title_ar || u.title || u.title_en)) || 'محاضرة'; }
+  /* Edit 157: topic label for association questions, source-free. */
+  function topicOf(u) {
+    return cap(title(u), 90)
+      .replace(/^(Chapter|Lecture|Unit|Week)\s*[0-9]+\s*[.:—–-]?\s*/i, '')
+      .replace(/^(الفصل|المحاضرة|محاضرة|الأسبوع|اسبوع)\s*\S+\s*[:：—–-]?\s*/, '')
+      .replace(/\s*\([^)]*(Week|أسبوع|محاضرة|slides)[^)]*\)\s*/gi, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
   /* Edit 125: generated questions never reveal their source — strip
      lecture/chapter/week/page/sheet references from question, choices,
      answer and explanation alike (same transform, so answer still
@@ -252,19 +260,32 @@
       (u.key_points || u.key_ideas || []).forEach(function (k) { kps.push({ k: String(k).trim(), ui: ui }); });
     });
     if (!kps.length) return;
-    var terms = [];
+    var terms = [], termDefs = [];
     kps.forEach(function (o) {
       var m = o.k.match(/^([^=:\n]{2,45}?)\s*(?:=|:|—|–)\s*(.{15,})$/s);
       if (m) {
         var term = m[1].trim(), def = m[2].trim();
-        if (term.length <= 34 && term.indexOf('؟') < 0 && !/^[0-9]/.test(term)) { o.term = term; o.def = def; terms.push(term); }
+        if (term.length <= 34 && term.indexOf('؟') < 0 && !/^[0-9]/.test(term)) { o.term = term; o.def = def; terms.push(term); termDefs.push(def); }
       }
     });
+    /* Edit 157: the old bank stem quoted the opening words of the correct
+       choice («أنهي فكرة بتكمل: IS definition keywords: collect…»), so the
+       answer was readable from the stem by prefix matching. Replaced with
+       real questions at the SAME generated index (progress keys are
+       index-based, so order/count must not change): term points ask for
+       the term's description among other descriptions; statement points
+       ask which idea belongs to the topic, distractors from other topics.
+       Definition/fill-blank stems blank out the term itself if the
+       definition repeats it. */
     kps.forEach(function (o, i) {
       var seed = x.id + ':kp:' + i, ut = cap(title(x.units[o.ui]), 60), c;
-      c = makeChoices(o.k, [kps.filter(function (p) { return p.ui !== o.ui; }).map(function (p) { return p.k; })], seed + 'm');
-      var cueWords = o.k.split(/\s+/), cue = cueWords.slice(0, Math.max(2, Math.min(6, Math.floor(cueWords.length / 3)))).join(' ');
-      if (c) addExtra(x.id, 'bank', o.ui, 'exam-mcq', 'أنهي فكرة بتكمل: «' + cap(cue, 70) + '…»؟', c.choices, c.answer, cap(o.k, 160));
+      if (o.term) {
+        c = makeChoices(o.def, [termDefs], seed + 'm');
+        if (c) addExtra(x.id, 'bank', o.ui, 'exam-mcq', 'إيه الوصف الصح لـ«' + o.term + '»؟', c.choices, c.answer, cap(o.k, 160));
+      } else {
+        c = makeChoices(o.k, [kps.filter(function (p) { return p.ui !== o.ui; }).map(function (p) { return p.k; })], seed + 'm');
+        if (c) addExtra(x.id, 'bank', o.ui, 'exam-mcq', 'أنهي فكرة مرتبطة بموضوع «' + topicOf(x.units[o.ui]) + '»؟', c.choices, c.answer, cap(o.k, 160));
+      }
       if (o.term) {
         c = makeChoices(o.term, [terms], seed + 't');
         if (!c) return;
@@ -912,8 +933,8 @@
       if (sentCount[norm(o.s)] > 1) return;
       var ut = cap(title(x.units[o.ui]), 60);
       var c = makeChoices(o.s, [sents.filter(function (p) { return p.ui !== o.ui; }).map(function (p) { return p.s; })], x.id + ':sum:' + i);
-      var sWords = o.s.split(/\s+/), sCue = sWords.slice(0, Math.max(3, Math.min(7, Math.floor(sWords.length / 3)))).join(' ');
-      addExtra(x.id, i % 2 ? 'training' : 'bank', o.ui, 'exam-mcq', 'أنهي جملة بتكمل: «' + cap(sCue, 80) + '…»؟', c.choices, c.answer, cap(o.s, 170));
+      /* Edit 157: was «أنهي جملة بتكمل: <opening words>» — prefix leak. */
+      addExtra(x.id, i % 2 ? 'training' : 'bank', o.ui, 'exam-mcq', 'أنهي جملة مرتبطة بموضوع «' + topicOf(x.units[o.ui]) + '»؟', c.choices, c.answer, cap(o.s, 170));
     });
   });
   DATA.forEach(function (x) { /* worked examples + code examples membership */
@@ -927,7 +948,7 @@
     worked.forEach(function (o, i) {
       var ut = cap(title(x.units[o.ui]), 60);
       var c = makeChoices(o.label, [worked.filter(function (p) { return p.ui !== o.ui; }).map(function (p) { return p.label; })], x.id + ':worked:' + i);
-      addExtra(x.id, 'training', o.ui, 'application', o.sol ? 'أنهي مثال محلول حله: «' + cap(o.sol, 110) + '»؟' : 'أنهي مثال بيكمل: «' + cap(o.label.split(/\s+/).slice(0, 5).join(' '), 70) + '…»؟', c.choices, c.answer,
+      addExtra(x.id, 'training', o.ui, 'application', o.sol ? 'أنهي مثال محلول حله: «' + cap(o.sol, 110) + '»؟' : 'أنهي مثال مرتبط بموضوع «' + topicOf(x.units[o.ui]) + '»؟', c.choices, c.answer,
         o.sol ? 'الحل: ' + cap(o.sol, 140) : cap(o.label, 140));
     });
     var codes = [], codeCount = {};
