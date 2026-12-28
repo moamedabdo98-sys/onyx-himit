@@ -253,6 +253,120 @@
     });
   });
 
+
+  /* Edit 159: topic-matching stems («أنهي جملة/فكرة مرتبطة بموضوع…») removed
+     entirely at Abouda's request. Each such slot becomes a real question on
+     the SAME statement at the SAME generated index: a term statement asks
+     for the term's description; any other statement asks «أي عبارة صحيحة؟»
+     with close false variants mutated from the statement itself (swapped
+     terms/antonyms/numbers/arrow direction/relation), filled if needed by
+     mutated statements from the same unit. Count/order unchanged. */
+  var ANTONYMS = [['مؤقت','دائم'],['يزيد','يقل'],['تزيد','تقل'],['أكبر','أصغر'],['قبل','بعد'],['داخل','خارج'],['موجب','سالب'],['موجبة','سالبة'],['أول','آخر'],['أعلى','أقل'],['تزايد','تناقص'],['تزايدية','تناقصية'],['جمع','طرح'],['ضرب','قسمة'],['مفتوح','مغلق'],['عام','خاص'],['داخلي','خارجي'],['أمامي','عكسي'],['التوالي','التوازي'],['سريع','بطيء'],['حديث','قديم'],['صحيح','خاطئ'],['صح','غلط'],['يبدأ','ينتهي'],['بداية','نهاية'],['فوق','تحت'],['يمين','شمال'],['زيادة','نقصان'],['يرتفع','ينخفض'],['أقوى','أضعف'],['أسهل','أصعب'],['مباشر','غير مباشر'],['مركزي','لامركزي'],['ثابت','متغير'],['حقيقي','وهمي'],['كامل','ناقص'],['واضح','غامض'],['آمن','خطير'],['مجاني','مدفوع'],['محلي','عالمي'],['فردي','جماعي'],['يدوي','تلقائي'],['ورقي','إلكتروني']];
+  function latinTerms(s) {
+    var out = [], seen = {};
+    (String(s).match(/[A-Za-z][A-Za-z0-9+#]{1,}/g) || []).forEach(function (t) {
+      var n = norm(t); if (!seen[n]) { seen[n] = 1; out.push(t); }
+    });
+    return out;
+  }
+  function swapAll(s, a, b) {
+    return s.split(a).join('\u0001').split(b).join(a).split('\u0001').join(b);
+  }
+  function mutateVariants(s, pool) {
+    s = cap(s); var out = [], seen = {}; seen[norm(s)] = 1;
+    function add(v) { v = cap(v); if (v && !seen[norm(v)]) { seen[norm(v)] = 1; out.push(v); } }
+    ANTONYMS.forEach(function (pr) {
+      if (s.indexOf(pr[0]) >= 0 && s.indexOf(pr[1]) >= 0) add(swapAll(s, pr[0], pr[1]));
+      else if (s.indexOf(pr[0]) >= 0) add(s.replace(pr[0], pr[1]));
+      else if (s.indexOf(pr[1]) >= 0) add(s.replace(pr[1], pr[0]));
+    });
+    var terms = latinTerms(s);
+    var nums = s.match(/\d+(?:\.\d+)?/g) || [];
+    nums.slice(0, 3).forEach(function (n) {
+      var v = parseFloat(n), nv = v >= 100 ? v + 10 : v + 1;
+      add(s.replace(n, String(nv)));
+    });
+    if (nums.length >= 2 && nums[0] !== nums[1]) add(swapAll(s, nums[0], nums[1]));
+    ['→', '←'].forEach(function (ar) {
+      if (s.indexOf(ar) >= 0 && s.indexOf('،') < 0 && s.indexOf('(') < 0) {
+        var parts = s.split(ar).map(function (x) { return x.trim(); });
+        if (parts.length >= 2) add(parts.slice().reverse().join(' ' + ar + ' '));
+      }
+    });
+    if (s.indexOf('≠') >= 0) add(s.replace(/≠/g, '='));
+    if (s.indexOf('≥') >= 0) add(s.replace(/≥/g, '≤'));
+    if (s.indexOf('≤') >= 0 && s.indexOf('≥') < 0) add(s.replace(/≤/g, '≥'));
+    var eq = s.split('=');
+    if (eq.length === 2 && eq[0].trim().length > 1 && eq[1].trim().length > 1)
+      add(eq[1].trim() + ' = ' + eq[0].trim());
+    var vs = s.split(/\s+vs\s+|\s+مقابل\s+/);
+    if (vs.length === 2) add(vs[1].trim() + ' مقابل ' + vs[0].trim());
+    [[' هي ', ' ليست '], [' هو ', ' ليس '], [' يعني ', ' لا يعني '], [' تكون ', ' لا تكون '], [' يكون ', ' لا يكون '], [' يجب ', ' لا يجب '], [' يمكن ', ' لا يمكن ']].forEach(function (pr) {
+      if (s.indexOf(pr[0]) >= 0) add(s.replace(pr[0], pr[1]));
+    });
+    [' لا ', ' ليس ', ' ليست ', ' مش ', ' بدون ', ' أبدًا', ' فقط'].forEach(function (w) {
+      if (s.indexOf(w) >= 0) add(s.replace(w, ' '));
+    });
+    if (s.indexOf(' + ') >= 0) add(s.replace(' + ', ' − '));
+    if (s.indexOf(' × ') >= 0) add(s.replace(' × ', ' ÷ '));
+    /* replace a key Latin term with another term from the same unit */
+    var poolTerms = [];
+    (pool || []).forEach(function (t) { latinTerms(t).forEach(function (x) { if (poolTerms.indexOf(x) < 0) poolTerms.push(x); }); });
+    terms.slice(0, 2).forEach(function (t) {
+      var alt = poolTerms.find(function (x) { return norm(x) !== norm(t) && norm(s).indexOf(norm(x)) < 0; });
+      if (alt) add(s.replace(t, alt));
+    });
+    for (var i = 0; i < terms.length && i < 4; i++)
+      for (var j = i + 1; j < terms.length && j < 5; j++) add(s.replace(terms[i], '\u0001').replace(terms[j], terms[i]).replace('\u0001', terms[j]));
+    /* generic close variants: swap a content word with one from the unit */
+    var stop = { 'التي':1,'الذي':1,'هذا':1,'هذه':1,'على':1,'إلى':1,'من':1,'في':1,'أن':1,'إن':1,'ما':1,'لا':1,'هو':1,'هي':1,'كل':1,'بعد':1,'قبل':1,'عند':1,'لدى':1,'بين':1,'غير':1,'أي':1,'ذو':1,'ذات':1 };
+    var words = (s.match(/[\u0600-\u06FF]{4,}/g) || []).filter(function (w) { return !stop[w]; });
+    var poolWords = [];
+    (pool || []).forEach(function (t) {
+      (String(t).match(/[\u0600-\u06FF]{4,}/g) || []).forEach(function (w) {
+        if (!stop[w] && poolWords.indexOf(w) < 0 && s.indexOf(w) < 0) poolWords.push(w);
+      });
+    });
+    words.slice(0, 3).forEach(function (w, wi) {
+      var alt = poolWords[(wi * 7 + 3) % Math.max(1, poolWords.length)];
+      if (alt) add(s.replace(w, alt));
+    });
+    return out;
+  }
+  function pickChoices(answer, candidates, seed) {
+    var ans = cap(answer), picked = [], used = {}; used[norm(ans)] = 1;
+    shuf(candidates || [], seed).forEach(function (cand) {
+      cand = cap(cand);
+      if (picked.length < 3 && cand && !used[norm(cand)]) { used[norm(cand)] = 1; picked.push(cand); }
+    });
+    return { choices: picked.length === 3 ? shuf([ans].concat(picked), seed + ':ord') : [], answer: ans };
+  }
+  function statementQuestion(statement, pool, seed) {
+    statement = cleanSource(cap(statement)); pool = (pool || []).map(function (t) { return cleanSource(cap(t)); });
+    var m = statement.match(/^([^=:\n]{2,45}?)\s*(?:=|:|—|–)\s*(.{15,})$/s);
+    if (m && m[1].trim().length <= 40 && !/^[0-9]/.test(m[1].trim()) && m[1].indexOf('؟') < 0) {
+      var term = m[1].trim(), def = m[2].trim(), defs = [];
+      pool.forEach(function (t) {
+        var mm = cap(t).match(/^([^=:\n]{2,45}?)\s*(?:=|:|—|–)\s*(.{15,})$/s);
+        if (mm && norm(mm[1]) !== norm(term)) defs.push(mm[2].trim());
+      });
+      var c = pickChoices(def, defs.concat(mutateVariants(def, pool)), seed + ':def');
+      if (c.choices.length === 4)
+        return { q: 'إيه الوصف الصح لـ«' + term + '»؟', choices: c.choices, answer: c.answer };
+    }
+    var variants = mutateVariants(statement, pool);
+    if (variants.length < 3) {
+      pool.forEach(function (t) {
+        if (variants.length >= 6) return;
+        mutateVariants(t, pool).slice(0, 2).forEach(function (v) {
+          if (variants.map(norm).indexOf(norm(v)) < 0) variants.push(v);
+        });
+      });
+    }
+    var cc = pickChoices(statement, variants, seed + ':stmt');
+    return { q: 'أي عبارة من دول صحيحة؟', choices: cc.choices, answer: cc.answer };
+  }
+
   /* ---------- 2) key points: unit membership + term/definition ---------- */
   DATA.forEach(function (x) {
     var kps = [];
@@ -283,8 +397,8 @@
         c = makeChoices(o.def, [termDefs], seed + 'm');
         if (c) addExtra(x.id, 'bank', o.ui, 'exam-mcq', 'إيه الوصف الصح لـ«' + o.term + '»؟', c.choices, c.answer, cap(o.k, 160));
       } else {
-        c = makeChoices(o.k, [kps.filter(function (p) { return p.ui !== o.ui; }).map(function (p) { return p.k; })], seed + 'm');
-        if (c) addExtra(x.id, 'bank', o.ui, 'exam-mcq', 'أنهي فكرة مرتبطة بموضوع «' + topicOf(x.units[o.ui]) + '»؟', c.choices, c.answer, cap(o.k, 160));
+        var sq = statementQuestion(o.k, kps.filter(function (p) { return p !== o; }).sort(function (a, b) { return (a.ui === o.ui ? 0 : 1) - (b.ui === o.ui ? 0 : 1); }).map(function (p) { return p.k; }), seed + 'm');
+        addExtra(x.id, 'bank', o.ui, 'exam-mcq', sq.q, sq.choices, sq.answer, cap(o.k, 160), 'stmt159|' + x.id + '|kp|' + i);
       }
       if (o.term) {
         c = makeChoices(o.term, [terms], seed + 't');
@@ -934,9 +1048,8 @@
     sents.forEach(function (o, i) {
       if (sentCount[norm(o.s)] > 1) return;
       var ut = cap(title(x.units[o.ui]), 60);
-      var c = makeChoices(o.s, [sents.filter(function (p) { return p.ui !== o.ui; }).map(function (p) { return p.s; })], x.id + ':sum:' + i);
-      /* Edit 157: was «أنهي جملة بتكمل: <opening words>» — prefix leak. */
-      addExtra(x.id, i % 2 ? 'training' : 'bank', o.ui, 'exam-mcq', 'أنهي جملة مرتبطة بموضوع «' + topicOf(x.units[o.ui]) + '»؟', c.choices, c.answer, cap(o.s, 170));
+      var sq = statementQuestion(o.s, sents.filter(function (p) { return p !== o; }).sort(function (a, b) { return (a.ui === o.ui ? 0 : 1) - (b.ui === o.ui ? 0 : 1); }).map(function (p) { return p.s; }), x.id + ':sum:' + i);
+      addExtra(x.id, i % 2 ? 'training' : 'bank', o.ui, 'exam-mcq', sq.q, sq.choices, sq.answer, cap(o.s, 170), 'stmt159|' + x.id + '|sum|' + i);
     });
   });
   DATA.forEach(function (x) { /* worked examples + code examples membership */
@@ -950,8 +1063,9 @@
     worked.forEach(function (o, i) {
       var ut = cap(title(x.units[o.ui]), 60);
       var c = makeChoices(o.label, [worked.filter(function (p) { return p.ui !== o.ui; }).map(function (p) { return p.label; })], x.id + ':worked:' + i);
-      addExtra(x.id, 'training', o.ui, 'application', o.sol ? 'أنهي مثال محلول حله: «' + cap(o.sol, 110) + '»؟' : 'أنهي مثال مرتبط بموضوع «' + topicOf(x.units[o.ui]) + '»؟', c.choices, c.answer,
-        o.sol ? 'الحل: ' + cap(o.sol, 140) : cap(o.label, 140));
+      if (o.sol) addExtra(x.id, 'training', o.ui, 'application', 'أنهي مثال محلول حله: «' + cap(o.sol, 110) + '»؟', c.choices, c.answer, 'الحل: ' + cap(o.sol, 140));
+      else { var wsq = statementQuestion(o.label, worked.filter(function (p) { return p !== o; }).map(function (p) { return p.label; }), x.id + ':worked:' + i);
+        addExtra(x.id, 'training', o.ui, 'application', wsq.q, wsq.choices, wsq.answer, cap(o.label, 140), 'stmt159|' + x.id + '|worked|' + i); }
     });
     var codes = [], codeCount = {};
     x.units.forEach(function (u, ui) {
