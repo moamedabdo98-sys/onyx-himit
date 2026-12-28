@@ -290,7 +290,8 @@
         c = makeChoices(o.term, [terms], seed + 't');
         if (!c) return;
         if (i % 2 === 0) addExtra(x.id, 'training', o.ui, 'fill-blank',
-          'أكمل: ___ : ' + cap(o.def, 110), c.choices, c.answer, o.term + ' : ' + cap(o.def, 160));
+          '«' + cap(o.def, 110) + '» — ده وصف إيه؟', c.choices, c.answer, o.term + ' : ' + cap(o.def, 160),
+          'أكمل: ___ : ' + cap(o.def, 110)); /* old stem as dedupe key: count/order unchanged */
         else addExtra(x.id, 'bank', o.ui, 'definition',
           '«' + cap(o.def, 110) + '» — ده وصف إيه؟', c.choices, c.answer, o.term + ' : ' + cap(o.def, 160));
       }
@@ -889,7 +890,8 @@
       if (!o.term) return;
       var ut = cap(title(x.units[o.ui]), 60);
       var c = makeChoices(o.term, [terms], x.id + ':kp2:' + i);
-      addExtra(x.id, 'bank', o.ui, 'fill-blank', 'أكمل: ___ : ' + cap(o.def, 110), c.choices, c.answer, o.term + ' : ' + cap(o.def, 160));
+      addExtra(x.id, 'bank', o.ui, 'fill-blank', 'المصطلح اللي وصفه «' + cap(o.def, 110) + '» هو إيه؟', c.choices, c.answer, o.term + ' : ' + cap(o.def, 160),
+        'أكمل: ___ : ' + cap(o.def, 110));
       addExtra(x.id, 'training', o.ui, 'definition', '«' + cap(o.def, 110) + '» — ده وصف إيه؟ (تدريب)', c.choices, c.answer, o.term + ' : ' + cap(o.def, 160));
     });
   });
