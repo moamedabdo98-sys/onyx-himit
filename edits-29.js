@@ -139,6 +139,21 @@ function statsBreakdown(s){let right=Object.values(s.ans||{}).filter(Boolean).le
  return{right,ansN:Object.keys(s.ans||{}).length,doneN:done,exams,examPts,bonus,
   total:right*10+done*20+examPts+bonus}}
 function totalPoints(s){return statsBreakdown(s).total}
+/* Edit 165: DISPLAY ONLY. Menu/profile use this device's local total,
+   while the public/admin profile used the server computed total, so
+   the same student saw 5120 in the menu and 3220 inside. For your OWN
+   profile show the larger (true) total with its local breakdown, the
+   same rule edit 151 uses. Leaderboard period calculations,
+   baselines and archive are NOT touched. */
+function selfStatsIfHigher(name,st){try{
+ if(!user||!sameName(name,user))return st;
+ let[s,b]=B(),loc=statsBreakdown(s);
+ if(loc.total<=(st.pts||0))return st;
+ return Object.assign({},st,{pts:loc.total,solved:loc.ansN,right:loc.right,
+  ansN:loc.ansN,doneN:loc.doneN,exams:loc.exams,examPts:loc.examPts,
+  bonus:loc.bonus,days:b.days||st.days||[]});
+}catch(e){return st}}
+window.onyxSelfStatsIfHigher=selfStatsIfHigher;
 /* Edit 70, retuned in edit 71: star tiers beside the name. Every 200
    points = a star in a new colour; 2000 = shiny gold. Above 2000 it
    accumulates: 2200 = shiny gold (2000) + bronze (200), 2400 = gold +
@@ -965,11 +980,12 @@ window.openPublicProfile=function(name){
  w.setAttribute('aria-label','ملف '+name);
  w.style.cssText='position:fixed;inset:0;z-index:96;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,5,20,.6);backdrop-filter:blur(3px);overflow:auto';
  let primary=typeof isPrimary==='function'&&isPrimary();
+ let dispPts=selfStatsIfHigher(name,{pts:r.computed!=null?r.computed:(r.pts||0)}).pts;
  w.innerHTML=`<section class="glass anim-pop" style="max-width:440px;width:100%;padding:28px 24px;text-align:center;border-radius:24px;position:relative">
   <button type="button" aria-label="اقفل" onclick="closePublicProfile()" style="position:absolute;top:12px;inset-inline-end:12px;background:none;border:0;font-size:22px;cursor:pointer;color:inherit">✕</button>
   ${r.avatar&&/^data:image\//.test(r.avatar)?`<img src="${escH(r.avatar)}" alt="" style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:4px solid var(--gold)">`:'<div style="font-size:84px;line-height:1">👤</div>'}
   <h2 style="margin:12px 0 4px;font-size:26px;font-weight:900">${escH(r.name)}${adminBadge(r.name)}</h2>
-  <div style="font-size:30px;font-weight:900;margin:8px 0 4px">⭐ ${r.computed!=null?r.computed:(r.pts||0)}${starTierHtml(r.computed!=null?r.computed:(r.pts||0))}</div>
+  <div style="font-size:30px;font-weight:900;margin:8px 0 4px">⭐ ${dispPts}${starTierHtml(dispPts)}</div>
   <p class="dim" style="font-weight:800;margin:0 0 14px">إجمالي النقط${r.computed!=null&&r.pts!=null&&r.computed!==r.pts?' • في الفترة دي: '+r.pts:''}</p>
   <div id="publicFriendAction">${publicFriendActionHtml(r.name)}</div>
   ${primary?`<div id="publicFullStats" style="margin-top:22px;text-align:start">
@@ -996,7 +1012,7 @@ async function loadPublicFullStats(r){
  let atok=localStorage.getItem('onyx_admin_token');
  if(atok){try{let rr=await rpc('onyx_admin_student_account',{p_aid:'elsamahy',p_token:atok,p_name:r.name},6000);
   if(!rr.err&&rr.v&&$q('#publicProfile'))paintPublicFullStats(r,rr.v)}catch(e){}}}
-function paintPublicFullStats(r,st){
+function paintPublicFullStats(r,st){st=selfStatsIfHigher(r.name,st);
  let el=$q('#publicFullStats');if(!el)return;
  let stat=(n,label)=>`<div class="glass" style="padding:12px;text-align:center"><div style="font-size:22px;font-weight:900">${n}</div><div class="dim" style="font-size:13px;font-weight:700">${label}</div></div>`;
  el.innerHTML=`<h3 style="margin:0 0 10px;text-align:center">👑 إحصائيات كاملة — ليك انت بس</h3>
