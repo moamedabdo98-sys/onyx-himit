@@ -1,10 +1,10 @@
-/* Edit 153: cache-first (152). Before, fetch was network-first for everything,
+/* Edit 154: cache-first (152). Before, fetch was network-first for everything,
    so every repeat visit re-downloaded ~640KB (gzip) of HTML+JS and the
    cache only helped offline. Now versioned static files and the shell
    come from cache instantly; version.txt always hits network (the page's
    update check), and a navigation carrying ?v=<build> (the update flow)
    goes network-first and refreshes the cached shell. */
-const C='onyx-v153',F=['./','index.html','data.js?v=153','code-data.js?v=153','extra-data.js?v=153','big-update.js?v=153','gen-questions.js?v=153','is-questions.js?v=153','is-week2-questions.js?v=153','edits-29.js?v=153','manifest.webmanifest','icon.svg?v=153'];
+const C='onyx-v154',F=['./','index.html','data.js?v=154','code-data.js?v=154','extra-data.js?v=154','big-update.js?v=154','gen-questions.js?v=154','is-questions.js?v=154','is-week2-questions.js?v=154','edits-29.js?v=154','manifest.webmanifest','icon.svg?v=154'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

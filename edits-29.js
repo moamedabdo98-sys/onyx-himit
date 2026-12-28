@@ -977,7 +977,7 @@ window.openPublicProfile=function(name){
  </section>`;
  w.addEventListener('click',e=>{if(e.target===w)closePublicProfile()});
  document.body.appendChild(w);
- /* Edit 153: a stray `if(campaign)` here (campaign only exists inside
+ /* Edit 154: a stray `if(campaign)` here (campaign only exists inside
     showGroupAnnounce) threw ReferenceError before loadPublicFullStats
     ever ran, so the modal sat on «بجيب الإحصائيات…» forever. */
  if(primary)loadPublicFullStats(r)};
