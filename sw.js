@@ -4,7 +4,7 @@
    come from cache instantly; version.txt always hits network (the page's
    update check), and a navigation carrying ?v=<build> (the update flow)
    goes network-first and refreshes the cached shell. */
-const C='onyx-v165',F=['./','index.html','data.js?v=165','code-data.js?v=165','extra-data.js?v=165','big-update.js?v=165','gen-questions.js?v=165','is-questions.js?v=165','is-week2-questions.js?v=165','edits-29.js?v=165','manifest.webmanifest','icon.svg?v=165'];
+const C='onyx-v167',F=['./','index.html','data.js?v=167','code-data.js?v=167','extra-data.js?v=167','big-update.js?v=167','gen-questions.js?v=167','is-questions.js?v=167','is-week2-questions.js?v=167','edits-29.js?v=167','manifest.webmanifest','icon.svg?v=167'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
