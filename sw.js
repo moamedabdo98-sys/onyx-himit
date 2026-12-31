@@ -4,7 +4,7 @@
    come from cache instantly; version.txt always hits network (the page's
    update check), and a navigation carrying ?v=<build> (the update flow)
    goes network-first and refreshes the cached shell. */
-const C='onyx-v176',F=['./','index.html','data.js?v=176','code-data.js?v=176','extra-data.js?v=176','physics-bank.js?v=176','big-update.js?v=176','gen-questions.js?v=176','is-questions.js?v=176','is-week2-questions.js?v=176','edits-29.js?v=176','manifest.webmanifest','icon.svg?v=176'];
+const C='onyx-v177',F=['./','index.html','data.js?v=177','code-data.js?v=177','extra-data.js?v=177','physics-bank.js?v=177','big-update.js?v=177','gen-questions.js?v=177','is-questions.js?v=177','is-week2-questions.js?v=177','edits-29.js?v=177','manifest.webmanifest','icon.svg?v=177'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
