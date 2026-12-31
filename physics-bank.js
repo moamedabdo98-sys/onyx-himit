@@ -81,3 +81,23 @@ window.EXTRA.physics.bank.push(...[{"unit": 0, "type": "exam-mcq", "q": "In a ne
  ];
  T.push(...add);
 })();
+
+/* Edit 174: align also with Physics Final 2024 (T/F, MCQ, superposition, RMS, summing op-amp). */
+(function(){
+ const T=(window.EXTRA&&EXTRA.physics&&EXTRA.physics.training)||[];
+ const add=[
+  {unit:0,type:'exam-mcq',fig:1,q:'The more the energy gap decreases, the conductivity will…',choices:['Decrease','Increase','Not change'],answer:'Increase',explain:'فجوة أصغر تعني انتقالًا أسهل لحزمة التوصيل فتزيد الموصلية — Smaller gap, easier jump, higher conductivity.'},
+  {unit:1,type:'exam-mcq',fig:71,q:'A voltage source will be destroyed in a few minutes if it is connected to…',choices:['a short-circuited load','an open-circuited load','a resistor'],answer:'a short-circuited load',explain:'القصر يسحب تيارًا ضخمًا يدمر المصدر — A short circuit draws huge current and destroys the source.'},
+  {unit:1,type:'exam-mcq',fig:34,q:'A NAND gate is constructed by placing a … gate followed by a NOT gate.',choices:['OR','AND','XOR'],answer:'AND',explain:'NAND هي AND يليها NOT — NAND = AND followed by NOT.'},
+  {unit:1,type:'exam-mcq',fig:39,q:'The electronic circuit of two switches in parallel is the internal circuit of the … gate.',choices:['AND','OR','NOT'],answer:'OR',explain:'مفتاحان على التوازي يعني أي واحد يوصل: OR — Parallel switches give OR.'},
+  {unit:2,type:'numeric',fig:42,q:'Currents entering an IC node sum to 14 mA and currents leaving sum to 9 mA. By KCL, the remaining entering current I1 equals…',choices:['5 mA','−5 mA','23 mA'],answer:'5 mA',explain:'بقانون KCL الداخل يساوي الخارج: I1=14−9=5 مللي أمبير — KCL: I1 = 14 − 9 = 5 mA.'},
+  {unit:5,type:'numeric',fig:66,q:'Summing op-amp: Rf = 10 kΩ, three inputs through 10 kΩ each are +4 V, +4 V and +4 V. Output voltage equals…',choices:['−24 V','−12 V','−120 V'],answer:'−12 V',explain:'خرج المجمع = −(4+4+4)=−12 فولت لأن كل كسب = −1 — Summing output = −(4+4+4) = −12 V.'},
+  {unit:0,type:'numeric',fig:20,q:'A battery with ampere-hour rating 16 Ah supplies 0.25 A. Its life time is…',choices:['4 h','64 h','16 h'],answer:'64 h',explain:'العمر = السعة ÷ التيار = 16÷0.25=64 ساعة — Life = 16/0.25 = 64 h.'},
+  {unit:1,type:'true-false',fig:24,q:'True or False, and correct the false: A red, red, black and gold resistor has a value between 2000 Ω and 2300 Ω.',choices:['صح','غلط'],answer:'غلط',explain:'غلط، التصحيح: أحمر أحمر أسود ذهبي = 22 أوم ±5% أي بين 20.9 و23.1 أوم — False: red-red-black-gold = 22 Ω ±5%.'},
+  {unit:1,type:'true-false',fig:3,q:'True or False, and correct the false: Voltage sources of different values can be placed in parallel.',choices:['صح','غلط'],answer:'غلط',explain:'غلط، التصحيح: مصادر جهد مختلفة القيمة لا توصل على التوازي — False: unequal voltage sources must not be paralleled.'},
+  {unit:4,type:'true-false',fig:62,q:'True or False, and correct the false: In a BJT, when BE is forward-biased and BC is reverse-biased, it operates as a switch.',choices:['صح','غلط'],answer:'غلط',explain:'غلط، التصحيح: يعمل كمكبر Amplifier — False: that biasing is amplifier operation.'},
+  {unit:3,type:'numeric',fig:50,q:'Diode input waveform: +5 V for 4 ms then −1 V for 4 ms. The RMS value of the input is…',choices:['2 V','3.61 V','5 V'],answer:'3.61 V',explain:'RMS = جذر متوسط المربعات = √[(25×4+1×4)/8]=√13≈3.61 فولت — RMS = √13 ≈ 3.61 V.'},
+  {unit:2,type:'definition',fig:46,q:'State the superposition theorem and how it is used to find the current through one resistor.',answer:'Consider each independent source alone (other voltage sources shorted, current sources opened), find the partial currents, then add them algebraically.',explain:'التراكب: كل مصدر لوحده مع قصر مصادر الجهد وفتح مصادر التيار، ثم جمع التيارات الجزئية جبريًا — Superposition: one source at a time, then add algebraically.'}
+ ];
+ T.push(...add);
+})();
