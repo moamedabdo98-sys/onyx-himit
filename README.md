@@ -436,3 +436,5 @@ Prepared by Team: ONYX. التعديلات تتم من خلال reem.
 إعادة بناء نضيفة كاملة لتحضير الفيزياء من حدود الحلواني فقط (محاضرات 2–9 المكتوبة بخط اليد، الفصلان 1 و2، السلايدز، أنواع بنك الأسئلة وامتحان 2024)، ونسيان الشغل السابق. لا كارت في المحاضرات: الملخص والقوانين والمسائل بلاطات في التلخيصات، والبنك في تبويب بنك الأسئلة. 379 سؤالًا جديدًا بنفس توزيع الوحدات وأماكنها (65/65/65/58/65/61) لحفظ التقدم، 248 برسم ملوّن مطابق و131 من غير رسم، شرح عربي وإنجليزي لكل سؤال، و4 ملفات تحضير جديدة بفخاخ وخطوات عربي/إنجليزي. مستبعد ما ليس في المنهج (Norton، Zener/LED، FET، فليب فلوب، قوانين مكامل/مفاضل الأوب-أمب وغيرها). من غير SQL، والنقط والتقدم ما اتلمسوش.
 
 - Edit 175: Physics mind maps fixed — dedicated coloured maps for 6 Halawany-boundary chapters in summaries mind mode (digitization excluded); physics units had no key_points so generic map was empty. No SQL.
+
+- Edit 176: fix formulas [object Object], pale-card readable text, solved waveform labels +4/-4, training fig captions/aria no answer reveal, waveform fig matching. No SQL.
